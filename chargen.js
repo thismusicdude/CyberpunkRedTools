@@ -13,7 +13,8 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 const letters = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]/g, '');
 const euro = (n) => `${(+n || 0).toLocaleString('de-DE')} €`;
 
-const DATA_VERSION = 6;
+const DATA_VERSION = CgParser.VERSION; // bumped by the parser when the stored data changes shape
+const SOLO_SNAPS = 'netrun-cg:solo:v1'; // characters handed over to SOLO//MODE, by id
 const CUR = 'netrun-cg:cur:v1';
 const ROSTER = 'netrun-cg:chars:v1';
 const CACHED = 'netrun-cg:cached';
@@ -875,6 +876,16 @@ const A = {
     UI.start = false;
     done(`Geladen: ${S.name || S.handle || 'Ohne Namen'}`);
   },
+  'to-solo': () => {
+    if (!S) return;
+    const snap = soloSnapshot();
+    let all = {};
+    try { all = JSON.parse(localStorage.getItem(SOLO_SNAPS) || '{}') || {}; } catch { all = {}; }
+    all[snap.id] = snap;
+    try { localStorage.setItem(SOLO_SNAPS, JSON.stringify(all)); } catch { return toast('Speicher voll: Übergabe an SOLO nicht möglich.', true); }
+    save();
+    location.href = 'solo.html#pc=' + encodeURIComponent(snap.id);
+  },
   'del-char': () => {
     if (!confirm('Diesen Charakter aus der Liste löschen?')) return;
     setRoster(roster().filter((c) => c.id !== S.id));
@@ -893,6 +904,29 @@ const A = {
   },
 };
 function done(msg) { save(); renderAll(); if (msg) toast(msg); }
+
+/** Everything SOLO//MODE needs to play the character, with the values already worked out:
+    skill base = stat + level, attack base = stat + weapon skill, armor SP and armor penalties per stat. */
+function soloSnapshot() {
+  PS();
+  const d = derived();
+  const pen = {};
+  for (const a of S.inv.filter((x) => x.cat === 'armor' && x.eq)) {
+    for (const [k, v] of Object.entries(parseMalus(a.pen).stats)) if (v < (pen[k] || 0)) pen[k] = v;
+  }
+  const armor = (slot) => { const a = armorAt(slot); return a ? { name: a.name, sp: a.spNow ?? a.sp ?? 0 } : null; };
+  return {
+    id: S.id, at: Date.now(), name: S.name || '', handle: S.handle || '',
+    role: role().name, ability: role().ability || '',
+    stats: Object.fromEntries(STATS.map((k) => [k, +S.stats[k] || 0])), pen,
+    hp: d.hp, hpNow: hpNow(), wound: d.wound, death: d.death, hum: d.hum, luck: luckNow(),
+    armor: { head: armor('Kopf'), body: armor('Körper') },
+    skills: sheetSkills().filter((s) => s.att).map((s) => ({ name: baseName(s.name), lvl: +s.lvl || 0, att: s.att })),
+    weapons: S.inv.filter((x) => x.cat === 'weapon').map((it) => ({
+      name: it.name, skill: it.skill || '', att: weaponAtt(it), lvl: skillLvl(it.skill), dmg: it.dmg || '', rof: it.rof || 1, eq: !!it.eq,
+    })),
+  };
+}
 /** Re-render without jumping back to the top of the scrolled view. */
 function keep(msg) {
   const sc = $$('.cg-scroll').map((el) => el.scrollTop);

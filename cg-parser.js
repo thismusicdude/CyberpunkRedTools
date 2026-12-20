@@ -552,7 +552,7 @@
         out.push(it);
       }
     }
-    describe(out, flow, tables);
+    describe(out, flow, tables, skillAtt);
     // Cyberdeck hardware: "Ein Cyberdeck mit …" / "Solange es in einem Cyberdeck eingebaut ist …"
     for (const it of out) {
       if (it.cat !== 'gear' || it.kind || !/^(Ein Cyberdeck mit|Solange es in einem Cyberdeck)/.test(it.desc || '')) continue;
@@ -566,7 +566,7 @@
   }
 
   /** Book text for catalog items: "▶ Name ◀ Preis: … text" blocks and "Name: text" paragraphs next to the lists. */
-  function describe(items, flow, tables) {
+  function describe(items, flow, tables, skillAtt = {}) {
     // the same name can be gear and cyberware ("Audiorekorder"): running text describes the gear
     const byKey = new Map();
     for (const it of items) { const k = letters(it.name); if (!byKey.has(k) || byKey.get(k).cat === 'cyber') byKey.set(k, it); }
@@ -614,9 +614,179 @@
     for (const it of items.filter((x) => x.cat === 'weapon' && !x.dmg && x.desc)) {
       const ty = types.find((x) => letters(it.desc).includes(letters(x.name)));
       if (ty) for (const k of ['dmg', 'rof', 'skill', 'mag', 'ammo', 'hands']) if (it[k] == null || it[k] === '') it[k] = ty[k];
+      // "Schrotflinte, die Brandpatronen verschießt. Wird mit der Fertigkeit Schwere Waffen abgefeuert."
+      const fs = it.desc.match(/mit der Fertigkeit ([\p{L}/ ]+?) (?:abgefeuert|eingesetzt|benutzt|verwendet|statt)/u);
+      if (fs && skillAtt[tidy(fs[1])]) it.skill = tidy(fs[1]);
       const d = it.desc.match(/\((\d+W6)[^)]*?AF\s*(\d)/);
       if (d) { it.dmg = d[1]; it.rof = +d[2]; }
     }
+  }
+
+  /* ---------- NPC stat blocks ("Wichte und Schläger") ----------
+     Each block: a row "▶ INT ▶ REF …" with big numbers below, "▶ Trefferpunkte …", "▶ Armor" (weapons left,
+     armor right), "▶ Fertigkeitsbasen", "▶ Cyberware & besondere Ausrüstung", the NPC's name in a big font.
+     The book's layout file also holds an invisible English template layer ("Armor: Kevlar", "Flinte 5W6")
+     in a 12 pt font; real content is set in 10 pt, so only that size is read for weapons, skills and gear. */
+  const NPC_KEYS = [['int', 'INT'], ['ref', 'REF'], ['ges', 'GES'], ['tch', 'TCH'], ['coo', 'COO'], ['wil', 'WIL'], ['glk', 'GLK'], ['bew', 'BEW'], ['kra', 'KRA'], ['emp', 'EMP'],
+    ['trefferpunkte', 'hp'], ['schwerverwundet', 'wound'], ['traumaprobe', 'death'], ['armor', 'armor'], ['panzerung', 'armor'],
+    ['fertigkeits', 'skills'], ['cyberdeck', 'progs'], ['cyberware', 'gear']];
+  const body = (i) => i.h >= 9 && i.h <= 11; // 10 pt running text
+  /** Join items of one line, with a space only where there is a gap ("Panze" "r" "ung" → "Panzerung"). */
+  function joinTight(its) {
+    let out = '', end = -1e9;
+    for (const i of its.slice().sort((a, b) => a.x - b.x)) {
+      out += (out && i.x - end > 1.5 ? ' ' : '') + i.s.trim();
+      end = Math.max(end, i.x + i.w);
+    }
+    return out;
+  }
+  const joinLines = (its) => tidy(lines(its, 4).map((l) => joinTight(l.items)).join(' ')).replace(/(\p{L})- (\p{Lu})/gu, '$1-$2');
+  function npcMarkers(items) {
+    const arrows = items.filter((i) => i.s.trim() === '▶');
+    const out = [];
+    for (const a of arrows) {
+      const next = arrows.filter((b) => b !== a && Math.abs(b.y - a.y) < 3 && b.x > a.x).sort((p, q) => p.x - q.x)[0];
+      const lab = [];
+      let end = a.x + a.w;
+      for (const i of items.filter((i) => i.h <= 8 && Math.abs(i.y - a.y) < 3 && i.x > a.x && (!next || i.x < next.x) && i.s.trim() !== '▶').sort((p, q) => p.x - q.x)) {
+        if (i.x - end > 14) break;
+        lab.push(i);
+        end = Math.max(end, i.x + i.w);
+      }
+      const l = letters(lab.map((i) => i.s).join(''));
+      const k = NPC_KEYS.find(([p]) => l === p || (p.length > 6 && l.startsWith(p)));
+      if (k) out.push({ key: k[1], x: a.x, y: a.y, end });
+    }
+    return out;
+  }
+  const numVal = (s) => {
+    const m = String(s).match(/(\d+)\s*(?:\((\d+)\))?/);
+    return m ? { v: +m[1], alt: m[2] != null ? +m[2] : null } : null;
+  };
+  /** The big numbers under a row of labels, each under the label to its left. */
+  function valuesBelow(items, row) {
+    const y0 = row[0].y;
+    const vals = items.filter((i) => i.h >= 16 && i.y > y0 && i.y <= y0 + 18);
+    const out = {};
+    for (const v of vals) {
+      const cx = v.x + v.w / 2;
+      const m = row.filter((r) => r.x <= cx).sort((a, b) => b.x - a.x)[0];
+      if (m && !(m.key in out)) out[m.key] = numVal(v.s);
+    }
+    return out;
+  }
+  function npcSkills(text) {
+    const out = [];
+    for (const m of text.matchAll(/(\p{L}[^0-9]*?)\s*,?\s*(\d+)\s*(?:\((\d+)\))?\s*(?:,|$)/gu)) {
+      const name = tidy(m[1].replace(/^[,\s]+/, ''));
+      if (name) out.push({ name, v: +m[2], alt: m[3] != null ? +m[3] : null });
+    }
+    return out;
+  }
+  const splitList = (s) => {
+    const out = [];
+    let depth = 0, cur = '';
+    for (const c of s) {
+      if (c === '(') depth++;
+      if (c === ')') depth = Math.max(0, depth - 1);
+      if (c === ',' && !depth) { out.push(cur); cur = ''; } else cur += c;
+    }
+    out.push(cur);
+    return out.map(tidy).filter(Boolean);
+  };
+  function npcBlocks(pg, pageNo) {
+    const items = pg.items;
+    const marks = npcMarkers(items);
+    const starts = marks.filter((m) => m.key === 'INT').sort((a, b) => a.y - b.y);
+    const out = [];
+    starts.forEach((s, bi) => {
+      const top = s.y - 4, bottom = starts[bi + 1] ? starts[bi + 1].y - 4 : pg.height;
+      const inB = (y) => y >= top && y < bottom;
+      const bm = marks.filter((m) => inB(m.y));
+      const first = (k) => bm.find((m) => m.key === k);
+      const rowOf = (m) => bm.filter((r) => Math.abs(r.y - m.y) < 3);
+      const stats = {};
+      for (const m of bm.filter((r) => STATS.includes(r.key))) if (!(m.key in stats)) Object.assign(stats, valuesBelow(items, rowOf(m)));
+      for (const k of Object.keys(stats)) if (!STATS.includes(k)) delete stats[k];
+      const hpM = first('hp') || first('wound') || first('death');
+      const dv = hpM ? valuesBelow(items, rowOf(hpM)) : {};
+      const armM = first('armor'), skM = first('skills'), gearM = first('gear'), progM = first('progs');
+      const npc = { page: pageNo, y: s.y, stats, hp: dv.hp?.v ?? null, wound: dv.wound?.v ?? null, death: dv.death?.v ?? null, armor: null, weapons: [], skills: [], gear: [], programs: [] };
+      if (STATS.filter((k) => stats[k] !== undefined).length < 8) return;
+
+      // armor: the right column, from the label row down to "Körper"
+      if (armM && skM) {
+        const reg = items.filter((i) => i.y >= armM.y - 8 && i.y < skM.y - 3);
+        const kopf = reg.filter((i) => i.s.trim() === 'Kopf').sort((a, b) => b.x - a.x)[0];
+        const ax = kopf ? kopf.x - 8 : pg.width;
+        if (kopf) {
+          const col = reg.filter((i) => i.x >= ax);
+          const sp = (lab) => {
+            const l = col.find((i) => i.s.trim() === lab);
+            if (!l) return null;
+            const m = joinTight(col.filter((i) => i !== l && Math.abs(i.y - l.y) < 4)).match(/S[WP]\s*([\d ]+)/);
+            return m ? +m[1].replace(/\s/g, '') : null;
+          };
+          const name = joinLines(col.filter((i) => i.y < kopf.y - 3 && i.h >= 9)).replace(/^Panzerung\s*:\s*/i, '').replace(/®/g, '').trim();
+          npc.armor = { name, head: sp('Kopf'), body: sp('Körper') };
+        }
+        // weapons: "<name> <n>W<s>" in up to two columns left of the armor
+        const ws = reg.filter((i) => body(i) && i.x < ax - 4);
+        const dmg = ws.filter((i) => /^\d+W\d+$/.test(i.s.trim()));
+        const names = ws.filter((i) => !dmg.includes(i));
+        const groups = dmg.map(() => []);
+        const cy = (i) => i.y + i.h / 2;
+        for (const n of names) {
+          let best = -1, bd = 1e9;
+          dmg.forEach((d, k) => {
+            const left = Math.max(-1e9, ...dmg.filter((o) => o.x < d.x - 5 && Math.abs(o.y - d.y) <= 12).map((o) => o.x + o.w));
+            const dy = Math.abs(cy(n) - cy(d));
+            if (n.x < d.x && n.x >= left - 2 && dy <= 9 && dy + (d.x - n.x) / 1000 < bd) { best = k; bd = dy + (d.x - n.x) / 1000; }
+          });
+          if (best >= 0) groups[best].push(n);
+        }
+        dmg.forEach((d, k) => {
+          let name = joinLines(groups[k]);
+          if (!name) return;
+          const poor = /schlechte qualität/i.test(name);
+          if (poor) name = tidy(name.replace(/\s*\(?schlechte qualität\)?/i, ''));
+          npc.weapons.push({ name, dmg: d.s.trim(), poor, x: d.x, y: d.y });
+        });
+        npc.weapons.sort((a, b) => Math.round(a.y / 4) - Math.round(b.y / 4) || a.x - b.x).forEach((w) => { delete w.x; delete w.y; });
+      }
+      // skill bases
+      if (skM) {
+        const end = Math.min(...[gearM, progM].filter((m) => m && m.y > skM.y).map((m) => m.y - 3), bottom);
+        npc.skills = npcSkills(joinLines(items.filter((i) => body(i) && i.y >= skM.y - 3 && i.y < end && i.x > skM.x + 40)));
+      }
+      const listAfter = (m) => {
+        const next = bm.filter((r) => r.y > m.y + 3).sort((a, b) => a.y - b.y)[0];
+        const end = Math.min(next ? next.y - 3 : bottom, m.y + 60);
+        return splitList(joinLines(items.filter((i) => body(i) && i.y >= m.y - 3 && i.y < end && i.x > m.x + 70 && !(i.x < m.end && Math.abs(i.y - m.y) < 3))));
+      };
+      if (gearM) npc.gear = listAfter(gearM);
+      if (progM) npc.programs = listAfter(progM);
+      // name: the biggest type in the block
+      const big = items.filter((i) => i.h >= 20 && inB(i.y) && !/^\d+$/.test(i.s.trim()) && /\p{L}/u.test(i.s));
+      if (big.length) {
+        const top1 = big.sort((a, b) => b.h - a.h)[0];
+        npc.name = joinTight(big.filter((i) => Math.abs(i.y - top1.y) < 3)).replace(/(^|[\s-])(\p{Ll})/gu, (_, a, b) => a + b.toUpperCase());
+      }
+      if (npc.name) out.push(npc);
+    });
+    return out;
+  }
+  /** Threat level from the sentences "X, Y und Z … gelten als Wichte (niedrigstufige Gegner)". */
+  function npcTiers(npcs, flow) {
+    const pages = [...new Set(npcs.flatMap((n) => [n.page - 1, n.page, n.page + 1]))];
+    const sents = pages.flatMap((p) => (flow[p - 1] || '').split(/(?<=[.!])\s+/));
+    for (const n of npcs) {
+      const key = letters(n.name);
+      const s = sents.find((x) => letters(x).includes(key) && /gelten als|boss/i.test(x));
+      n.tier = !s ? null : /mini-?boss/i.test(s) ? 'Mini-Boss' : /stellvertreter|leutnant/i.test(s) ? 'Lieutenant' : /wicht/i.test(s) ? 'Mook' : /boss/i.test(s) ? 'Boss' : null;
+      n.tierText = s ? tidy(s) : '';
+    }
+    return npcs;
   }
 
   /* ---------- whole document ---------- */
@@ -759,6 +929,7 @@
       }
     }
 
+    const npcs = npcTiers(pages.flatMap((pg, i) => npcBlocks(pg, i + 1)), flow);
     const strip = (t) => ({ id: t.id, page: t.page, title: t.title, intro: t.intro, dice: t.dice, columns: t.columns, rows: t.rows, perColumn: t.perColumn, minus: t.minus, choice: t.choice });
     return {
       v: 2,
@@ -766,6 +937,7 @@
       roles: roles.map((r) => ({ ...r, lifepath: (r.lifepath || []).map(strip) })),
       lifepath: lifepath.map(strip),
       skillAtt,
+      npcs,
     };
   }
   /** Running text of a page in the order of the PDF's content stream (keeps columns and side bars apart). */
@@ -960,5 +1132,5 @@
     return opts.map((o) => (o.endsWith('-') && suf ? o.slice(0, -1) + suf : o));
   }
 
-  root.CgParser = { parse, STATS, _priceTables: priceTables, _gridTables: gridTables, _fashionTable: fashionTable, _pageShapes: pageShapes, _diceTables: diceTables, _pageItems: pageItems, _headings: headings };
+  root.CgParser = { parse, STATS, VERSION: 7, _npcBlocks: npcBlocks, _npcTiers: npcTiers, _flowText: flowText, _priceTables: priceTables, _gridTables: gridTables, _fashionTable: fashionTable, _pageShapes: pageShapes, _diceTables: diceTables, _pageItems: pageItems, _headings: headings };
 })(typeof window !== 'undefined' ? window : globalThis);

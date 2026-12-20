@@ -141,7 +141,7 @@ function deckHTML(d) {
       <select class="field sm" id="dkKind" aria-label="Art"><option value="program">Programm (1 Slot)</option><option value="ice">Schwarzes ICE (2 Slots)</option><option value="hw">Hardware (1 Slot)</option></select>
       <button class="btn" data-act="dk-own" title="Als eigenen Gegenstand ins Inventar legen">Ins Inventar</button>
     </div>`}
-    <p class="cgn">Das Deck steht auch in NETRUN//GM bereit: im Cyberdeck-Panel unter „Deck laden …“ als „${esc(S.handle || S.name || 'Netrunner')} · ${esc(d.name)}“. <a href="index.html" class="link">NETRUN öffnen</a></p>
+    <p class="cgn">Das Deck steht auch in NETRUN//GM bereit: im Cyberdeck-Panel unter „Deck laden …“ als „${esc(S.handle || S.name || 'Netrunner')} · ${esc(d.name)}“. <a href="netrun.html" class="link">NETRUN öffnen</a></p>
   </section>`;
 }
 

@@ -1,0 +1,19 @@
+# Your own copies of the books and the card deck: never commit them.
+# The tools read them in the browser at runtime; the repo ships no book content.
+*.pdf
+*.PDF
+*.zip
+*.png
+*.jpg
+*.jpeg
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+# Local tooling
+node_modules/
+*.log
+.claude/settings.local.json

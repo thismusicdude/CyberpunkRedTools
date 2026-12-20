@@ -194,6 +194,7 @@
         await sleep(70, my);
       }
       q('.ck-out').textContent = `${o.title}: ${total}${best ? ` – übertrifft SG ${best.dv} (${best.name})` : (o.dv || []).length ? ' – unter jedem Schwierigkeitsgrad' : ''}${o.note ? ` · ${o.note}` : ''}${o.page ? ` · Regeln S. ${o.page}` : ''}`;
+      o.onResult?.(total);
     } catch (e) {
       if (e !== STOP) throw e;
     } finally {

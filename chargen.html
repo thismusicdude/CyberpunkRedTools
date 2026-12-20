@@ -9,7 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=23">
-  <link rel="stylesheet" href="chargen.css?v=26">
+  <link rel="stylesheet" href="chargen.css?v=27">
+  <link rel="stylesheet" href="check.css?v=1">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 4h18l6 6v18H4z' fill='%23f4e900'/%3E%3Ccircle cx='16' cy='13' r='5' fill='%23070809'/%3E%3Cpath d='M8 27c1-6 15-6 16 0' fill='%23070809'/%3E%3C/svg%3E">
 </head>
 <body class="cg">
@@ -23,7 +24,7 @@
       </div>
       <nav class="tool-pick" aria-label="Tools">
         <a href="chargen.html" class="wide on" aria-current="page"><b>CHAR<i>//</i>GEN</b><span>Charaktergenerator nach dem deutschen Grundregelwerk</span></a>
-        <a href="index.html"><b>NETRUN<i>//</i>GM</b><span>GM-Tool für das Netrunning-Deck</span></a>
+        <a href="netrun.html"><b>NETRUN<i>//</i>GM</b><span>GM-Tool für das Netrunning-Deck</span></a>
         <a href="solo.html"><b>SOLO<i>//</i>MODE</b><span>Solo-Spiel nach Single Player Mode</span></a>
       </nav>
       <h1 class="glitch" data-text="CHAR//GEN">CHAR//GEN</h1>
@@ -64,7 +65,7 @@
         <span class="brand-mode" id="srcTag"></span>
       </div>
       <nav class="tool-nav" aria-label="Tools">
-        <a href="chargen.html" class="on" aria-current="page">CHAR</a><a href="index.html">NETRUN</a><a href="solo.html">SOLO</a><a href="terms.html">TERMS</a>
+        <a href="chargen.html" class="on" aria-current="page">CHAR</a><a href="netrun.html">NETRUN</a><a href="solo.html">SOLO</a><a href="terms.html">TERMS</a>
       </nav>
 
       <button class="burger" id="burger" data-act="burger" aria-expanded="false" aria-controls="cgToolbar" aria-label="Menü"><i></i><i></i><i></i></button>
@@ -80,6 +81,7 @@
         </div>
         <div class="group">
           <button class="btn" data-act="save-char">Speichern</button>
+          <button class="btn" data-act="to-solo" title="Werte, Fertigkeiten und Waffen in den Solo-Modus übernehmen">→ Solo</button>
           <div class="menu">
             <button class="btn" data-act="toggle-menu" data-menu="charMenu" aria-haspopup="true">Charaktere ▾</button>
             <div class="menu-pop" id="charMenu" hidden></div>
@@ -141,9 +143,9 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="lib/jszip.min.js"></script>
-  <script src="cg-parser.js?v=13"></script>
-  <script src="cg-check.js?v=12"></script>
-  <script src="chargen.js?v=17"></script>
+  <script src="cg-parser.js?v=14"></script>
+  <script src="cg-check.js?v=13"></script>
+  <script src="chargen.js?v=18"></script>
   <script src="cg-play.js?v=19"></script>
   <script src="cg-deck.js?v=17"></script>
   <script src="mobile.js?v=2"></script>

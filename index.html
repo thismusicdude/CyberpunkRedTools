@@ -3,195 +3,50 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>NETRUN//GM — Netrunning Deck Terminal</title>
-  <meta name="description" content="GM tool for netruns with the Netrunning Deck. Card images are loaded from your own ZIP.">
+  <title>Cyberpunk RED Tools</title>
+  <meta name="description" content="Tools for Cyberpunk RED: character generator, netrunning GM terminal, solo mode and a German ↔ English term list.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=33">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 4h18l6 6v18H4z' fill='%23ff2a3d'/%3E%3Cpath d='M9 22V10l7 8 7-8v12' stroke='%23070809' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+  <style>
+    .home .tool-pick a { padding: 14px 16px; }
+    .home .tool-pick a b { font-size: 20px; }
+    .home .tool-pick a span { font-size: 12px; }
+    .home .tool-pick a[href="solo.html"] b i, .home .tool-pick a[href="terms.html"] b i { color: var(--cyan); }
+    .home .tool-pick { margin: 18px 0 14px; }
+    .home h1.glitch { font-size: clamp(28px, 8.5vw, 50px); }
+    @media (max-width: 560px) { .home .tool-pick { grid-template-columns: 1fr; } }
+  </style>
 </head>
-<body>
+<body class="home">
   <div class="scanlines" aria-hidden="true"></div>
-
-  <!-- ============ UPLOAD GATE ============ -->
-  <section id="gate" class="gate" hidden>
+  <section class="gate">
     <div class="gate-panel">
       <div class="gate-head">
-        <span class="tag">SYS://JACK-IN</span>
+        <span class="tag">SYS://BOOT</span>
         <span class="lang-switch" data-i18n-title="tLang">
           <button data-lang="de">DE</button><button data-lang="en">EN</button>
         </span>
       </div>
+      <h1 class="glitch" data-text="CYBERPUNK//RED">CYBERPUNK<i style="font-style:normal;color:var(--red)">//</i>RED</h1>
+      <p class="gate-sub" data-i18n="homeSub"></p>
       <nav class="tool-pick" aria-label="Tools">
-        <a href="chargen.html" class="wide"><b>CHAR<i>//</i>GEN</b><span data-i18n="pickChar"></span></a>
-        <a href="index.html" class="on" aria-current="page"><b>NETRUN<i>//</i>GM</b><span data-i18n="pickNetrun"></span></a>
+        <a href="chargen.html"><b>CHAR<i>//</i>GEN</b><span data-i18n="pickChar"></span></a>
+        <a href="netrun.html"><b>NETRUN<i>//</i>GM</b><span data-i18n="pickNetrun"></span></a>
         <a href="solo.html"><b>SOLO<i>//</i>MODE</b><span data-i18n="pickSolo"></span></a>
+        <a href="terms.html"><b>TERMS<i>//</i>DB</b><span data-i18n="pickTerms"></span></a>
       </nav>
-      <h1 class="glitch" data-text="NETRUN//GM">NETRUN//GM</h1>
-      <p class="gate-sub" data-i18n="gateSub"></p>
-
-      <pre class="boot" id="bootLog"></pre>
-
-      <label class="drop" id="dropZone" tabindex="0">
-        <input type="file" id="zipInput" accept=".zip,application/zip" hidden>
-        <span class="drop-icon" aria-hidden="true">
-          <svg viewBox="0 0 48 48" width="48" height="48"><path d="M24 6v26M14 22l10 10 10-10" fill="none" stroke="currentColor" stroke-width="3"/><path d="M6 34v8h36v-8" fill="none" stroke="currentColor" stroke-width="3"/></svg>
-        </span>
-        <span class="drop-title" data-i18n="dropTitle"></span>
-        <span class="drop-hint" data-i18n-html="dropHint"></span>
-      </label>
-      <p class="buy" data-i18n-html="buyDeck"></p>
-
-      <label class="check">
-        <input type="checkbox" id="rememberDeck" checked>
-        <span data-i18n="remember"></span>
-      </label>
-
-      <div class="gate-status" id="gateStatus" role="status" aria-live="polite"></div>
-
-      <p class="legal" data-i18n="legal"></p>
+      <p class="legal" data-i18n="homeLocal"></p>
+      <p class="legal" data-i18n="homeLegal"></p>
     </div>
   </section>
-
-  <!-- ============ APP ============ -->
-  <div id="app" class="app" hidden>
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark">NETRUN<b>//</b>GM</span>
-        <span class="brand-mode" id="modeTag">GM-TERMINAL</span>
-      </div>
-      <nav class="tool-nav gm-only" aria-label="Tools">
-        <a href="chargen.html">CHAR</a><a href="index.html" class="on" aria-current="page">NETRUN</a><a href="solo.html">SOLO</a><a href="terms.html">TERMS</a>
-      </nav>
-
-      <div class="turn gm-only">
-        <span class="turn-label" data-i18n="turnLabel"></span>
-        <span class="turn-num" id="turnNum">01</span>
-        <button class="btn btn-hot" data-act="next-turn" data-i18n="nextTurn" data-i18n-title="tNextTurn"></button>
-      </div>
-
-      <div class="toolbar">
-        <div class="group gm-only">
-          <button class="btn" data-act="undo" data-i18n="undoBtn" data-i18n-title="tUndo"></button>
-          <button class="btn" data-act="reveal-all" data-i18n="revealBtn" data-i18n-title="tRevealAll"></button>
-          <button class="btn" data-act="hide-all" data-i18n="hideBtn" data-i18n-title="tHideAll"></button>
-        </div>
-        <div class="group">
-          <label class="toggle gm-only" data-i18n-title="tPlayerView">
-            <input type="checkbox" id="playerViewToggle"><span data-i18n="playerView"></span>
-          </label>
-          <label class="toggle gm-only" data-i18n-title="tShareDv">
-            <input type="checkbox" id="shareDvToggle"><span data-i18n="shareDv"></span>
-          </label>
-          <label class="toggle gm-only" data-i18n-title="tShareNotes">
-            <input type="checkbox" id="shareNotesToggle"><span data-i18n="shareNotes"></span>
-          </label>
-          <label class="size" data-i18n-title="tSize">
-            <span>▭</span><input type="range" id="sizeSlider" min="80" max="220" step="5"><span>▯</span>
-          </label>
-          <span class="lang-switch" data-i18n-title="tLang">
-            <button data-lang="de">DE</button><button data-lang="en">EN</button>
-          </span>
-        </div>
-        <div class="group gm-only">
-          <button class="btn" data-act="open-player" data-i18n="playerBtn" data-i18n-title="tPlayerBtn"></button>
-          <div class="menu">
-            <button class="btn" data-act="toggle-menu" aria-haspopup="true" data-i18n="sysBtn"></button>
-            <div class="menu-pop" id="sysMenu" hidden>
-              <button data-act="export" data-i18n="mExport"></button>
-              <button data-act="import" data-i18n="mImport"></button>
-              <button data-act="ocr" data-i18n="mOcr" data-i18n-title="tOcr"></button>
-              <button data-act="gen-open" data-i18n="mGen"></button>
-              <button data-act="reset-run" data-i18n="mReset"></button>
-              <button data-act="clear-all" class="danger" data-i18n="mClear"></button>
-              <hr>
-              <button data-act="gen-eject" class="danger" data-i18n="mGenEject"></button>
-              <button data-act="eject" class="danger" data-i18n="mEject"></button>
-            </div>
-          </div>
-        </div>
-      </div>
-      <input type="file" id="importInput" accept=".json,application/json" hidden>
-    </header>
-
-    <main class="layout" id="layout" data-panes>
-      <!-- Library -->
-      <aside class="panel library gm-only" data-pane="0">
-        <div class="panel-head">
-          <h2 data-i18n="libTitle"></h2>
-          <span class="ocr-chip" id="ocrStatus" hidden></span>
-          <input type="search" id="libSearch" data-i18n-ph="libSearchPh">
-        </div>
-        <p class="panel-hint" data-i18n-html="libHint"></p>
-        <div class="lib-scroll" id="library"></div>
-        <div class="log">
-          <div class="panel-head small"><h3 data-i18n="logTitle"></h3><button class="link" data-act="clear-log" data-i18n="clearLog"></button></div>
-          <ol id="logList"></ol>
-        </div>
-      </aside>
-
-      <section class="center">
-        <!-- Architecture -->
-        <section class="panel arch" data-pane="1">
-          <div class="panel-head">
-            <h2 data-i18n="archTitle"></h2>
-            <span class="meta" id="archMeta"></span>
-            <button class="btn gm-only" data-act="gen-open" data-i18n="genBtn" data-i18n-title="tGen"></button>
-            <button class="btn gm-only" data-act="add-floor" data-i18n="addFloor"></button>
-          </div>
-          <div class="arch-body">
-            <div class="net-map-wrap" id="netMap" hidden></div>
-            <div class="nm-split" id="nmSplit" role="separator" aria-orientation="vertical" data-i18n-title="tNmSplit"></div>
-            <div class="arch-scroll" id="archScroll">
-              <div class="floors" id="floors"></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Cyberdeck -->
-        <section class="panel deck" id="deckPanel" data-pane="2">
-          <div class="panel-head">
-            <h2 data-i18n="deckTitle"></h2>
-            <span class="meta" id="deckMeta"></span>
-            <input class="deck-name gm-only" id="runnerName" data-i18n-ph="runnerPh">
-            <select class="deck-quick gm-only" id="deckQuick" data-i18n-title="tDeckQuick" aria-label="Deck"></select>
-            <button class="btn gm-only" data-act="de-open" data-i18n="deOpen" data-i18n-title="tDeOpen"></button>
-            <button class="btn" data-act="toggle-deck" id="deckToggle" data-i18n-title="tDeckToggle">▾</button>
-          </div>
-          <div class="deck-board" id="deckBoard">
-            <div class="program-row" id="programRow"></div>
-          </div>
-        </section>
-      </section>
-    </main>
-  </div>
-
-  <nav class="mnav gm-only" data-panes-for="#layout" data-default="1" aria-label="Spalten">
-    <button data-pane="0"><b data-i18n="paneLib"></b><small></small></button>
-    <button data-pane="1" data-meta="#archMeta"><b data-i18n="paneArch"></b><small></small></button>
-    <button data-pane="2" data-meta="#deckMeta"><b data-i18n="paneDeck"></b><small></small></button>
-  </nav>
-
-  <!-- Zoom modal -->
-  <div class="modal" id="zoom" hidden>
-    <div class="modal-inner">
-      <img id="zoomImg" alt="">
-      <div class="modal-cap" id="zoomCap"></div>
-    </div>
-  </div>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-  <script src="lib/jszip.min.js"></script>
-  <script src="i18n.js?v=24"></script>
-  <script src="app.js?v=23"></script>
-  <script src="solo-parser.js?v=8"></script>
-  <script src="archgen.js?v=12"></script>
-  <script src="deckedit.js?v=11"></script>
-  <script src="cardpick.js?v=4"></script>
-  <script src="netmap.js?v=7"></script>
-  <script src="termnote.js?v=2"></script>
-  <script src="mobile.js?v=2"></script>
+  <script src="i18n.js?v=25"></script>
+  <script>
+    document.title = t('homeTitle');
+    applyI18n();
+    document.addEventListener('click', (e) => { const b = e.target.closest('[data-lang]'); if (b) setLang(b.dataset.lang); });
+  </script>
 </body>
 </html>

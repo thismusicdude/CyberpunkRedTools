@@ -13,7 +13,7 @@ const PARSER_VERSION = 4;
 const STORE = 'netrun-solo:state:v1';
 const CACHED = 'netrun-solo:cached';
 const NETRUN_STATE = 'netrun-gm:state:v1';
-const TABS = ['mission', 'beats', 'combat', 'checks', 'clocks', 'npcs', 'tables'];
+const TABS = ['pc', 'mission', 'beats', 'combat', 'checks', 'clocks', 'npcs', 'tables'];
 const LEVELS = ['Mook', 'Lieutenant', 'Mini-Boss', 'Boss'];
 
 let DB = null;   // parsed PDF: { tables, oracle, morale, meta }
@@ -194,8 +194,8 @@ function blankState() {
     beats: [], enc: { area: 0, time: 0, last: null },
     clocks: [],
     combat: { crew: [], foes: [], tactics: '', slots: [], moraleRow: 4, morale: null },
-    checks: [], npcs: [],
-    draft: { name: '', handle: '', look: '', job: '', quirk: '', mood: '', notes: '', list: 'rnd' },
+    checks: [], npcs: [], pcs: [],
+    draft: { name: '', handle: '', look: '', job: '', quirk: '', mood: '', notes: '', list: 'rnd', tier: '', blk: null },
     tbl: { open: null, q: '', hit: null },
   };
 }
@@ -374,15 +374,23 @@ function renderTabs() {
     `<button role="tab" aria-selected="${S.tab === k}" class="${S.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}">${t('tab_' + k)}${badge(k)}</button>`).join('');
 }
 function badge(k) {
-  const n = { beats: S.beats.length, clocks: S.clocks.filter((c) => c.pool > 0).length, npcs: S.npcs.length, checks: S.checks.length }[k];
+  const n = { pc: S.pcs.length, beats: S.beats.length, clocks: S.clocks.filter((c) => c.pool > 0).length, npcs: S.npcs.length, checks: S.checks.length }[k];
   return n ? ` <i>${n}</i>` : '';
 }
 function renderTab() {
   renderTabs();
   const body = $('#tabBody');
   const keep = body.scrollTop;
-  body.innerHTML = ({ mission: tabMission, beats: tabBeats, combat: tabCombat, checks: tabChecks, clocks: tabClocks, npcs: tabNpcs, tables: tabTables })[S.tab]();
+  const listKeep = $('.tbl-list', body)?.scrollTop || 0;
+  body.innerHTML = ({ pc: tabPc, mission: tabMission, beats: tabBeats, combat: tabCombat, checks: tabChecks, clocks: tabClocks, npcs: tabNpcs, tables: tabTables })[S.tab]();
   body.scrollTop = keep;
+  const list = $('.tbl-list', body);
+  if (list) list.scrollTop = listKeep;
+  autosize(body);
+}
+/** Text areas that grow with their content (long table results stay readable). */
+function autosize(root) {
+  for (const el of $$('textarea.auto', root)) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; }
 }
 const rollBtn = (act, tb, extra = '') =>
   `<button class="btn roll" data-act="${act}" ${extra} ${tb ? '' : 'disabled title="' + esc(t('sMissing')) + '"'}>${tb ? esc(tb.dice.label) : '—'}</button>`;
@@ -391,24 +399,44 @@ const srcRef = (tb) => (tb ? `<span class="src">${esc(tb.title)} · ${t('sPage')
 /* ---------- mission builder ---------- */
 function tabMission() {
   const M = S.mission;
-  const step = (n, key, body) => `<article class="step"><header><b>${n}</b><h3>${t('m_' + key)}</h3></header>${body}<p class="hint">${t('m_' + key + 'Hint')}</p></article>`;
+  const ta = (bind, v, ph = '') => `<textarea class="field auto" rows="1" data-bind="${bind}" placeholder="${esc(ph)}">${esc(v)}</textarea>`;
+  const step = (n, key, tb, body, act) => `<article class="mstep ${key === 'focus' ? 'wide' : ''} ${M[key] && (key !== 'focus' || M.focus.length) ? 'filled' : ''}">
+    <div class="mno">${n}</div>
+    <div class="mbody">
+      <header><h3>${t('m_' + key)}</h3><span class="hint">${t('m_' + key + 'Hint')}</span>${act || ''}</header>
+      ${body}
+      ${tb !== undefined ? srcRef(tb) : ''}
+    </div></article>`;
+  const brief = [['hiring', M.hiring], ['type', M.type], ['payment', M.payment], ['twist', M.twist]];
+  const any = brief.some(([, v]) => v) || M.focus.length || M.notes;
   return `
   <div class="tab-head"><h2>${t('tab_mission')}</h2><p>${t('sMissionIntro')}</p>
-    <div class="actions"><button class="btn" data-act="m-all">${t('sRollAll')}</button><button class="btn" data-act="m-log">${t('sToLog')}</button><button class="btn warn" data-act="m-clear">${t('sNew')}</button></div></div>
-  <div class="steps">
-    ${step('01', 'hiring', `<div class="frow"><input class="field" data-bind="mission.hiring" value="${esc(M.hiring)}">${rollBtn('m-roll', TB.people, 'data-k="hiring"')}</div>${srcRef(TB.people)}`)}
-    ${step('02', 'type', `<div class="frow"><input class="field" data-bind="mission.type" value="${esc(M.type)}">${rollBtn('m-roll', TB.mission, 'data-k="type"')}</div>${srcRef(TB.mission)}`)}
-    ${step('03', 'focus', `
+    <div class="actions"><button class="btn btn-hot" data-act="m-all">${t('sRollAll')}</button><button class="btn" data-act="m-log">${t('sToLog')}</button><button class="btn warn" data-act="m-clear">${t('sNew')}</button></div></div>
+  ${any ? `<section class="brief" aria-label="${esc(t('sBriefing'))}">
+    <h3>// ${t('sBriefing')}</h3>
+    <dl>
+      ${M.hiring ? `<dt>${t('sBrHiring')}</dt><dd>${esc(M.hiring)}</dd>` : ''}
+      ${M.type ? `<dt>${t('sBrJob')}</dt><dd>${esc(M.type)}</dd>` : ''}
+      ${M.focus.map((f) => `<dt>${esc(f.k)}</dt><dd>${esc(f.v)}</dd>`).join('')}
+      ${M.notes ? `<dt>${t('sBrNotes')}</dt><dd>${esc(M.notes)}</dd>` : ''}
+      ${M.payment ? `<dt>${t('m_payment')}</dt><dd>${esc(M.payment)}</dd>` : ''}
+      ${M.twist ? `<dt class="tw">${t('m_twist')}</dt><dd class="tw">${esc(M.twist)}</dd>` : ''}
+    </dl></section>` : ''}
+  <div class="msteps">
+    ${step('01', 'hiring', TB.people, ta('mission.hiring', M.hiring), rollBtn('m-roll', TB.people, 'data-k="hiring"'))}
+    ${step('02', 'type', TB.mission, ta('mission.type', M.type), rollBtn('m-roll', TB.mission, 'data-k="type"'))}
+    ${step('03', 'focus', undefined, `
       <div class="chips-act">
         ${[['district', TB.district], ['specLoc', TB.specLoc], ['macguffin', TB.macguffin], ['people', TB.people], ['faction', TB.faction]]
-          .map(([k, tb]) => `<button class="mini" data-act="m-focus" data-k="${k}" ${tb ? '' : 'disabled'}>${esc(tb ? tb.title : k)}</button>`).join('')}
-        <button class="mini" data-act="m-focus-open" ${TB.verb ? '' : 'disabled'}>${t('sOpenQ')}</button>
+          .filter(([, tb]) => tb).map(([k, tb]) => `<button class="mini" data-act="m-focus" data-k="${k}" title="${esc(tb.dice.label)}">+ ${esc(tb.title)}</button>`).join('')}
+        ${TB.verb ? `<button class="mini" data-act="m-focus-open">+ ${t('sOpenQ')}</button>` : ''}
         <select class="field sm" data-act-change="m-focus-any"><option value="">${t('sAnyTable')}</option>${DB.tables.map((x) => `<option value="${x.id}">${esc(x.title)}</option>`).join('')}</select>
       </div>
-      <ul class="focus">${M.focus.map((f, i) => `<li><small>${esc(f.k)}</small> ${esc(f.v)} <button class="x" data-act="m-focus-del" data-i="${i}" aria-label="${esc(t('sRemove'))}">×</button></li>`).join('') || `<li class="muted">${t('sFocusEmpty')}</li>`}</ul>
-      <textarea class="field" rows="3" data-bind="mission.notes" placeholder="${esc(t('sFocusPh'))}">${esc(M.notes)}</textarea>`)}
-    ${step('04', 'payment', `<input class="field" data-bind="mission.payment" value="${esc(M.payment)}" placeholder="${esc(t('sPaymentPh'))}">`)}
-    ${step('05', 'twist', `<div class="frow"><input class="field" data-bind="mission.twist" value="${esc(M.twist)}">${rollBtn('m-roll', TB.twist, 'data-k="twist"')}</div>${srcRef(TB.twist)}`)}
+      <ul class="focus">${M.focus.map((f, i) => `<li><small>${esc(f.k)}</small><textarea class="field sm auto" rows="1" data-focus="${i}" aria-label="${esc(f.k)}">${esc(f.v)}</textarea>
+        <button class="x" data-act="m-focus-del" data-i="${i}" aria-label="${esc(t('sRemove'))}">×</button></li>`).join('') || `<li class="muted">${t('sFocusEmpty')}</li>`}</ul>
+      ${ta('mission.notes', M.notes, t('sFocusPh'))}`)}
+    ${step('04', 'payment', undefined, ta('mission.payment', M.payment, t('sPaymentPh')))}
+    ${step('05', 'twist', TB.twist, ta('mission.twist', M.twist), rollBtn('m-roll', TB.twist, 'data-k="twist"'))}
   </div>`;
 }
 
@@ -452,22 +480,65 @@ function tabBeats() {
   </section>` : ''}`;
 }
 
-/* ---------- quick & dirty combat ---------- */
-function attacksOf(c, side) {
-  const base = side === 'crew' ? 1 : (LEVELS.indexOf(c.level) + 1 || 1);
-  return base + (c.hard ? 1 : 0) + (c.speed ? 1 : 0) + (S.combat.tactics === side + ':' + c.id ? 1 : 0);
+/* ---------- quick & dirty combat ----------
+   A combatant: { id, name, base, level (foes), hard, speed, dodge, ref?, weapon?, blk? }
+   ref links to a character ("pc:<id>") or a saved NPC ("npc:<id>"); blk holds a template's own stat block. */
+const cbtList = (side) => S.combat[side === 'crew' ? 'crew' : 'foes'];
+const cbtOf = (side, id) => cbtList(side).find((x) => x.id === id);
+const cbtBlk = (c) => c?.blk || (c?.ref ? blkOf(c.ref) : null);
+const cbtRef = (side, c) => (c.blk ? `${side === 'crew' ? 'cc' : 'cf'}:${c.id}` : c.ref);
+/** Number of attacks and where they come from. */
+function attackParts(c, side) {
+  const out = [side === 'crew' ? [t('sCrewOne'), 1] : [tierLabel(c.level), LEVELS.indexOf(c.level) + 1 || 1]];
+  if (c.hard) out.push([t('sHardS'), 1]);
+  if (c.speed) out.push([t('sSpeedS'), 1]);
+  if (S.combat.tactics === side + ':' + c.id) out.push([t('sTacticsS'), 1]);
+  return out;
 }
-function combatantRow(c, side) {
-  return `<tr>
-    <td><input class="field sm" data-coll="combat.${side}" data-id="${c.id}" data-f="name" value="${esc(c.name)}"></td>
-    ${side === 'foes' ? `<td><select class="field sm" data-coll="combat.foes" data-id="${c.id}" data-f="level" data-rr>${LEVELS.map((l) => `<option ${l === c.level ? 'selected' : ''}>${l}</option>`).join('')}</select></td>` : ''}
-    <td><input class="num" type="number" data-coll="combat.${side}" data-id="${c.id}" data-f="base" value="${esc(c.base ?? '')}" title="${esc(t('sBaseT'))}"></td>
-    <td><input type="checkbox" data-coll="combat.${side}" data-id="${c.id}" data-f="hard" data-rr ${c.hard ? 'checked' : ''} title="${esc(t('sHardT'))}"></td>
-    <td><input type="checkbox" data-coll="combat.${side}" data-id="${c.id}" data-f="speed" data-rr ${c.speed ? 'checked' : ''} title="${esc(t('sSpeedT'))}"></td>
-    <td><input type="checkbox" data-coll="combat.${side}" data-id="${c.id}" data-f="dodge" data-rr ${c.dodge ? 'checked' : ''} title="${esc(t('sDodgeT'))}"></td>
-    <td class="n">${attacksOf(c, side === 'crew' ? 'crew' : 'foe')}</td>
-    <td><button class="mini warn" data-act="c-del" data-side="${side}" data-id="${c.id}" aria-label="${esc(t('sRemove'))}">×</button></td>
-  </tr>`;
+const attacksOf = (c, side) => attackParts(c, side).reduce((a, [, n]) => a + n, 0);
+/** Attack base for the rolls: the chosen weapon (or the typed base), with the wound penalty of a linked block. */
+function cbtBase(c) {
+  const b = cbtBlk(c);
+  const w = b && woundOf(b);
+  return { base: +c.base || 0, wound: w?.mod || 0, wname: w?.name || '' };
+}
+function cbtWeapon(c) {
+  const b = cbtBlk(c);
+  if (!b?.weapons.length) return null;
+  return b.weapons.find((w) => w.name === c.weapon) || b.weapons.slice().sort((x, y) => (+y.base || 0) - (+x.base || 0))[0];
+}
+function combatantCard(c, side) {
+  const S2 = side === 'crew' ? 'crew' : 'foes';
+  const b = cbtBlk(c);
+  const bb = cbtBase(c);
+  const parts = attackParts(c, side);
+  const w = cbtWeapon(c);
+  const ref = cbtRef(side, c);
+  const wnd = b && woundOf(b);
+  const chip = (f, label, tip) => `<label class="chip ${c[f] ? 'on' : ''}" title="${esc(tip)}"><input type="checkbox" data-coll="combat.${S2}" data-id="${c.id}" data-f="${f}" data-rr ${c[f] ? 'checked' : ''}>${label}</label>`;
+  return `<li class="cbt ${wnd ? 'w-' + wnd.key : ''}">
+    <div class="cbt-h">
+      <input class="field sm strong" data-coll="combat.${S2}" data-id="${c.id}" data-f="name" value="${esc(c.name)}" aria-label="${esc(t('sName'))}">
+      ${side === 'foe' ? `<select class="field sm" data-coll="combat.foes" data-id="${c.id}" data-f="level" data-rr aria-label="${esc(t('sLevel'))}">${LEVELS.map((l) => `<option value="${l}" ${l === c.level ? 'selected' : ''}>${tierLabel(l)}</option>`).join('')}</select>` : ''}
+      ${c.ref || c.blk ? `<span class="tag-link" title="${esc(t('sLinkedT'))}">${c.ref?.startsWith('pc:') ? t('sLinkPc') : c.blk ? t('sLinkTpl') : t('sLinkNpc')}</span>` : ''}
+      <button class="mini warn" data-act="c-del" data-side="${S2}" data-id="${c.id}" aria-label="${esc(t('sRemove'))}">×</button>
+    </div>
+    <div class="cbt-r">
+      ${w ? `<label class="lbl">${t('sWeapon')} <select class="field sm" data-act-change="c-weapon" data-side="${S2}" data-id="${c.id}">${b.weapons.map((x) => `<option ${x === w ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
+      <label class="lbl" title="${esc(t('sBaseT'))}">${t('sBaseS')} <input class="num" type="number" data-coll="combat.${S2}" data-id="${c.id}" data-f="base" data-rr value="${esc(c.base ?? '')}"></label>
+      ${bb.wound ? `<span class="wmod" title="${esc(bb.wname)}">${bb.wound} ${t('sWoundS')}</span>` : ''}
+    </div>
+    <div class="cbt-r">
+      ${chip('hard', t('sHardS'), t('sHardT'))}${chip('speed', t('sSpeedS'), t('sSpeedT'))}${chip('dodge', t('sDodgeS'), t('sDodgeT'))}
+      <span class="atk"><b>${attacksOf(c, side)}</b> ${t('sAttacksN')} <small>= ${parts.map(([l, n]) => `${esc(l)} ${n}`).join(' + ')}</small></span>
+    </div>
+    ${b ? `<div class="cbt-hp sb" data-blk="${esc(ref)}"><span class="sb-hp ${wnd ? 'w-' + wnd.key : ''}"><small>${t('sHp')}</small>
+        <button class="mini" data-act="sb-hp" data-d="-1" aria-label="−1">−</button>
+        <input class="num" type="number" data-sb="hpNow" value="${esc(b.hpNow ?? '')}" aria-label="${esc(t('sHp'))}"><span>/ ${esc(b.hp ?? '?')}</span>
+        <button class="mini" data-act="sb-hp" data-d="1" aria-label="+1">+</button></span>
+      ${b.armor ? `<span class="muted">${t('sBody')} SW ${esc(b.armor.bodyNow)}</span>` : ''}
+      ${wnd ? `<span class="sb-wound w-${wnd.key}">${esc(wnd.name)}</span>` : ''}</div>` : ''}
+  </li>`;
 }
 function compare() {
   const C = S.combat;
@@ -482,76 +553,138 @@ function compare() {
   return { pairs, crew: pairs.filter((p) => p.win === 'crew').length, foe: pairs.filter((p) => p.win === 'foe').length };
 }
 function nameOf(side, id) {
-  const c = S.combat[side === 'crew' ? 'crew' : 'foes'].find((x) => x.id === id);
+  const c = cbtOf(side, id);
   return c ? c.name || '?' : '?';
+}
+function addOptions(side) {
+  const inFight = new Set(cbtList(side).map((c) => c.ref).filter(Boolean));
+  if (side === 'crew') {
+    const pcs = S.pcs.filter((p) => !inFight.has('pc:' + p.id));
+    return `${pcs.length ? `<optgroup label="${esc(t('tab_pc'))}">${pcs.map((p) => `<option value="pc:${esc(p.id)}">${esc(p.name)} · ${esc(p.role || '')}</option>`).join('')}</optgroup>` : ''}
+      <option value="free">${t('sFreeEntry')}</option>`;
+  }
+  const npcs = S.npcs.filter((n) => n.blk && !inFight.has('npc:' + n.id));
+  return `${npcs.length ? `<optgroup label="${esc(t('tab_npcs'))}">${npcs.map((n) => `<option value="npc:${esc(n.id)}">${esc(n.name)} · ${esc(n.blk.src)}</option>`).join('')}</optgroup>` : ''}
+    ${CORE ? `<optgroup label="${esc(t('sStatsCore'))}">${CORE.npcs.map((n, i) => `<option value="tpl:${i}">${esc(n.name)} · ${tierLabel(n.tier)}</option>`).join('')}</optgroup>` : ''}
+    <option value="free">${t('sFreeEntry')}</option>`;
 }
 function tabCombat() {
   const C = S.combat;
-  const head = (foe) => `<tr><th>${t('sName')}</th>${foe ? `<th>${t('sLevel')}</th>` : ''}<th title="${esc(t('sBaseT'))}">${t('sBaseS')}</th><th title="${esc(t('sHardT'))}">H</th><th title="${esc(t('sSpeedT'))}">S</th><th title="${esc(t('sDodgeT'))}">D</th><th>#</th><th></th></tr>`;
   const all = [...C.crew.map((c) => ['crew', c]), ...C.foes.map((c) => ['foe', c])];
   const crewN = C.crew.reduce((a, c) => a + attacksOf(c, 'crew'), 0);
   const foeN = C.foes.reduce((a, c) => a + attacksOf(c, 'foe'), 0);
   const cmp = C.slots.length ? compare() : null;
   const M = DB.morale;
-  const slotList = (side) => C.slots.map((s, i) => [s, i]).filter(([s]) => s.side === side).map(([s, i]) =>
-    `<li class="${s.lost ? 'lost' : ''}"><span>${esc(nameOf(s.side, s.who))}</span>
-      <input class="num w" type="number" data-slot="${i}" value="${s.value ?? ''}" ${s.lost ? 'disabled' : ''}>
-      ${s.nat ? `<small class="nat ${s.nat === 10 ? 'crit' : s.nat === 1 ? 'fumble' : ''}">d10:${s.nat}${s.extra ? (s.nat === 10 ? '+' : '−') + s.extra : ''}</small>` : '<small></small>'}
-      <button class="mini ${s.lost ? 'on' : ''}" data-act="slot-lost" data-i="${i}" title="${esc(t('sLostT'))}">${t('sLost')}</button></li>`).join('');
+  const step = (n, title, body, hint) => `<section class="card-sec cstep"><h3><b class="stepno">${n}</b>${title}</h3>${body}${hint ? `<p class="hint">${hint}</p>` : ''}</section>`;
+  const side = (k, label, n) => `<div class="cside cside-${k}"><h4>${label} <span class="cnt" title="${esc(t('sAttacksN'))}">${n} ${t('sAttacksN')}</span></h4>
+    <ol class="cbts">${(k === 'crew' ? C.crew : C.foes).map((c) => combatantCard(c, k)).join('') || `<li class="empty">${t(k === 'crew' ? 'sNoCrew' : 'sNoFoes')}</li>`}</ol>
+    <select class="field sm addsel" data-act-change="c-from-${k === 'crew' ? 'crew' : 'foes'}"><option value="">+ ${t(k === 'crew' ? 'sAddCrew' : 'sAddFoe')} …</option>${addOptions(k)}</select></div>`;
+  const slotList = (k) => {
+    const rows = C.slots.map((s, i) => [s, i]).filter(([s]) => s.side === k);
+    return rows.map(([s, i]) => {
+      const bb = { base: s.base ?? 0, wound: s.wound || 0 };
+      const detail = s.nat != null ? `${bb.base}${bb.wound ? ` ${bb.wound}` : ''} + W10 ${s.nat}${s.extra ? (s.nat === 10 ? ` + ${s.extra}` : ` − ${s.extra}`) : ''}` : t('sManual');
+      return `<li class="${s.lost ? 'lost' : ''}"><span>${esc(nameOf(s.side, s.who))} <small>#${s.n + 1}</small></span>
+        <input class="num w" type="number" data-slot="${i}" value="${s.value ?? ''}" ${s.lost ? 'disabled' : ''} aria-label="${esc(t('sResult'))}">
+        <small class="nat ${s.nat === 10 ? 'crit' : s.nat === 1 ? 'fumble' : ''}">${s.lost ? t('sLostWhy') : esc(detail)}</small>
+        <button class="mini ${s.lost ? 'on' : ''}" data-act="slot-lost" data-i="${i}" title="${esc(t('sLostT'))}">${t('sLost')}</button></li>`;
+    }).join('');
+  };
+  const verdict = cmp && (cmp.crew > cmp.foe ? 'crew' : cmp.foe > cmp.crew ? 'foe' : 'tie');
   return `
   <div class="tab-head"><h2>${t('tab_combat')}</h2><p>${t('sCombatIntro')}</p></div>
-  <div class="two">
-    <section class="card-sec"><h3>${t('sCrew')} <span class="cnt">${crewN}</span></h3>
-      <table class="ctab">${head(false)}${C.crew.map((c) => combatantRow(c, 'crew')).join('')}</table>
-      <button class="mini" data-act="c-add" data-side="crew">+ ${t('sAdd')}</button></section>
-    <section class="card-sec"><h3>${t('sFoes')} <span class="cnt">${foeN}</span></h3>
-      <table class="ctab">${head(true)}${C.foes.map((c) => combatantRow(c, 'foes')).join('')}</table>
-      <button class="mini" data-act="c-add" data-side="foes">+ ${t('sAdd')}</button></section>
-  </div>
-  <section class="card-sec">
-    <div class="frow wrap">
-      <label class="lbl">${t('sTactics')}
-        <select class="field sm" data-act-change="c-tactics"><option value="">—</option>
-          ${all.map(([side, c]) => `<option value="${side}:${c.id}" ${C.tactics === side + ':' + c.id ? 'selected' : ''}>${esc(c.name || '?')} (${side === 'crew' ? t('sCrew') : t('sFoes')})</option>`).join('')}
-        </select></label>
-      <button class="btn btn-hot" data-act="c-roll" ${all.length ? '' : 'disabled'}>${t('sRollAttacks')}</button>
+  ${step(1, t('sStepWho'), `<div class="two cfight">${side('crew', t('sCrew'), crewN)}${side('foe', t('sFoes'), foeN)}</div>`, t('sStepWhoHint'))}
+  ${step(2, t('sStepTactics'), `<div class="frow wrap"><select class="field sm" data-act-change="c-tactics"><option value="">${t('sNobody')}</option>
+      ${all.map(([k, c]) => `<option value="${k}:${c.id}" ${C.tactics === k + ':' + c.id ? 'selected' : ''}>${esc(c.name || '?')} (${k === 'crew' ? t('sCrew') : t('sFoes')})</option>`).join('')}</select></div>`, t('sStepTacticsHint'))}
+  ${step(3, t('sStepRoll'), `<div class="frow wrap">
+      <button class="btn btn-hot" data-act="c-roll" ${all.length ? '' : 'disabled'}>${t('sRollAttacks')} <small>${crewN} : ${foeN}</small></button>
       <button class="btn" data-act="c-slots" ${all.length ? '' : 'disabled'}>${t('sManualSlots')}</button>
-      <button class="btn warn" data-act="c-reset">${t('sClear')}</button>
-    </div>
-    <p class="hint">${t('sAttackHint')}</p>
-  </section>
-  ${C.slots.length ? `<div class="two">
-    <section class="card-sec"><h3>${t('sCrew')}</h3><ol class="slots">${slotList('crew')}</ol></section>
-    <section class="card-sec"><h3>${t('sFoes')}</h3><ol class="slots">${slotList('foe')}</ol></section>
-  </div>
-  <section class="card-sec">
-    <h3>${t('sCompare')}</h3>
-    <table class="cmp"><tbody>${cmp.pairs.map((p) => `<tr class="w-${p.win}">
+      <button class="btn warn" data-act="c-reset" ${C.slots.length ? '' : 'disabled'}>${t('sNewRound')}</button></div>
+    ${C.slots.length ? `<div class="two"><div><h4>${t('sCrew')}</h4><ol class="slots">${slotList('crew')}</ol></div><div><h4>${t('sFoes')}</h4><ol class="slots">${slotList('foe')}</ol></div></div>` : ''}`, t('sAttackHint'))}
+  ${cmp ? step(4, t('sStepResult'), `
+    <table class="cmp"><thead><tr><th>#</th><th>${t('sCrew')}</th><th class="n"></th><th></th><th class="n"></th><th>${t('sFoes')}</th><th>${t('sOutcome')}</th></tr></thead>
+    <tbody>${cmp.pairs.map((p, i) => `<tr class="w-${p.win}">
+      <td class="muted">${i + 1}</td>
       <td>${p.c ? esc(nameOf('crew', p.c.who)) : '—'}</td><td class="n">${p.c ? p.c.value : ''}</td>
       <td class="vs">${p.win === 'crew' ? '▶' : p.win === 'foe' ? '◀' : '='}</td>
       <td class="n">${p.f ? p.f.value : ''}</td><td>${p.f ? esc(nameOf('foe', p.f.who)) : '—'}</td>
       <td class="out">${pairText(p)}</td></tr>`).join('')}</tbody></table>
-    <p class="verdict v-${cmp.crew > cmp.foe ? 'crew' : cmp.foe > cmp.crew ? 'foe' : 'tie'}">${t('sHits', { a: cmp.crew, b: cmp.foe })} — ${cmp.crew > cmp.foe ? t('sCrewWins') : cmp.foe > cmp.crew ? t('sFoesWin') : t('sDraw')}</p>
-    <button class="mini" data-act="c-log">${t('sToLog')}</button>
-  </section>` : ''}
-  ${M ? `<section class="card-sec">
-    <h3>${esc(M.title)}</h3>
+    <p class="verdict v-${verdict}">${t('sHits', { a: cmp.crew, b: cmp.foe })} — ${verdict === 'crew' ? t('sCrewWins') : verdict === 'foe' ? t('sFoesWin') : t('sDraw')}</p>
+    <button class="mini" data-act="c-log">${t('sToLog')}</button>`, t('sResultHint')) : ''}
+  ${M ? step(cmp ? 5 : 4, esc(M.title), `
     <div class="frow wrap">
       <select class="field" data-act-change="morale-row">${M.rows.map((r, i) => `<option value="${i}" ${i === C.moraleRow ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}</select>
       <button class="btn roll" data-act="morale-roll">1d10</button>
     </div>
-    <p class="hint">${t('sMoraleHint')}</p>
-    ${C.morale ? `<div class="result ${C.morale.end ? 'bad' : 'good'}"><b>${C.morale.n}</b> ${esc(C.morale.end ? M.columns[1] : M.columns[2])}</div>` : ''}
-  </section>` : ''}`;
+    ${C.morale ? `<div class="result ${C.morale.end ? 'bad' : 'good'}"><b>${C.morale.n}</b> ${esc(C.morale.end ? M.columns[1] : M.columns[2])}</div>` : ''}`, t('sMoraleHint')) : ''}`;
 }
+/** What a pair of attacks means, plus the damage roll for a hit. */
 function pairText(p) {
   if (p.win === 'tie') return t('sTie');
   const atk = p.win === 'crew' ? p.c : p.f, def = p.win === 'crew' ? p.f : p.c;
   const atkName = nameOf(atk.side, atk.who);
-  if (!def) return t('sUnopposed', { a: atkName });
+  const slot = S.combat.slots.find((s) => s.side === atk.side && s.who === atk.who && s.n === atk.n);
+  const A = cbtOf(atk.side, atk.who);
+  const w = A && cbtWeapon(A);
+  const dmgBtn = slot?.dmgText ? `<span class="dmg-done">${esc(slot.dmgText)}</span>`
+    : w?.dmg ? `<button class="mini dmgb" data-act="c-dmg" data-side="${atk.side}" data-who="${atk.who}" data-n="${atk.n}" data-def-side="${def?.side || ''}" data-def="${def?.who || ''}" title="${esc(w.name)}">${t('sRollDmg')} ${esc(w.dmg)}</button>` : '';
+  if (!def) return `${t('sUnopposed', { a: atkName })} ${dmgBtn}`;
   const defName = nameOf(def.side, def.who);
-  const defC = S.combat[def.side === 'crew' ? 'crew' : 'foes'].find((x) => x.id === def.who);
-  return t('sHitsOn', { a: atkName, b: defName }) + (defC?.dodge ? ` <em>${t('sCanDodge')}</em>` : '');
+  const defC = cbtOf(def.side, def.who);
+  return `${t('sHitsOn', { a: atkName, b: defName })}${defC?.dodge ? ` <em>${t('sCanDodge')}</em>` : ''} ${dmgBtn}`;
+}
+/** Damage of the attacker's weapon; against a linked block it goes through the body armor (SP) and ablates it by 1. */
+function combatDamage(el) {
+  const { side, who, n, defSide, def } = el.dataset;
+  const A = cbtOf(side, who), D = def ? cbtOf(defSide, def) : null;
+  const w = A && cbtWeapon(A);
+  const m = String(w?.dmg || '').match(/(\d+)\s*W\s*(\d+)/i);
+  if (!m) return toast(t('sNoDmg'), true);
+  const slot = S.combat.slots.find((s) => s.side === side && s.who === who && s.n === +n);
+  const title = `${A.name} → ${D ? D.name : '?'}: ${w.name}`;
+  CgCheck.run({ title, dice: { n: +m[1], s: +m[2] }, critInjury: coreInfo().critInjury, onResult: (v) => {
+    const b = D && cbtBlk(D);
+    if (b) {
+      const sp = b.armor ? +b.armor.bodyNow || 0 : 0;
+      const thr = Math.max(0, v - sp);
+      const before = +b.hpNow || 0;
+      b.hpNow = before - thr;
+      if (thr > 0 && b.armor && sp > 0) b.armor.bodyNow = sp - 1;
+      slot.dmgText = t('sDmgApplied', { v, sp, thr, a: before, b: b.hpNow });
+    } else slot.dmgText = `${v} ${t('sDmg')}`;
+    addLog('combat', title, slot.dmgText);
+    save(); renderTab();
+  } });
+}
+/** Bring a character, a saved NPC or a core rulebook template into the fight. */
+function combatAdd(side, v) {
+  const list = S.combat[side];
+  const blank = { id: uid(), base: '', hard: false, speed: false, dodge: false };
+  if (v === 'free') {
+    list.push(side === 'crew' ? { ...blank, name: `${t('sCrewOne')} ${list.length + 1}` } : { ...blank, name: `${t('sFoeOne')} ${list.length + 1}`, level: 'Mook' });
+    return;
+  }
+  const [k, id] = [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)];
+  let c;
+  if (k === 'pc') {
+    const p = S.pcs.find((x) => x.id === id);
+    if (p) c = { ...blank, name: p.name, ref: 'pc:' + p.id };
+  } else if (k === 'npc') {
+    const n = S.npcs.find((x) => x.id === id);
+    if (n?.blk) c = { ...blank, name: n.name || n.blk.name, level: n.blk.tier || 'Mook', ref: 'npc:' + n.id };
+  } else if (k === 'tpl' && CORE?.npcs[+id]) {
+    const blk = npcBlock(CORE.npcs[+id]);
+    const same = list.filter((x) => x.blk?.src === blk.src).length;
+    c = { ...blank, name: blk.name + (same ? ` ${same + 1}` : ''), level: blk.tier || 'Mook', blk };
+  }
+  if (!c) return;
+  const b = cbtBlk(c);
+  const w = cbtWeapon(c);
+  c.weapon = w?.name || '';
+  c.base = w ? w.base : '';
+  c.speed = speedware(b);
+  c.dodge = (eff(b.stats.REF) || 0) >= 8;
+  list.push(c);
 }
 
 /* ---------- quick & dirty checks ---------- */
@@ -646,7 +779,8 @@ function tabNpcs() {
   const field = ([k, role]) => {
     const tb = role ? TB[role] : TB.names[0];
     return `<label class="nf ${k === 'name' ? 'wide' : ''}"><span>${t('npc_' + k)}</span><div class="frow">
-      <input class="field" data-bind="draft.${k}" value="${esc(D[k])}">
+      ${k === 'name' || k === 'handle' ? `<input class="field" data-bind="draft.${k}" value="${esc(D[k])}">`
+        : `<textarea class="field auto" rows="1" data-bind="draft.${k}">${esc(D[k])}</textarea>`}
       ${k === 'name' ? `<select class="field sm" data-bind="draft.list" aria-label="${esc(t('sNameList'))}"><option value="rnd">${t('sAnyList')}</option>${TB.names.map((x) => `<option value="${x.id}" ${D.list === x.id ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select>` : ''}
       ${rollBtn('n-roll', tb, `data-k="${k}"`)}</div></label>`;
   };
@@ -655,6 +789,7 @@ function tabNpcs() {
   <section class="card-sec npc-gen">
     <div class="ngrid">${NPC_FIELDS.map(field).join('')}</div>
     <textarea class="field" rows="2" data-bind="draft.notes" placeholder="${esc(t('sNotePh'))}">${esc(D.notes)}</textarea>
+    ${npcGenHTML()}
     <div class="frow wrap">
       <button class="btn btn-hot" data-act="n-all">${t('sRollAll')}</button>
       <button class="btn" data-act="n-role" ${TB.role ? '' : 'disabled'}>${t('sByRole')}</button>
@@ -663,9 +798,19 @@ function tabNpcs() {
     </div>
   </section>
   <div class="npcs">${S.npcs.map((n) => `<article class="npc">
-    <header><input class="field strong" data-coll="npcs" data-id="${n.id}" data-f="name" value="${esc(n.name)}"><button class="mini warn" data-act="n-del" data-id="${n.id}" aria-label="${esc(t('sRemove'))}">×</button></header>
-    ${NPC_FIELDS.slice(1).map(([k]) => `<label><span>${t('npc_' + k)}</span><input class="field sm" data-coll="npcs" data-id="${n.id}" data-f="${k}" value="${esc(n[k] || '')}"></label>`).join('')}
-    <textarea class="field" rows="2" data-coll="npcs" data-id="${n.id}" data-f="notes">${esc(n.notes || '')}</textarea>
+    <header><input class="field strong" data-coll="npcs" data-id="${n.id}" data-f="name" value="${esc(n.name)}">
+      ${n.blk ? `<button class="mini" data-act="sb-fight" data-id="${n.id}" title="${esc(t('sToCombatT'))}">+ ${t('sFoes')}</button>` : ''}
+      <button class="mini warn" data-act="n-del" data-id="${n.id}" aria-label="${esc(t('sRemove'))}">×</button></header>
+    <details class="npc-det npc-info" data-det="info" data-id="${n.id}" ${n.infoOpen ? 'open' : ''}>
+      <summary>${t('sInfo')} <small>${esc([n.handle && `„${n.handle}“`, n.job, n.mood].filter(Boolean).join(' · '))}</small></summary>
+      <div class="npc-info-body">
+      ${NPC_FIELDS.slice(1).map(([k]) => `<label><span>${t('npc_' + k)}</span>${k === 'handle' ? `<input class="field sm" data-coll="npcs" data-id="${n.id}" data-f="${k}" value="${esc(n[k] || '')}">`
+        : `<textarea class="field sm auto" rows="1" data-coll="npcs" data-id="${n.id}" data-f="${k}">${esc(n[k] || '')}</textarea>`}</label>`).join('')}
+      <textarea class="field" rows="2" data-coll="npcs" data-id="${n.id}" data-f="notes" placeholder="${esc(t('sNotePh'))}">${esc(n.notes || '')}</textarea>
+      </div>
+    </details>
+    ${n.blk ? `<p class="sb-src">${esc(n.blk.src)} · ${tierLabel(n.blk.tier)}</p>${blockHTML(n.blk, 'npc:' + n.id)}`
+      : CORE ? `<button class="mini" data-act="sb-npc" data-id="${n.id}">${t('sSbAdd')}</button>` : ''}
   </article>`).join('')}</div>`;
 }
 
@@ -845,8 +990,9 @@ const A = {
     for (const s of C.slots) {
       if (s.lost) continue;
       const who = C[s.side === 'crew' ? 'crew' : 'foes'].find((c) => c.id === s.who);
-      const r = cpCheck(who.base);
-      s.value = r.total; s.nat = r.nat; s.extra = r.extra;
+      const bb = cbtBase(who);
+      const r = cpCheck(bb.base + bb.wound);
+      s.value = r.total; s.nat = r.nat; s.extra = r.extra; s.base = bb.base; s.wound = bb.wound;
       if (r.nat === 1) {
         const next = C.slots.find((o) => o.side === s.side && o.who === s.who && o.n === s.n + 1);
         if (next) { next.lost = true; next.value = null; }
@@ -861,7 +1007,8 @@ const A = {
     s.lost = !s.lost;
     save(); renderTab();
   },
-  'c-reset': () => { S.combat.slots = []; S.combat.tactics = ''; save(); renderTab(); },
+  'c-reset': () => { S.combat.slots = []; S.combat.tactics = ''; S.combat.morale = null; save(); renderTab(); },
+  'c-dmg': (el) => combatDamage(el),
   'c-log': () => {
     const cmp = compare();
     addLog('combat', t('tab_combat'), `${t('sHits', { a: cmp.crew, b: cmp.foe })} — ${cmp.crew > cmp.foe ? t('sCrewWins') : cmp.foe > cmp.crew ? t('sFoesWin') : t('sDraw')}`);
@@ -945,7 +1092,11 @@ const A = {
 
   /* npcs */
   'n-roll': (el) => { npcRoll(el.dataset.k); save(); renderTab(); },
-  'n-all': () => { NPC_FIELDS.forEach(([k]) => npcRoll(k)); save(); renderTab(); },
+  'n-all': () => {
+    NPC_FIELDS.forEach(([k]) => npcRoll(k));
+    if (CORE) S.draft.blk = sbRollTemplate(S.draft.tier);
+    save(); renderTab();
+  },
   'n-role': () => {
     const r = rollChain(TB.role);
     const last = r.steps[r.steps.length - 1];
@@ -957,21 +1108,23 @@ const A = {
       S.draft.job = r.steps[0].main;
     } else S.draft.job = r.steps[0].main;
     logChain('npc', r);
+    const tpl = sbMatch(`${S.draft.job} ${S.draft.name}`);
+    if (tpl) S.draft.blk = npcBlock(tpl);
     save(); renderTab();
   },
   'n-save': () => {
     const D = S.draft;
-    if (!D.name && !D.look && !D.job) return toast(t('sNpcEmpty'), true);
-    S.npcs.unshift({ id: uid(), name: D.name || '?', handle: D.handle, look: D.look, job: D.job, quirk: D.quirk, mood: D.mood, notes: D.notes });
-    addLog('npc', t('sSaveNpc'), [D.name, D.handle && `"${D.handle}"`, D.job].filter(Boolean).join(' · '));
-    S.draft = { ...blankState().draft, list: D.list };
+    if (!D.name && !D.look && !D.job && !D.blk) return toast(t('sNpcEmpty'), true);
+    S.npcs.unshift({ id: uid(), name: D.name || D.blk?.name || '?', handle: D.handle, look: D.look, job: D.job, quirk: D.quirk, mood: D.mood, notes: D.notes, blk: D.blk || null });
+    addLog('npc', t('sSaveNpc'), [S.npcs[0].name, D.handle && `"${D.handle}"`, D.job].filter(Boolean).join(' · '));
+    S.draft = { ...blankState().draft, list: D.list, tier: D.tier };
     save(); renderTab();
   },
-  'n-clear': () => { S.draft = { ...blankState().draft, list: S.draft.list }; save(); renderTab(); },
+  'n-clear': () => { S.draft = { ...blankState().draft, list: S.draft.list, tier: S.draft.tier }; save(); renderTab(); },
   'n-del': (el) => { S.npcs = S.npcs.filter((n) => n.id !== el.dataset.id); save(); renderTab(); },
 
   /* tables */
-  't-open': (el) => { S.tbl.open = el.dataset.id; save(); renderTab(); $('#tabBody .tbl-view')?.scrollTo(0, 0); },
+  't-open': (el) => { S.tbl.open = el.dataset.id; save(); renderTab(); },
   't-roll': (el) => tableRoll(tById(el.dataset.id)),
   't-chain': (el) => { S.tbl.open = el.dataset.id; tableRoll(tById(el.dataset.id)); },
 
@@ -1013,6 +1166,8 @@ const A = {
     toast(t(on ? 'sDictOn' : 'sDictOff'));
   },
 };
+
+Object.assign(A, SB_ACTS);
 
 function doDice(f) {
   const p = parseFormula(f);
@@ -1142,6 +1297,15 @@ document.addEventListener('click', (e) => {
 
 function onField(e, final) {
   const el = e.target;
+  if (el.dataset.sb) {
+    const b = blkOf(el.closest('[data-blk]')?.dataset.blk || '');
+    if (!b) return;
+    setPath(b, el.dataset.sb, inputVal(el));
+    if (el.dataset.sb === 'hpNow' && +b.hpNow >= 1) b.deathPen = 0;
+    save();
+    if (final) renderTab();
+    return;
+  }
   if (el.id === 'tblSearch') {
     S.tbl.q = el.value; save();
     const pos = el.selectionStart;
@@ -1152,6 +1316,7 @@ function onField(e, final) {
   if (el.dataset.bind) {
     setPath(S, el.dataset.bind, inputVal(el));
     save();
+    if (final && el.dataset.bind.startsWith('mission.')) renderTab();
     return;
   }
   if (el.dataset.coll) {
@@ -1162,6 +1327,11 @@ function onField(e, final) {
     if (el.dataset.coll === 'checks' && (el.dataset.f === 'floors' || el.dataset.f === 'size')) resizeChecks(item);
     save();
     if (final && (el.dataset.rr !== undefined || el.type === 'checkbox')) renderTab();
+    return;
+  }
+  if (el.dataset.focus !== undefined) {
+    const f = S.mission.focus[+el.dataset.focus];
+    if (f) { f.v = el.value; save(); }
     return;
   }
   if (el.dataset.chk) {
@@ -1178,7 +1348,10 @@ function onField(e, final) {
     if (final) renderTab();
   }
 }
-document.addEventListener('input', (e) => { if (e.target.type !== 'checkbox' && e.target.tagName !== 'SELECT') onField(e, false); });
+document.addEventListener('input', (e) => {
+  if (e.target.matches('textarea.auto')) autosize(e.target.parentElement);
+  if (e.target.type !== 'checkbox' && e.target.tagName !== 'SELECT') onField(e, false);
+});
 document.addEventListener('change', (e) => {
   const el = e.target;
   const act = el.dataset.actChange;
@@ -1192,12 +1365,20 @@ document.addEventListener('change', (e) => {
     } else if (act === 'enc-area') { S.enc.area = +v; }
     else if (act === 'enc-time') { S.enc.time = +v; }
     else if (act === 'c-tactics') { S.combat.tactics = v; }
+    else if (act === 'c-from-crew' || act === 'c-from-foes') { if (v) combatAdd(act.slice(7), v); }
+    else if (act === 'c-weapon') {
+      const c = S.combat[el.dataset.side].find((x) => x.id === el.dataset.id);
+      const w = c && cbtBlk(c)?.weapons.find((x) => x.name === v);
+      if (w) { c.weapon = w.name; c.base = w.base; }
+    }
     else if (act === 'morale-row') { S.combat.moraleRow = +v; S.combat.morale = null; }
+    else sbChange(act, v);
     save(); renderTab();
     return;
   }
   if (el.id === 'importInput') return importFile(el);
   if (el.id === 'pdfInput') { if (el.files[0]) handlePdf(el.files[0]); el.value = ''; return; }
+  if (el.id === 'coreInput') { if (el.files[0]) coreRead(el.files[0]); el.value = ''; return; }
   onField(e, true);
 });
 
@@ -1263,6 +1444,7 @@ async function handlePdf(file) {
 }
 function start() {
   resolveRoles();
+  sbHash();
   if (S.tbl.open && !tById(S.tbl.open)) S.tbl.open = null;
   $('#gate').hidden = true;
   $('#app').hidden = false;
@@ -1280,6 +1462,7 @@ function start() {
 
 async function init() {
   applyI18n();
+  await coreLoad();
   if (localStorage.getItem(CACHED)) {
     try {
       const rec = await idbGet('parsed');

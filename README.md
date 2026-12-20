@@ -1,4 +1,8 @@
-# NETRUN//GM
+# Cyberpunk RED Tools
+
+`index.html` is the start page: pick CHAR//GEN (`chargen.html`), NETRUN//GM (`netrun.html`), SOLO//MODE (`solo.html`) or TERMS//DB (`terms.html`).
+
+## NETRUN//GM
 
 A browser-based GM tool for netruns in *Cyberpunk RED*, built around the official Netrunning Deck user's guide.
 
@@ -84,12 +88,30 @@ plus the oracle and morale matrices. The interface is available in German and En
 PDF in English; with the German interface, single words are translated (see below), longer entries stay in English.
 
 - **Oracle**: closed question with five probabilities (ranges from the PDF), open question with verb · noun · adjective, dice (`XdY+Z`) and a d10 check with critical success and failure.
-- **Mission**: five-step mission builder (who's hiring, mission type, focus, payment, twist). Category tables are chained, e.g. *People of Night City → Street/Combat Zone → Edgerunner*.
+- **Mission**: five-step mission builder (who's hiring, mission type, focus, payment, twist), one step per row with text fields that grow with long results; focus entries can be edited. A **briefing** on top sums up the whole job at a glance. Category tables are chained, e.g. *People of Night City → Street/Combat Zone → Edgerunner*.
 - **Beat chart**: hook, then a d6 (odd cliffhanger, even development), climax and resolution, with notes and a cycle counter. Plus random encounters by area and time of day.
-- **Combat**: quick & dirty combat. Count attacks (crew, level Mook to Boss, hardened, speedware, tactics), roll or enter totals, a natural 1 costs the next attack, compare highest to highest. Morale roll from the PDF table.
+- **Combat**: quick & dirty combat in numbered steps. **Who fights**: load characters (crew), saved NPCs or core
+  rulebook templates (opposition), or add free entries; weapon, attack base, speedware and bullet dodging are filled in,
+  and each combatant shows how many attacks it gets and why (crew 1, Mook 1 … Boss 4, +1 hardened, speedware, tactics).
+  **Tactics**, then **roll attacks** (base + 1d10 with the wound penalty, a natural 1 costs the next attack; or roll
+  yourself). The **result** compares highest to highest and explains every pair; a hit can roll the attacker's weapon
+  damage, which goes through the defender's body armor (SP, ablated by 1) and comes off the linked HP. Morale roll from
+  the PDF table.
 - **Checks**: series for netruns (floors → 3/5/7 checks, floor count can be taken from the netrunning tool), investigations and social challenges. The majority decides, Black ICE hits are counted.
 - **Clocks**: d6 pools with triggers. 1s are removed, optionally 6s too; ±1 d6 and a note when several 1s empty the pool at once.
 - **NPCs**: quick NPC (look, occupation, quirk, name, handle, mood) or NPC by role, saved with notes.
+  **Stats & attacks** come from the NPC section of your German core rulebook (*Wichte und Schläger*, 10 NPCs from
+  Mook to Boss): pick a threat level and roll a template, or choose one. **Roll all** rolls the stats too, and
+  **NPC by role** picks the matching template when there is one (e.g. Netrunner). Each NPC shows its stats, HP with
+  wound state, armor SP, weapons with skill base and damage, skill bases, cyberware and gear. Double-click a stat,
+  skill, weapon or damage value to roll it in the same terminal overlay as in CHAR//GEN (attack, then **D** for
+  damage; death save with its growing penalty). **+ Opposition** puts the NPC into the quick & dirty combat with its
+  best attack base. If the core rulebook was already loaded in CHAR//GEN, its data is used; otherwise the NPC tab
+  asks for the PDF once and stores the parsed data for both tools.
+- **Characters**: **→ Solo** in CHAR//GEN hands the current character over (stats, armor penalties, skills,
+  weapons, HP, luck, humanity). The **Characters** tab shows it as a stat block with the same double-click rolls,
+  tracks HP, luck and armor SP, and **+ Crew** adds it to the quick & dirty combat. Handing a character over again
+  updates it and keeps the tracked HP.
 - **Tables**: search and roll on every table found, with page numbers and links into chained tables.
 - Log of every roll, session export/import as JSON, log as text.
 
@@ -194,6 +216,7 @@ Features:
 - **Sperren** locks the character: the build and the inventory definitions cannot change, while HP, luck, money,
   ammunition, equipment and checks still work in the play view.
 - After an update of the parser the page asks to load the PDF again once (the stored data has a version number).
+- **→ Solo** hands the character over to SOLO//MODE (see there).
 - **Alles würfeln**, **Neuer Charakter**, **Assistent** (edit the current character step by step), save several
   characters in the browser, export as text or JSON, import JSON, and print (all lifepath tabs, black on white).
 
@@ -238,7 +261,7 @@ python3 -m http.server 8000
 
 ## Host on GitHub Pages
 
-1. Create a repository and push `index.html`, `solo.html`, `chargen.html`, `style.css`, `solo.css`, `chargen.css`, `app.js`, `archgen.js`, `solo.js`, `solo-parser.js`, `solo-dict.js`, `cg-parser.js`, `cg-check.js`, `chargen.js`, `i18n.js`, `solo-i18n.js`, `lib/`, `.nojekyll` and `README.md`.
+1. Create a repository and push all `.html`, `.css` and `.js` files (including `solo-stats.js` and `check.css`), `lib/`, `.nojekyll` and `README.md`.
    The `.gitignore` keeps ZIP, PDF and PNG files out of the repo.
 2. Under *Settings → Pages → Build and deployment* choose "Deploy from a branch", then `main` and `/ (root)`.
 3. After about a minute the site is live at `https://<user>.github.io/<repo>/`.
@@ -273,5 +296,5 @@ mechanics in our own words. All tables are read at runtime from your own PDF.
 Translations from [Wiktionary](https://en.wiktionary.org/) are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/);
 they are fetched at runtime, not shipped.
 The character generator contains no tables or text from the core rulebook either. Roles, templates, skills, gear and
-lifepath tables are read at runtime from your own PDF; only the formulas for derived values (HP, Humanity) and the point
+lifepath tables, and the NPC stat blocks used in solo mode, are read at runtime from your own PDF; only the formulas for derived values (HP, Humanity) and the point
 budgets are written into the code.

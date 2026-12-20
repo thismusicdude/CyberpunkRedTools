@@ -445,3 +445,19 @@ Object.assign(I18N.en, {
 /* mobile column bar */
 Object.assign(I18N.de, { paneLib: 'Karten', paneArch: 'NET', paneDeck: 'Cyberdeck', paneTools: 'Werkzeuge' });
 Object.assign(I18N.en, { paneLib: 'Cards', paneArch: 'NET', paneDeck: 'Cyberdeck', paneTools: 'Tools' });
+
+/* easter egg: ad breaks with the adverts of the German core rulebook (net-ads.js) */
+Object.assign(I18N.de, {
+  mAdsNow: 'Werbung jetzt zeigen',
+  adsSent: 'Werbung läuft auf dem Spieler-Bildschirm. Night City dankt für eure Aufmerksamkeit.',
+  adsNoPlayer: 'Kein Spieler-Fenster offen: Werbung hier als Vorschau.',
+  adTag: 'Werbung', adSkip: 'Überspringen', adBack: 'Zurück zum Netrun in {n} …',
+  adFoot: 'Dein NET-Zugang wird gesponsert. Werbung aus deinem Grundregelwerk.',
+});
+Object.assign(I18N.en, {
+  mAdsNow: 'Show ad now',
+  adsSent: 'The ad is running on the player screen. Night City thanks you for your attention.',
+  adsNoPlayer: 'No player window open: showing the ad here as a preview.',
+  adTag: 'Advertisement', adSkip: 'Skip', adBack: 'Back to the netrun in {n} …',
+  adFoot: 'Your NET access is sponsored. Adverts from your core rulebook.',
+});

@@ -76,6 +76,11 @@ If you choose to, the browser remembers it in IndexedDB, so you don't have to lo
 - **Player view** previews what the players see, in the GM window.
 - **Players ⧉** opens a second window for a projector or second screen. It syncs live. This needs "remember deck" to be on.
 - Undo (Ctrl/Cmd+Z), log, export/import of a run as JSON, "Reset run" (the layout is kept).
+- Easter egg, German core rulebook only: when the rulebook is read (in the NET architecture generator or in the character
+  generator), `cg-faces.js` cuts the 10 in-world adverts from fixed spots in the book. Afterwards the **System** menu offers
+  *Werbeunterbrechungen einschalten*. When this is on, an advert break appears now and then: on **Next turn** with a 20% chance, and otherwise every
+  4 to 9 minutes. It counts down for 6 s, and you can skip it after 3 s. The player window shows the same break. *Eject rulebook* in the generator
+  removes the adverts. With any other PDF, nothing appears.
 
 ## Solo mode (`solo.html`)
 
@@ -133,6 +138,17 @@ With the German interface, solo mode shows translations next to the English orig
 A third tool that rolls complete characters with the core rulebook's character creation rules. It is **German only**:
 it reads the German edition of the core rulebook, and its interface is German. Switch tools with **CHAR | NETRUN | SOLO | TERMS**
 at the top left, or with the tiles on the start screens.
+
+**Pictures (optional):** a foldable *Bilder* section above the stats holds a profile picture and a corp or gang logo; the profile picture also shows in the play view. Each box opens a picker. When the
+PDF is read, `cg-faces.js` cuts the faces out of the book: 56 spots picked by hand in the German core rulebook
+(21 portraits such as the role portraits and the "faces" of the corporations, and 35 faces from illustrations). Only
+page numbers and coordinates are in the code. For another edition it falls back to finding the square portraits by
+their size. Only the small cut-outs are stored in the browser, never the PDF.
+The 12 corporate logos (Arasaka … Zhirafa) are taken from the pictures embedded in the PDF at hand-picked spots, so no
+page text comes along; a plain background is made transparent and the logo gets a white outline, so dark logos show
+on the dark interface. The book has no gang logos. Your own picture works too: a profile picture is cropped to a square,
+a logo keeps its shape and gets the same background removal and outline. If the rulebook was loaded before this feature, the picker can
+read the PDF again for the faces only.
 
 On first open the page asks for your own German core rulebook PDF. `cg-parser.js` rebuilds the following from the
 PDF's text layer:
@@ -261,7 +277,7 @@ python3 -m http.server 8000
 
 ## Host on GitHub Pages
 
-1. Create a repository and push all `.html`, `.css` and `.js` files (including `solo-stats.js` and `check.css`), `lib/`, `.nojekyll` and `README.md`.
+1. Create a repository and push all `.html`, `.css` and `.js` files (including `solo-stats.js`, `cg-faces.js`, `net-ads.js` and `check.css`), `lib/`, `.nojekyll` and `README.md`.
    The `.gitignore` keeps ZIP, PDF and PNG files out of the repo.
 2. Under *Settings → Pages → Build and deployment* choose "Deploy from a branch", then `main` and `/ (root)`.
 3. After about a minute the site is live at `https://<user>.github.io/<repo>/`.

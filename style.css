@@ -188,10 +188,11 @@ input[type="search"]:focus, .deck-name:focus, .floor-name:focus, textarea:focus,
   z-index: 10;
 }
 .topbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: linear-gradient(90deg, var(--red) 0 180px, transparent 180px 196px, var(--red) 196px 220px, transparent 220px); }
-.brand { display: flex; align-items: baseline; gap: 10px; }
+/* same width on every page, so CHAR | NETRUN | SOLO | TERMS always starts at the same spot */
+.brand { display: flex; align-items: baseline; gap: 10px; flex: none; width: 330px; min-width: 0; }
 .brand-mark { font-family: var(--head); font-weight: 700; font-size: 22px; letter-spacing: .04em; }
 .brand-mark b { color: var(--red); }
-.brand-mode { font-size: 10px; letter-spacing: .2em; color: var(--muted); border: 1px solid var(--line-2); padding: 1px 6px; }
+.brand-mode { font-size: 10px; letter-spacing: .2em; color: var(--muted); border: 1px solid var(--line-2); padding: 1px 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .brand-mode.player { color: var(--yellow); border-color: var(--yellow); }
 
 .lang-switch { display: inline-flex; border: 1px solid var(--line-2); }
@@ -572,32 +573,39 @@ body.player-view .gm-tool { display: none !important; }
 .de-card .de-n { position: absolute; top: 6px; right: 6px; background: var(--cyan); color: #041015; font: 700 11px var(--head); padding: 1px 5px; }
 
 /* ---------- mobile (all tools): burger menu at the top, column bar at the bottom ---------- */
-.burger, .mnav { display: none; }
+/* ---------- burger menu (all tools, all sizes): the toolbar slides in from the right ---------- */
+.mnav { display: none; }
+.burger { display: inline-grid; gap: 4px; align-content: center; margin-left: auto; width: 40px; height: 36px; padding: 0 9px; background: none; border: 1px solid var(--line-2); cursor: pointer; position: relative; z-index: 3; }
+.burger i { display: block; height: 2px; background: var(--text); transition: transform .15s, opacity .15s; }
+.burger:hover { border-color: var(--cyan); }
+.topbar.open .burger { border-color: var(--cyan); background: rgba(10,12,16,.98); }
+.topbar.open .burger i:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+.topbar.open .burger i:nth-child(2) { opacity: 0; }
+.topbar.open .burger i:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+.topbar > .toolbar {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 2; width: min(340px, 88vw); margin: 0;
+  display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 12px; padding: 62px 16px 20px; overflow-y: auto;
+  background: rgba(10,12,16,.98); border-left: 1px solid var(--line-2);
+  transform: translateX(105%); visibility: hidden; transition: transform .22s ease-out, visibility 0s .22s, box-shadow .22s;
+}
+.topbar.open > .toolbar { transform: none; visibility: visible; transition: transform .22s ease-out, visibility 0s, box-shadow .22s; box-shadow: -20px 0 60px rgba(0,0,0,.6); }
+/* dims the page while the menu is open; a click on it only closes the menu */
+.topbar.open::before { content: ""; position: fixed; inset: 0; z-index: 1; background: rgba(3,4,6,.55); }
+.topbar > .toolbar .group { flex-wrap: wrap; padding-left: 0; border-left: 0; }
+.topbar > .toolbar .group + .group { padding-left: 0; border-left: 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.topbar > .toolbar .group.tool-group + .group { padding-top: 0; border-top: 0; }
+.topbar > .toolbar .btn, .topbar > .toolbar .menu { flex: 1 1 auto; }
+.topbar > .toolbar .menu .btn { width: 100%; }
+.topbar > .toolbar .menu-pop { position: static; margin-top: 4px; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .topbar > .toolbar, .topbar.open > .toolbar { transition: none; } }
 @media (max-width: 800px) {
   .topbar { gap: 10px; }
-  .burger { display: inline-grid; gap: 4px; align-content: center; margin-left: auto; width: 40px; height: 36px; padding: 0 9px; background: none; border: 1px solid var(--line-2); cursor: pointer; }
-  .burger i { display: block; height: 2px; background: var(--text); transition: transform .15s, opacity .15s; }
-  .topbar.open .burger { border-color: var(--cyan); }
-  .topbar.open .burger i:nth-child(1) { transform: translateY(6px) rotate(45deg); }
-  .topbar.open .burger i:nth-child(2) { opacity: 0; }
-  .topbar.open .burger i:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
-  .topbar > .toolbar { display: none; }
+  .brand { width: auto; flex: 0 1 auto; max-width: calc(100vw - 92px); }
   .topbar > .tool-nav { display: none; }
-  .topbar.open > .toolbar .group.tool-group { display: flex; }
-  .topbar.open > .toolbar .group.tool-group + .group { padding-top: 10px; border-top: 1px solid var(--line); }
-  .topbar.open > .toolbar .tool-group .tool-nav { display: flex; width: 100%; }
-  .topbar.open > .toolbar .tool-group .tool-nav a { flex: 1; text-align: center; padding: 9px 4px; font-size: 12px; }
-  .topbar.open > .toolbar {
-    display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 0;
-    position: absolute; top: 100%; left: 0; right: 0; z-index: 40; padding: 12px 14px 16px;
-    background: rgba(10,12,16,.98); border-bottom: 1px solid var(--line-2); box-shadow: 0 16px 40px rgba(0,0,0,.6);
-    max-height: calc(100vh - 60px); overflow-y: auto;
-  }
-  .topbar.open > .toolbar .group { flex-wrap: wrap; padding-left: 0; border-left: 0; }
-  .topbar.open > .toolbar .group + .group { padding-top: 10px; border-top: 1px solid var(--line); }
-  .topbar.open > .toolbar .btn, .topbar.open > .toolbar .menu { flex: 1 1 auto; }
-  .topbar.open > .toolbar .menu .btn { width: 100%; }
-  .topbar.open .menu-pop { position: static; margin-top: 4px; box-shadow: none; }
+  .topbar > .toolbar .group.tool-group { display: flex; }
+  .topbar > .toolbar .group.tool-group + .group { padding-top: 12px; border-top: 1px solid var(--line); }
+  .topbar > .toolbar .tool-group .tool-nav { display: flex; width: 100%; }
+  .topbar > .toolbar .tool-group .tool-nav a { flex: 1; text-align: center; padding: 9px 4px; font-size: 12px; }
 
   .mnav {
     display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
@@ -607,6 +615,8 @@ body.player-view .gm-tool { display: none !important; }
   .mnav button b { font: 700 13px var(--head); letter-spacing: .1em; text-transform: uppercase; }
   .mnav button small { font: 10px var(--mono); opacity: .8; max-width: 100%; min-height: 1.2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mnav button.on { color: var(--cyan); border-top-color: var(--cyan); background: rgba(25,240,255,.06); }
+  /* the column bar only once the files are loaded (not on the upload screen) */
+  body:has(#app[hidden]) .mnav { display: none !important; }
   .toast { bottom: 76px; }
 
   /* one column at a time */
@@ -816,3 +826,15 @@ body.term-lock { overflow: hidden; }
   .term-edit { width: 100%; height: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .term-row { animation: none; opacity: 1; } }
+
+/* ---------- easter egg: ad break (net-ads.js) ---------- */
+.adbreak { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: rgba(3,4,6,.88); animation: adbreak-in .25s ease-out; }
+.adbreak-box { display: grid; gap: 8px; max-width: min(900px, 100%); max-height: 100%; }
+.adbreak-box header { display: flex; align-items: center; gap: 12px; }
+.adbreak-tag { font: 700 13px var(--head); letter-spacing: .2em; text-transform: uppercase; color: #111; background: var(--yellow); padding: 3px 10px; animation: adbreak-blink 1s steps(2) infinite; }
+.adbreak-t { flex: 1; font-size: 12px; color: var(--muted); }
+.adbreak-box img { display: block; max-width: 100%; max-height: calc(100vh - 110px); width: auto; height: auto; margin: 0 auto; border: 1px solid var(--line-2); box-shadow: 0 20px 80px rgba(0,0,0,.7); }
+.adbreak-box footer { font-size: 10px; letter-spacing: .1em; color: var(--muted); text-align: center; }
+@keyframes adbreak-in { from { opacity: 0; transform: scale(1.03); } }
+@keyframes adbreak-blink { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .adbreak, .adbreak-tag { animation: none; } }

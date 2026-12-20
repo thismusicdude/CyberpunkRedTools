@@ -2,9 +2,9 @@
    Mobile layout shared by NETRUN//GM, SOLO//MODE and TERMS//DB
    (CHAR//GEN has its own burger and column bar in chargen.js / cg-play.js
    and only uses the tool links below):
-   - the toolbar folds into a burger menu at the top right,
-   - the page's columns are reached through a bar at the bottom.
-   Only active below 800 px (see style.css); the desktop is unchanged.
+   - the toolbar folds into a burger menu at the top right; it slides in from the
+     right on every screen size (see style.css),
+   - below 800 px the page's columns are reached through a bar at the bottom.
 
    Markup: <nav class="mnav" data-panes-for="#layout" data-default="1">
              <button data-pane="0" data-meta="#someMeta">…</button> …

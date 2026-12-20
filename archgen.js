@@ -107,6 +107,8 @@ async function scanRulebook(file, onPage) {
     }
   }
   const pages = doc.numPages;
+  // easter egg: the German core rulebook also brings its adverts (net-ads.js)
+  if (window.NetAds) await NetAds.fromDoc(doc).catch((e) => console.warn('ads', e));
   doc.destroy();
   if (!lobby || !body) return null;
   // DV per difficulty column from the Password rows

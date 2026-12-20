@@ -397,10 +397,11 @@ function renderPlay() {
   const weapons = S.inv.filter((x) => x.cat === 'weapon' && x.eq);
   const armor = S.inv.filter((x) => x.cat === 'armor' && x.eq);
   const skills = sheetSkills().filter((s) => s.lvl > 0);
-  const lockbar = lockedPlay() ? '<p class="lockbar">Gesperrt: Inventar, Einträge und Werte der Gegenstände sind schreibgeschützt. TP, Glück, Geld, Munition, Ausrüsten und Proben funktionieren weiter.</p>' : '';
 
-  const status = `${lockbar}
-    <section class="cgc pl-id"><h3>${esc(S.handle || S.name || 'Ohne Namen')}<small>${esc(r.name)} · ${esc(r.ability || '')} 4</small></h3>
+  const status = `
+    <section class="cgc pl-id">
+      <div class="pl-head">${S.pic ? picHTML('sm') : ''}
+        <div class="pl-name">${S.logo ? logoHTML('sm') : ''}<b>${esc(S.handle || S.name || 'Ohne Namen')}</b>${S.handle && S.name ? `<span>${esc(S.name)}</span>` : ''}<small>${esc(r.name)} · ${esc(r.ability || '')} 4</small></div></div>
       <div class="ministats">${STATS.map(statChip).join('')}</div></section>
     <section class="cgc"><h3>Trefferpunkte<small class="st-${state[0]}">${state[1]}</small></h3>
       <div class="hpbar st-${state[0]}"><i style="width:${Math.max(0, Math.min(100, hp / max * 100))}%"></i><b>${hp} / ${max}</b></div>

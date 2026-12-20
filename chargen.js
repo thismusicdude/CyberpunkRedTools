@@ -432,6 +432,8 @@ function renderSheet() {
     <p class="ability" title="${esc(r.abilityDesc || '')}">Rollenfähigkeit: <b>${esc(r.ability || '–')}</b> Rang 4</p>
   </section>
 
+  ${imagesHTML()}
+
   <section class="cgc">
     <h3>Attribute <small>${S.method === 'kind' ? `Schablone Zeile ${S.statRoll ?? '–'}` : S.method === 'edge' ? 'je Attribut 1W10' : `Summe ${st}/${rule('statPoints')}`}</small>
       <button class="mini" data-act="roll-stats" title="Attribute neu würfeln">↻</button></h3>
@@ -477,14 +479,13 @@ function filterSkills() {
 
 /* ---------------- lock ---------------- */
 /** Actions that change the character build; refused while it is locked. */
-const LOCKED_ACTS = new Set(['roll-all', 'roll-role', 'method', 'roll-stats', 'roll-skills', 'roll-gear', 'roll-life', 'edit', 'lp-roll', 'lp-set',
+const LOCKED_ACTS = new Set(['pic', 'logo', 'roll-all', 'roll-role', 'method', 'roll-stats', 'roll-skills', 'roll-gear', 'roll-life', 'edit', 'lp-roll', 'lp-set',
   'lp-col', 'lp-lang', 'lp-add', 'lp-del', 'rl-roll', 'rl-opt', 'rl-set', 'own-pick', 'ol-add', 'ol-del', 'wz-open', 'del-char', 'shop-add', 'shop-del', 'shop-tpl', 'shop-cat']);
 /** Locked sheet: fields become read-only (they still take double clicks for checks). */
 function lockControls() {
   if (!S.locked) return;
   $$('#sheet input:not(.qsearch), #sheet textarea, #life input, #life textarea').forEach((x) => { x.readOnly = true; });
   $$('#sheet select, #life select').forEach((x) => { x.disabled = true; });
-  $('#sheet').insertAdjacentHTML('afterbegin', '<p class="lockbar">Gesperrt: Bogen und Lebensweg sind schreibgeschützt. Proben (Doppelklick) und das Spielen (TP, Geld, Munition) funktionieren weiter.</p>');
 }
 
 /* ---------------- start screen ---------------- */
@@ -779,6 +780,8 @@ const A = {
   'roll-all': () => { rollAll(); done('Alles neu gewürfelt.'); },
   'new-char': () => { save(); UI.start = true; renderAll(); },
   'start-cancel': () => { UI.start = false; renderAll(); },
+  pic: () => openPicker('pic'),
+  logo: () => openPicker('logo'),
   'start-pick': (el) => {
     const m = el.dataset.m;
     S = blankChar();
@@ -858,7 +861,10 @@ const A = {
   lock: () => {
     S.locked = !S.locked;
     if (S.locked) { S.wiz = null; UI.editing.clear(); }
-    done(S.locked ? 'Charakter gesperrt: Bogen, Lebensweg und Inventar sind schreibgeschützt. Proben und das Spielen funktionieren weiter.' : 'Charakter entsperrt.');
+    done();
+    toast(!S.locked ? 'Charakter entsperrt.'
+      : S.view === 'play' ? 'Gesperrt: Inventar, Einträge und Werte der Gegenstände sind schreibgeschützt. TP, Glück, Geld, Munition, Ausrüsten und Proben funktionieren weiter.'
+        : 'Gesperrt: Bogen und Lebensweg sind schreibgeschützt. Proben (Doppelklick) und das Spielen (TP, Geld, Munition) funktionieren weiter.', false, S.locked ? 6000 : 2600);
   },
   view: (el) => { S.view = el.dataset.v; S.wiz = null; done(); },
   // roster & system
@@ -897,8 +903,11 @@ const A = {
   'export-json': () => download(fileName('json'), JSON.stringify(S, null, 1), 'application/json'),
   'import-json': () => $('#importInput').click(),
   eject: async () => {
-    if (!confirm('Grundregelwerk auswerfen? Die gelesenen Tabellen werden aus diesem Browser gelöscht. Gespeicherte Charaktere bleiben.')) return;
+    if (!confirm('Grundregelwerk auswerfen? Die gelesenen Tabellen, Gesichter und Logos werden aus diesem Browser gelöscht. Gespeicherte Charaktere bleiben.')) return;
     await idbDel('data').catch(() => {});
+    await idbDel('faces').catch(() => {});
+    await idbDel('logos').catch(() => {});
+    await idbDel('ads').catch(() => {});
     localStorage.removeItem(CACHED);
     location.reload();
   },
@@ -976,7 +985,8 @@ document.addEventListener('dblclick', (e) => {
   window.getSelection()?.removeAllRanges();
   check(el.dataset.check);
 });
-/** Mobile: the toolbar folds into a burger menu; an action in it, or a click outside, closes the menu again. */
+/** Burger menu: the toolbar slides in from the right; an action in it, a click outside or Escape closes it again. */
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('.topbar')?.classList.contains('open')) setBurger(false); });
 function setBurger(open) {
   $('.topbar').classList.toggle('open', open);
   $('#burger').setAttribute('aria-expanded', String(open));
@@ -987,7 +997,7 @@ document.addEventListener('click', (e) => {
   if ($('.topbar')?.classList.contains('open')) {
     const inBar = e.target.closest('#cgToolbar');
     const keep = el && (el.dataset.act === 'burger' || el.dataset.act === 'toggle-menu');
-    if (!keep && (!e.target.closest('.topbar') || (el && inBar))) setBurger(false);
+    if (!keep && (!inBar || el)) setBurger(false);
   }
   if (!el || el.disabled) return;
   if (S?.locked && LOCKED_ACTS.has(el.dataset.act)) return toast('Der Charakter ist gesperrt. Zum Ändern erst entsperren.', true);
@@ -1109,13 +1119,13 @@ $('#importInput').addEventListener('change', async (e) => {
 });
 
 let toastT = 0;
-function toast(msg, err) {
+function toast(msg, err, ms = 2600) {
   const el = $('#toast');
   el.textContent = msg;
   el.classList.toggle('err', !!err);
   el.classList.add('show');
   clearTimeout(toastT);
-  toastT = setTimeout(() => el.classList.remove('show'), 2600);
+  toastT = setTimeout(() => el.classList.remove('show'), ms);
 }
 
 /* ---------------- storage (parsed tables only, never the PDF) ---------------- */
@@ -1130,6 +1140,104 @@ function idb() {
 async function idbGet(k) { const db = await idb(); return new Promise((ok, no) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); }
 async function idbSet(k, v) { const db = await idb(); return new Promise((ok, no) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => ok(); tx.onerror = () => no(tx.error); }); }
 async function idbDel(k) { const db = await idb(); return new Promise((ok, no) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(k); tx.oncomplete = () => ok(); tx.onerror = () => no(tx.error); }); }
+
+/* ---------------- pictures: profile picture and logo (cut out of the rulebook) ---------------- */
+const FACES_VERSION = 1;
+const LOGOS_VERSION = 1;
+let FACES = null; // [{ id, label, page, kind, src }] once loaded
+let LOGOS = null; // [{ id, label, page, src }] once loaded
+/** Faces and corporate logos of the open PDF; never fails the load. */
+async function imagesFrom(doc, lib, onPage) {
+  let faces = [], logos = [];
+  try { faces = await CgFaces.extract(doc, lib.OPS, (p, n) => onPage?.(p, n + 12)); } catch (e) { console.warn('faces', e); }
+  try { logos = await CgFaces.logos(doc, lib.OPS, (p, n) => onPage?.(p + 100, 112)); } catch (e) { console.warn('logos', e); }
+  // the adverts are for the NETRUN easter egg (net-ads.js), stored in the same browser database
+  try { const ads = await CgFaces.ads(doc); if (ads.length) await idbSet('ads', { v: 1, list: ads }); } catch (e) { console.warn('ads', e); }
+  return { faces, logos };
+}
+async function imagesSave() {
+  await idbSet('faces', { v: FACES_VERSION, list: FACES || [] }).catch(() => {});
+  await idbSet('logos', { v: LOGOS_VERSION, list: LOGOS || [] }).catch(() => {});
+}
+async function imagesLoad() {
+  if (!FACES) { try { const r = await idbGet('faces'); FACES = r && r.v === FACES_VERSION ? r.list : []; } catch { FACES = []; } }
+  if (!LOGOS) { try { const r = await idbGet('logos'); LOGOS = r && r.v === LOGOS_VERSION ? r.list : []; } catch { LOGOS = []; } }
+}
+/** The portrait box (sheet section "Bilder" and play view). */
+function picHTML(cls = '') {
+  const t = S.pic ? 'Profilbild ändern' : 'Profilbild wählen (optional)';
+  return `<button class="cgpic ${cls} ${S.pic ? 'has' : ''}" data-act="pic" title="${t}" aria-label="${t}">${S.pic ? `<img src="${S.pic}" alt="">` : '<span>+<br>Profilbild</span>'}</button>`;
+}
+function logoHTML(cls = '') {
+  const t = S.logo ? 'Logo ändern' : 'Corp- oder Gang-Logo wählen (optional)';
+  return `<button class="cglogo ${cls} ${S.logo ? 'has' : ''}" data-act="logo" title="${t}" aria-label="${t}">${S.logo ? `<img src="${S.logo}" alt="">` : '<span>+<br>Logo</span>'}</button>`;
+}
+/** Section above the stats: profile picture and logo, foldable. */
+function imagesHTML() {
+  const open = localStorage.getItem('netrun-cg:imgOpen') !== '0';
+  const prev = [S.pic && `<img src="${S.pic}" alt="">`, S.logo && `<img class="lg" src="${S.logo}" alt="">`].filter(Boolean).join('');
+  return `<details class="cgc cgimg" data-det="img" ${open ? 'open' : ''}>
+    <summary><h3>Bilder <small>${prev ? '' : 'optional'}</small><span class="cgimg-prev">${prev}</span></h3></summary>
+    <div class="cgimg-body">
+      <div class="cgimg-slot">${picHTML()}<span>Profilbild</span></div>
+      <div class="cgimg-slot">${logoHTML()}<span>Corp / Gang</span></div>
+      <p class="cgn">Gesichter und Konzern-Logos werden beim Einlesen aus deinem Grundregelwerk ausgeschnitten. Eigene Bilder gehen auch: Bei Logos wird ein einfarbiger Hintergrund entfernt.</p>
+    </div></details>`;
+}
+/** Read the PDF again for the pictures only (rulebook loaded before this feature). */
+async function imagesReload(file, kind) {
+  const box = $('#pkLoad'); box.hidden = false;
+  const bar = box.querySelector('i'), txt = box.querySelector('span');
+  try {
+    const lib = await loadPdfJs();
+    const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const got = await imagesFrom(doc, lib, (p, n) => { bar.style.width = (p / n * 100) + '%'; txt.textContent = 'Schneide Bilder aus …'; });
+    doc.destroy();
+    FACES = got.faces; LOGOS = got.logos;
+    await imagesSave();
+    openPicker(kind, `${got.faces.length} Gesichter und ${got.logos.length} Logos gefunden.`);
+  } catch (e) { console.warn(e); box.hidden = true; toast('Die PDF konnte nicht gelesen werden.', true); }
+}
+/** Picker for the profile picture (kind "pic") or the logo (kind "logo"): book pictures, own file, none. */
+async function openPicker(kind = 'pic', msg = '') {
+  await imagesLoad();
+  const isLogo = kind === 'logo';
+  const list = isLogo ? LOGOS : FACES;
+  const cur = isLogo ? S.logo : S.pic;
+  const pg = (p) => (printed(p) > 0 ? `S. ${printed(p)}` : 'Vorspann');
+  const tile = (f, i) => `<button class="pk-face ${isLogo ? 'pk-logo' : ''} ${cur === f.src ? 'on' : ''}" data-m="pick" data-i="${i}" title="${esc(f.label || '')}${f.label ? ' · ' : ''}${pg(f.page)}">
+    <img src="${f.src}" alt="" loading="lazy"><small>${esc(f.label || pg(f.page))}</small></button>`;
+  const group = (title, items) => (items.length ? `<h4 class="pk-h">${title} <small>${items.length}</small></h4><div class="pk-grid ${isLogo ? 'logos' : ''}">${items.map(([f, i]) => tile(f, i)).join('')}</div>` : '');
+  const all = list.map((f, i) => [f, i]);
+  const groups = isLogo ? group('Konzern-Logos aus dem Buch', all)
+    : group('Porträts aus dem Buch', all.filter(([f]) => f.kind !== 'art')) + group('Gesichter aus Illustrationen', all.filter(([f]) => f.kind === 'art'));
+  const none = `<p class="muted">Noch keine ${isLogo ? 'Logos' : 'Gesichter'} geladen. Sie werden beim Einlesen des Grundregelwerks ausgeschnitten. Lade die PDF hier noch einmal, um sie zu holen (nur die Bilder, deine Daten bleiben).</p>`;
+  const body = `${msg ? `<p class="cgn">${esc(msg)}</p>` : ''}${list.length ? groups : none}
+    ${isLogo ? '<p class="cgn">Das Buch enthält keine Gang-Logos. Dein eigenes Logo lädst du mit „Eigenes Logo …“, ein einfarbiger Hintergrund wird dabei entfernt und das Logo bekommt eine weiße Kontur.</p>' : ''}
+    <div class="pk-load" id="pkLoad" hidden><div class="progress"><i></i></div><span></span></div>
+    <input type="file" id="pkFile" accept="image/*" hidden><input type="file" id="pkPdf" accept=".pdf,application/pdf" hidden>`;
+  const foot = `<button class="btn" data-m="own">${isLogo ? 'Eigenes Logo …' : 'Eigenes Bild …'}</button>
+    <button class="btn" data-m="book">${list.length ? 'Bilder neu einlesen …' : 'Bilder aus Grundregelwerk laden …'}</button>
+    ${cur ? `<button class="btn danger" data-m="none">${isLogo ? 'Kein Logo' : 'Kein Profilbild'}</button>` : ''}`;
+  const set = (src) => {
+    if (isLogo) S.logo = src; else S.pic = src;
+    closeModal();
+    done(src ? `${isLogo ? 'Logo' : 'Profilbild'} gesetzt.` : `${isLogo ? 'Logo' : 'Profilbild'} entfernt.`);
+  };
+  modal(isLogo ? 'Corp- / Gang-Logo' : 'Profilbild', body, foot, {
+    pick: (b) => set(list[+b.dataset.i].src),
+    none: () => set(null),
+    own: () => $('#pkFile').click(),
+    book: () => $('#pkPdf').click(),
+    change: async (el) => {
+      const f = el.files?.[0];
+      if (!f) return;
+      if (el.id === 'pkFile') {
+        try { set(isLogo ? await CgFaces.logoFromFile(f) : await CgFaces.fromFile(f)); } catch { toast('Das Bild konnte nicht gelesen werden.', true); }
+      } else if (el.id === 'pkPdf') imagesReload(f, kind);
+    },
+  });
+}
 
 /* ---------------- gate ---------------- */
 let pdfjsLib = null;
@@ -1157,14 +1265,19 @@ async function handlePdf(file) {
   try {
     const lib = await loadPdfJs();
     const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
-    const data = await CgParser.parse(doc, (p, n) => { bar.firstElementChild.style.width = (p / n * 100) + '%'; }, lib.OPS);
-    doc.destroy();
+    const data = await CgParser.parse(doc, (p, n) => { bar.firstElementChild.style.width = (p / n * 60) + '%'; }, lib.OPS);
     DB = data;
+    bootLine(`> ${data.roles.length} Rollen, ${data.lifepath.length} Lebensweg-Tabellen, ${(data.info.catalog || []).length} Gegenstände gelesen`, 'ok');
+    gateStatus('Schneide Gesichter und Logos aus …');
+    const img = await imagesFrom(doc, lib, (p, n) => { bar.firstElementChild.style.width = (60 + p / n * 40) + '%'; });
+    FACES = img.faces; LOGOS = img.logos;
+    doc.destroy();
+    if (FACES.length || LOGOS.length) bootLine(`> ${FACES.length} Gesichter und ${LOGOS.length} Logos ausgeschnitten`, 'ok');
     if ($('#rememberPdf').checked) {
       await idbSet('data', { v: DATA_VERSION, data }).catch(() => {});
+      await imagesSave();
       localStorage.setItem(CACHED, '1');
     }
-    bootLine(`> ${data.roles.length} Rollen, ${data.lifepath.length} Lebensweg-Tabellen, ${(data.info.catalog || []).length} Gegenstände gelesen`, 'ok');
     start();
   } catch (e) {
     console.warn(e);
@@ -1183,6 +1296,10 @@ function start() {
   $('#app').hidden = false;
   renderAll();
 }
+// the pictures section remembers whether it is open
+document.addEventListener('toggle', (e) => {
+  if (e.target.matches?.('details[data-det="img"]')) localStorage.setItem('netrun-cg:imgOpen', e.target.open ? '1' : '0');
+}, true);
 (function initGate() {
   const dz = $('#dropZone');
   $('#pdfInput').addEventListener('change', (e) => handlePdf(e.target.files[0]));

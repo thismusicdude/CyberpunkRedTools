@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TERMS//DB — Cyberpunk RED Begriffe DE ↔ EN</title>
+  <meta name="description" content="Cyberpunk RED terms in German and English: stats, skills, roles, rules, gear, netrunning, programs and Black ICE.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=23">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 4h18l6 6v18H4z' fill='%2319f0ff'/%3E%3Ccircle cx='16' cy='17' r='6' stroke='%23070809' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+  <style>
+    .app { height: auto; min-height: 100vh; grid-template-rows: auto 1fr; }
+    .terms-main { box-sizing: border-box; max-width: 1100px; width: 100%; margin: 0 auto; align-content: start; padding: 18px 20px 60px; display: grid; gap: 14px; }
+    .terms-intro { margin: 0; color: var(--muted); font-size: 13px; }
+    .terms-search { display: flex; gap: 12px; align-items: center; }
+    .terms-search input { flex: 1; font-size: 16px; padding: 8px 12px; }
+    .terms-search .hits { font-size: 11px; letter-spacing: .1em; color: var(--muted); white-space: nowrap; }
+    .terms-cats { display: flex; flex-wrap: wrap; gap: 4px; }
+    .terms-cats button { background: none; border: 1px solid var(--line-2); color: var(--muted); padding: 4px 10px; cursor: pointer; font-family: var(--head); font-weight: 600; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+    .terms-cats button small { font-family: var(--mono); font-weight: normal; opacity: .7; margin-left: 2px; }
+    .terms-cats button:hover { color: var(--cyan); border-color: var(--cyan); }
+    .terms-cats button.on { background: var(--cyan); border-color: var(--cyan); color: #041015; }
+    .terms-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .terms-table th { text-align: left; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: normal; padding: 6px 10px; border-bottom: 1px solid var(--line-2); }
+    .terms-table td { padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+    .terms-table tr:hover td { background: #0c0f14; }
+    .terms-table td.term { cursor: copy; }
+    .terms-table td.term:hover { color: var(--cyan); }
+    .terms-table td[lang="en"] { color: var(--yellow); }
+    .terms-table td.t-cat, .terms-table td.t-note { font-size: 12px; color: var(--muted); }
+    .terms-table td.empty { color: var(--muted); padding: 18px 10px; }
+    .terms-table td.empty a { color: var(--cyan); margin-left: 8px; }
+    .terms-own { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 6px; }
+    .terms-own form { display: flex; flex-wrap: wrap; gap: 8px; }
+    .terms-own input { flex: 1 1 180px; }
+    .terms-own p { margin: 0; font-size: 11px; color: var(--muted); }
+    @media (max-width: 640px) { .terms-table td.t-cat, .terms-table th.t-cat { display: none; } }
+    @media (max-width: 800px) {
+      .terms-main { padding: 12px 12px 40px; }
+      .terms-search { flex-wrap: wrap; }
+      .terms-search input { flex: 1 1 100%; }
+      .terms-table { font-size: 13px; table-layout: fixed; }
+      .terms-table td, .terms-table th { padding: 6px; overflow-wrap: anywhere; }
+      .terms-table td.t-note, .terms-table th:last-child { width: 28%; }
+      .terms-own input { flex: 1 1 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">TERMS<b>//</b>DB</span>
+        <span class="brand-mode">DE ↔ EN</span>
+      </div>
+      <nav class="tool-nav" aria-label="Tools">
+        <a href="chargen.html">CHAR</a><a href="index.html">NETRUN</a><a href="solo.html">SOLO</a><a href="terms.html" class="on" aria-current="page">TERMS</a>
+      </nav>
+      <div class="toolbar">
+        <span class="lang-switch"><button data-lang="de">DE</button><button data-lang="en">EN</button></span>
+      </div>
+    </header>
+
+    <main class="terms-main">
+      <p class="terms-intro" data-tr="intro"></p>
+      <div class="terms-search">
+        <input type="search" id="q" data-tr-ph="q" autocomplete="off" spellcheck="false">
+        <span class="hits" id="hits"></span>
+      </div>
+      <div class="terms-cats" id="cats"></div>
+      <table class="terms-table">
+        <thead><tr><th data-tr="de"></th><th data-tr="en"></th><th class="t-cat" data-tr="cat"></th><th data-tr="note"></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <section class="terms-own">
+        <span class="glbl" data-tr="ownTitle"></span>
+        <form id="ownForm" autocomplete="off">
+          <input class="deck-name" name="de" placeholder="Deutsch" required>
+          <input class="deck-name" name="en" placeholder="English" required>
+          <input class="deck-name" name="note" placeholder="…">
+          <button class="btn" data-tr="ownAdd"></button>
+        </form>
+        <p data-tr="ownHint"></p>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="terms.js?v=2"></script>
+  <script src="mobile.js?v=2"></script>
+</body>
+</html>

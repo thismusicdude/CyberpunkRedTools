@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CHAR//GEN — Charaktergenerator</title>
+  <meta name="description" content="Character generator for Cyberpunk RED. Tables are read from your own German core rulebook PDF.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=23">
+  <link rel="stylesheet" href="chargen.css?v=26">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 4h18l6 6v18H4z' fill='%23f4e900'/%3E%3Ccircle cx='16' cy='13' r='5' fill='%23070809'/%3E%3Cpath d='M8 27c1-6 15-6 16 0' fill='%23070809'/%3E%3C/svg%3E">
+</head>
+<body class="cg">
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <!-- ============ UPLOAD GATE ============ -->
+  <section id="gate" class="gate" hidden>
+    <div class="gate-panel">
+      <div class="gate-head">
+        <span class="tag">SYS://BODY-SHOP</span>
+      </div>
+      <nav class="tool-pick" aria-label="Tools">
+        <a href="chargen.html" class="wide on" aria-current="page"><b>CHAR<i>//</i>GEN</b><span>Charaktergenerator nach dem deutschen Grundregelwerk</span></a>
+        <a href="index.html"><b>NETRUN<i>//</i>GM</b><span>GM-Tool für das Netrunning-Deck</span></a>
+        <a href="solo.html"><b>SOLO<i>//</i>MODE</b><span>Solo-Spiel nach Single Player Mode</span></a>
+      </nav>
+      <h1 class="glitch" data-text="CHAR//GEN">CHAR//GEN</h1>
+      <p class="gate-sub">Würfelt komplette Charaktere nach den Grundregeln: Rolle, Attribute, Fertigkeiten, Ausrüstung,
+        Cyberware und den ganzen Lebensweg. Die Tabellen liest das Tool aus <b>deinem eigenen deutschen Grundregelwerk</b>
+        (PDF). Die Datei bleibt in deinem Browser.</p>
+
+      <pre class="boot" id="bootLog"></pre>
+
+      <label class="drop" id="dropZone" tabindex="0">
+        <input type="file" id="pdfInput" accept=".pdf,application/pdf" hidden>
+        <span class="drop-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="48" height="48"><path d="M24 6v26M14 22l10 10 10-10" fill="none" stroke="currentColor" stroke-width="3"/><path d="M6 34v8h36v-8" fill="none" stroke="currentColor" stroke-width="3"/></svg>
+        </span>
+        <span class="drop-title">Grundregelwerk (PDF) hier ablegen</span>
+        <span class="drop-hint">oder klicken, um <code>Cyberpunk RED</code> Grundregelwerk (deutsch) zu wählen</span>
+      </label>
+      <p class="buy">Noch kein Grundregelwerk? <a href="https://www.drivethrurpg.com/de/product/378722/cyberpunk-red" target="_blank" rel="noopener">Cyberpunk RED (deutsch) bei DriveThruRPG kaufen</a></p>
+
+      <label class="check">
+        <input type="checkbox" id="rememberPdf" checked>
+        <span>Tabellen in diesem Browser merken (die PDF selbst wird nicht gespeichert)</span>
+      </label>
+
+      <div class="progress" id="gateProgress" hidden><i></i></div>
+      <div class="gate-status" id="gateStatus" role="status" aria-live="polite"></div>
+
+      <p class="legal">Fan-Tool, nicht offiziell. Cyberpunk RED © R. Talsorian Games, Inc. Das Tool enthält keine Tabellen
+        oder Texte aus dem Buch; alles wird zur Laufzeit aus deiner eigenen PDF gelesen. Nur die deutsche Ausgabe wird unterstützt.</p>
+    </div>
+  </section>
+
+  <!-- ============ APP ============ -->
+  <div id="app" class="app" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">CHAR<b>//</b>GEN</span>
+        <span class="brand-mode" id="srcTag"></span>
+      </div>
+      <nav class="tool-nav" aria-label="Tools">
+        <a href="chargen.html" class="on" aria-current="page">CHAR</a><a href="index.html">NETRUN</a><a href="solo.html">SOLO</a><a href="terms.html">TERMS</a>
+      </nav>
+
+      <button class="burger" id="burger" data-act="burger" aria-expanded="false" aria-controls="cgToolbar" aria-label="Menü"><i></i><i></i><i></i></button>
+      <div class="toolbar" id="cgToolbar">
+        <div class="group viewgrp">
+          <div class="seg viewseg" role="group" aria-label="Ansicht"><button data-act="view" data-v="sheet">Bogen</button><button data-act="view" data-v="play">Spiel</button></div>
+          <button class="btn lockbtn" id="lockBtn" data-act="lock"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="8" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Sperren</span></button>
+        </div>
+        <div class="group">
+          <button class="btn btn-hot" data-act="roll-all" title="Alles außer Name, Rolle und Methode neu würfeln">Alles würfeln</button>
+          <button class="btn" data-act="new-char" title="Neuen Charakter erschaffen">Neuer Charakter</button>
+          <button class="btn" data-act="wz-open" title="Den Charakter Schritt für Schritt bearbeiten">Assistent</button>
+        </div>
+        <div class="group">
+          <button class="btn" data-act="save-char">Speichern</button>
+          <div class="menu">
+            <button class="btn" data-act="toggle-menu" data-menu="charMenu" aria-haspopup="true">Charaktere ▾</button>
+            <div class="menu-pop" id="charMenu" hidden></div>
+          </div>
+          <div class="menu">
+            <button class="btn" data-act="toggle-menu" data-menu="sysMenu" aria-haspopup="true">System ▾</button>
+            <div class="menu-pop" id="sysMenu" hidden>
+              <button data-act="print">Drucken</button>
+              <button data-act="export-txt">Als Text speichern</button>
+              <button data-act="export-json">Als JSON exportieren</button>
+              <button data-act="import-json">JSON importieren</button>
+              <hr>
+              <button data-act="eject" class="danger">Grundregelwerk auswerfen</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="importInput" accept=".json,application/json" hidden>
+    </header>
+
+    <main id="startView" class="start" hidden>
+      <div class="start-panel">
+        <p class="tag">// NEUER CHARAKTER</p>
+        <h2>Wie willst du deinen Charakter erschaffen?</h2>
+        <div class="start-tiles" id="startTiles"></div>
+        <button class="link" data-act="start-cancel" id="startCancel">Abbrechen, zurück zum Charakter</button>
+      </div>
+    </main>
+
+    <main id="wizard" class="wz" hidden>
+      <nav class="wz-steps" id="wzSteps" aria-label="Schritte"></nav>
+      <section class="wz-main" id="wzMain"></section>
+      <aside class="wz-side">
+        <div class="wz-info" id="wzInfo" aria-live="polite"></div>
+        <div class="wz-sum" id="wzSum"></div>
+      </aside>
+    </main>
+
+    <main class="play" id="playView" data-col="0" hidden></main>
+    <nav class="mnav" id="mnav" aria-label="Spalten der Spielansicht">
+      <button data-act="mcol" data-c="0" class="on" aria-current="true"><b>Charakter</b><small id="mnav0"></small></button>
+      <button data-act="mcol" data-c="1"><b>Kampf</b><small id="mnav1"></small></button>
+      <button data-act="mcol" data-c="2"><b>Inventar</b><small id="mnav2"></small></button>
+    </nav>
+
+    <main class="cg-layout" id="sheetView">
+      <section class="panel cg-sheet">
+        <div class="panel-head"><h2>Charakterbogen</h2><span class="meta" id="sheetMeta"></span></div>
+        <div class="cg-scroll" id="sheet"></div>
+      </section>
+      <section class="panel cg-life">
+        <div class="panel-head"><h2>Lebensweg</h2><span class="meta" id="lifeMeta"></span>
+          <button class="link" data-act="roll-life">neu würfeln</button></div>
+        <div class="cg-scroll" id="life"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="lib/jszip.min.js"></script>
+  <script src="cg-parser.js?v=13"></script>
+  <script src="cg-check.js?v=12"></script>
+  <script src="chargen.js?v=17"></script>
+  <script src="cg-play.js?v=19"></script>
+  <script src="cg-deck.js?v=17"></script>
+  <script src="mobile.js?v=2"></script>
+</body>
+</html>

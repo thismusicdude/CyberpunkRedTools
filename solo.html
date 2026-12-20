@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SOLO//MODE — Single Player Terminal</title>
+  <meta name="description" content="Solo play / GM emulator tool. Tables are read from your own Single Player Mode PDF.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=23">
+  <link rel="stylesheet" href="solo.css?v=8">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 4h18l6 6v18H4z' fill='%2319f0ff'/%3E%3Ccircle cx='16' cy='17' r='6' stroke='%23070809' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+</head>
+<body class="solo">
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <!-- ============ UPLOAD GATE ============ -->
+  <section id="gate" class="gate" hidden>
+    <div class="gate-panel">
+      <div class="gate-head">
+        <span class="tag">SYS://SOLO-LINK</span>
+        <span class="lang-switch" data-i18n-title="tLang">
+          <button data-lang="de">DE</button><button data-lang="en">EN</button>
+        </span>
+      </div>
+      <nav class="tool-pick" aria-label="Tools">
+        <a href="chargen.html" class="wide"><b>CHAR<i>//</i>GEN</b><span data-i18n="pickChar"></span></a>
+        <a href="index.html"><b>NETRUN<i>//</i>GM</b><span data-i18n="pickNetrun"></span></a>
+        <a href="solo.html" class="on" aria-current="page"><b>SOLO<i>//</i>MODE</b><span data-i18n="pickSolo"></span></a>
+      </nav>
+      <h1 class="glitch" data-text="SOLO//MODE">SOLO//MODE</h1>
+      <p class="gate-sub" data-i18n="sGateSub"></p>
+
+      <pre class="boot" id="bootLog"></pre>
+
+      <label class="drop" id="dropZone" tabindex="0">
+        <input type="file" id="pdfInput" accept=".pdf,application/pdf" hidden>
+        <span class="drop-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="48" height="48"><path d="M24 6v26M14 22l10 10 10-10" fill="none" stroke="currentColor" stroke-width="3"/><path d="M6 34v8h36v-8" fill="none" stroke="currentColor" stroke-width="3"/></svg>
+        </span>
+        <span class="drop-title" data-i18n="sDropTitle"></span>
+        <span class="drop-hint" data-i18n-html="sDropHint"></span>
+      </label>
+      <p class="buy" data-i18n-html="buySolo"></p>
+
+      <label class="check">
+        <input type="checkbox" id="rememberPdf" checked>
+        <span data-i18n="sRemember"></span>
+      </label>
+
+      <div class="progress" id="gateProgress" hidden><i></i></div>
+      <div class="gate-status" id="gateStatus" role="status" aria-live="polite"></div>
+
+      <p class="legal" data-i18n="sLegal"></p>
+    </div>
+  </section>
+
+  <!-- ============ APP ============ -->
+  <div id="app" class="app" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">SOLO<b>//</b>MODE</span>
+        <span class="brand-mode" id="srcTag"></span>
+      </div>
+      <nav class="tool-nav" aria-label="Tools">
+        <a href="chargen.html">CHAR</a><a href="index.html">NETRUN</a><a href="solo.html" class="on" aria-current="page">SOLO</a><a href="terms.html">TERMS</a>
+      </nav>
+
+      <div class="toolbar">
+        <div class="group">
+          <span class="lang-switch" data-i18n-title="tLang">
+            <button data-lang="de">DE</button><button data-lang="en">EN</button>
+          </span>
+        </div>
+        <div class="group">
+          <div class="menu">
+            <button class="btn" data-act="toggle-menu" aria-haspopup="true" data-i18n="sysBtn"></button>
+            <div class="menu-pop" id="sysMenu" hidden>
+              <button data-act="export" data-i18n="sExport"></button>
+              <button data-act="import" data-i18n="sImport"></button>
+              <button data-act="export-log" data-i18n="sExportLog"></button>
+              <button data-act="reparse" data-i18n="sReparse"></button>
+              <button data-act="dict-toggle" id="dictToggle" hidden></button>
+              <button data-act="clear-all" class="danger" data-i18n="sClearAll"></button>
+              <hr>
+              <button data-act="eject" class="danger" data-i18n="sEject"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="importInput" accept=".json,application/json" hidden>
+    </header>
+
+    <main class="solo-layout" id="layout" data-panes>
+      <!-- left: oracle + dice -->
+      <aside class="panel solo-side" data-pane="0">
+        <div class="panel-head"><h2 data-i18n="sOracle"></h2><span class="meta" id="oracleMeta"></span></div>
+        <div class="side-scroll">
+          <section class="oracle" id="oracle"></section>
+          <section class="block" id="openQ"></section>
+          <section class="block" id="dice"></section>
+        </div>
+      </aside>
+
+      <!-- center: tools -->
+      <section class="panel solo-main" data-pane="1">
+        <nav class="tabs" id="tabs" role="tablist"></nav>
+        <div class="tab-scroll" id="tabBody"></div>
+      </section>
+
+      <!-- right: log -->
+      <aside class="panel solo-log" data-pane="2">
+        <div class="panel-head">
+          <h2 data-i18n="sLog"></h2>
+          <span class="meta" id="logMeta"></span>
+          <button class="link" data-act="clear-log" data-i18n="clearLog"></button>
+        </div>
+        <ol class="slog" id="logList"></ol>
+      </aside>
+    </main>
+  </div>
+
+  <nav class="mnav" data-panes-for="#layout" data-default="0" aria-label="Spalten">
+    <button data-pane="0" data-meta="#oracleMeta"><b data-i18n="sOracle"></b><small></small></button>
+    <button data-pane="1"><b data-i18n="paneTools"></b><small></small></button>
+    <button data-pane="2" data-meta="#logMeta"><b data-i18n="sLog"></b><small></small></button>
+  </nav>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="i18n.js?v=16"></script>
+  <script src="solo-i18n.js?v=10"></script>
+  <script src="solo-parser.js?v=8"></script>
+  <script src="solo-dict.js?v=8"></script>
+  <script src="solo.js?v=8"></script>
+  <script src="mobile.js?v=2"></script>
+</body>
+</html>

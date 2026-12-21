@@ -76,7 +76,7 @@ If you choose to, the browser remembers it in IndexedDB, so you don't have to lo
 - **Player view** previews what the players see, in the GM window.
 - **Players ⧉** opens a second window for a projector or second screen. It syncs live. This needs "remember deck" to be on.
 - Undo (Ctrl/Cmd+Z), log, export/import of a run as JSON, "Reset run" (the layout is kept).
-- **GM tools on every page:** **Players ⧉**, **Chat** and **Pictures** are on every page (CHAR, NETRUN, SOLO, TERMS and the mode picker), in the
+- **GM tools on every page:** **Players ⧉**, **Chat**, **Pictures** and **Wireframe** are on every page (CHAR, NETRUN, SOLO, TERMS and the mode picker), in the
   toolbar or, before a page has loaded its PDF or deck, in a small bar at the top right (`gm-kit.js`). The player window works without a deck: then it
   shows a dark stage where chats, pictures, QR codes and ads appear, and it reloads by itself once the GM loads a deck.
 - **Chat** opens the chat editor. Add senders (name, handle, and a colour or a face from the core
@@ -102,6 +102,12 @@ If you choose to, the browser remembers it in IndexedDB, so you don't have to lo
     and the server accepts that only from the GitHub Pages copy, localhost or origins given with `--allow`.
   - When asked, allow incoming connections for Python (macOS, Windows firewall), because that is how phones in your Wi-Fi reach it.
     The server does not serve PDFs, ZIPs or hidden files.
+- **Wireframe** shows buildings or your own 3D models as a red, glowing wireframe on the player screen, with a scanner frame and the title
+  (player window only). **+ Building** generates one from a seed: skyscraper with setbacks, arcology with skybridges, round tower, industrial plant
+  or city block, with adjustable floors and footprint. The same seed always gives the same building, and 🎲 rolls a new one. **+ OBJ/STL** loads a Wavefront
+  `.obj` or an `.stl` file (binary or ASCII; STL is turned from Z-up to Y-up so it stands) and keeps the edges that shape the model, leaving out the diagonals between faces in one plane. The model spins, or you drag the preview
+  to turn it, and the player screen follows. It is drawn by hand on a canvas, with no 3D library (`net-wire.js`). Generated buildings keep only their
+  settings, and imported models stay in this browser (IndexedDB).
 - **Pictures** keeps a selection of pictures by URL, each with a title. **Show** puts one on the player screen, full size with its title
   above, until you hide it. Like the ad break, it shows in the player window only. You can edit a picture's title and URL, sort the selection, and see right away if a
   picture does not load. On https pages (GitHub Pages), use https links, because browsers often block http pictures there. The selection stays in this browser.
@@ -305,7 +311,7 @@ python3 -m http.server 8000
 
 ## Host on GitHub Pages
 
-1. Create a repository and push all `.html`, `.css` and `.js` files (including `solo-stats.js`, `cg-faces.js`, `net-ads.js`, `gm-kit.js`, `net-chat.js`, `net-images.js`, `chat-view.js`, `chat.html`, `chat-phone.js`, `qr.js` and `check.css`), `lib/`, `.nojekyll` and `README.md`.
+1. Create a repository and push all `.html`, `.css` and `.js` files (including `solo-stats.js`, `cg-faces.js`, `net-ads.js`, `gm-kit.js`, `net-chat.js`, `net-images.js`, `net-wire.js`, `chat-view.js`, `chat.html`, `chat-phone.js`, `qr.js` and `check.css`), `lib/`, `.nojekyll` and `README.md`.
    The `.gitignore` keeps ZIP, PDF and PNG files out of the repo.
 2. Under *Settings → Pages → Build and deployment* choose "Deploy from a branch", then `main` and `/ (root)`.
 3. After about a minute the site is live at `https://<user>.github.io/<repo>/`.

@@ -14,6 +14,17 @@
     de: {
       gmkPlayer: 'Spieler ⧉', gmkPlayerT: 'Spieler-Bildschirm öffnen (zweites Fenster für Beamer oder zweiten Bildschirm)',
       gmkBar: 'GM-Werkzeuge',
+      wireBtn: 'Wireframe', tWireBtn: 'Gebäude generieren oder OBJ/STL-Modelle laden und als roten Wireframe auf dem Spieler-Bildschirm zeigen',
+      wireTitle: 'Wireframes', wireModels: 'Modelle', wireNew: '+ Gebäude', wireImport: '+ OBJ/STL', wireNone: 'Noch keine Modelle.',
+      wirePick: 'Leg links ein Gebäude an oder lade ein OBJ- oder STL-Modell.', wireName: 'Titel', wireShow: 'Zeigen', wireShown: 'Wird gezeigt',
+      wireHide: 'Ausblenden', wireDel: 'Löschen', wireConfirmDel: 'Modell „{name}“ löschen?',
+      wireType: 'Typ', wireFloors: 'Stockwerke', wireFloorsS: 'Stockw.', wireSize: 'Grundfläche', wireSeed: 'Seed', wireDice: 'Neu würfeln',
+      wireType_tower: 'Wolkenkratzer', wireType_arco: 'Arkologie', wireType_round: 'Rundturm', wireType_industry: 'Industrieanlage', wireType_block: 'Häuserblock',
+      wireObj: '{f}-Modell', wireObjN: '{f} · {n} Kanten', wireObjInfo: 'Importiertes {f}-Modell mit {n} Kanten. Kanten zwischen Flächen in einer Ebene sind weggelassen.',
+      wireDrag: 'Ziehen zum Drehen', wireSpin: 'Vorschau dreht sich', wireSpeed: 'Tempo', wireEdges: 'Kanten',
+      wireOnAir: 'Spieler-Bildschirm: „{name}“', wireOffAir: 'Spieler-Bildschirm: kein Wireframe',
+      wireShowToast: '„{name}“ wird auf dem Spieler-Bildschirm gezeigt.', wireImported: '„{name}“ geladen ({n} Kanten).',
+      wireBadObj: 'Das ist keine lesbare OBJ- oder STL-Datei.', wireTooBig: 'Das Modell ist zu groß (~{n}k Kanten). Bitte vereinfachen.',
   chatBtn: 'Chat', tChatBtn: 'Chats für den Spieler-Bildschirm: geplante Nachrichten und live schreiben',
   ncTitle: 'Chats', ncIntro: 'Lege Absender und Chats an. Plane Nachrichten vor oder schreib live. Gesendete Nachrichten erscheinen als Telefon auf dem Spieler-Bildschirm.',
   ncChats: 'Chats', ncNewChat: '+ Chat', ncContacts: 'Absender', ncNewContact: '+ Absender',
@@ -65,6 +76,17 @@
     en: {
       gmkPlayer: 'Players ⧉', gmkPlayerT: 'Open the player screen (second window for a projector or second screen)',
       gmkBar: 'GM tools',
+      wireBtn: 'Wireframe', tWireBtn: 'Generate buildings or load OBJ/STL models and show them as a red wireframe on the player screen',
+      wireTitle: 'Wireframes', wireModels: 'Models', wireNew: '+ Building', wireImport: '+ OBJ/STL', wireNone: 'No models yet.',
+      wirePick: 'Add a building on the left or load an OBJ or STL model.', wireName: 'Title', wireShow: 'Show', wireShown: 'Shown',
+      wireHide: 'Hide', wireDel: 'Delete', wireConfirmDel: 'Delete model "{name}"?',
+      wireType: 'Type', wireFloors: 'Floors', wireFloorsS: 'floors', wireSize: 'Footprint', wireSeed: 'Seed', wireDice: 'Roll again',
+      wireType_tower: 'Skyscraper', wireType_arco: 'Arcology', wireType_round: 'Round tower', wireType_industry: 'Industrial plant', wireType_block: 'City block',
+      wireObj: '{f} model', wireObjN: '{f} · {n} edges', wireObjInfo: 'Imported {f} model with {n} edges. Edges between faces in one plane are left out.',
+      wireDrag: 'Drag to turn', wireSpin: 'Preview spins', wireSpeed: 'Speed', wireEdges: 'edges',
+      wireOnAir: 'Player screen: "{name}"', wireOffAir: 'Player screen: no wireframe',
+      wireShowToast: '"{name}" is shown on the player screen.', wireImported: '"{name}" loaded ({n} edges).',
+      wireBadObj: 'This is not a readable OBJ or STL file.', wireTooBig: 'The model is too big (~{n}k edges). Please simplify it.',
   chatBtn: 'Chat', tChatBtn: 'Chats for the player screen: planned messages and live writing',
   ncTitle: 'Chats', ncIntro: 'Add senders and chats. Plan messages ahead or write live. Sent messages show up as a phone on the player screen.',
   ncChats: 'Chats', ncNewChat: '+ Chat', ncContacts: 'Senders', ncNewContact: '+ Sender',
@@ -150,7 +172,7 @@
 
   /* ---------- buttons ---------- */
   const tools = { player: openPlayer };
-  const BTN = [['player', 'gmkPlayer', 'gmkPlayerT'], ['chat', 'chatBtn', 'tChatBtn'], ['img', 'imgBtn', 'tImgBtn']];
+  const BTN = [['player', 'gmkPlayer', 'gmkPlayerT'], ['chat', 'chatBtn', 'tChatBtn'], ['img', 'imgBtn', 'tImgBtn'], ['wire', 'wireBtn', 'tWireBtn']];
   const buttons = () => BTN.map(([k, l, ti]) => `<button class="btn" data-gmk="${k}" title="${esc(t(ti))}">${esc(t(l))}</button>`).join('');
   let group = null, float = null;
   function place() {

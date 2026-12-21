@@ -85,8 +85,9 @@ If you choose to, the browser remembers it in IndexedDB, so you don't have to lo
 - **Chats on phones (optional, local network only):** start `python3 chat-server.py` in this folder. It needs only the Python that ships with macOS and
   most Linux systems, nothing to install. Open `http://localhost:8000/netrun.html` on the GM computer, because chats and decks are stored per address,
   and you can move chats over with export/import. The chat editor then shows the address for phones, e.g. `http://192.168.0.12:8000/chat.html`.
-  Tick **On phones** for each chat the players may see. On a phone in the same Wi-Fi, open that address and pick a chat. Phones only read, and they get only the
-  sent messages of shared chats. On macOS, allow incoming connections for Python when asked, because that is how phones in your Wi-Fi reach it.
+  Every chat has a four-digit **phone code** (in the chat's header; ↻ gives a new one and locks out the old, ⧉ copies a link with the code).
+  On a phone in the same Wi-Fi, open the address and type the code. The phone then gets that one chat and nothing else, live, and only its sent messages.
+  On macOS, allow incoming connections for Python when asked, because that is how phones in your Wi-Fi reach it.
   The server does not serve PDFs, ZIPs or hidden files.
 - Easter egg, German core rulebook only: when the rulebook is read (in the NET architecture generator or in the character
   generator), `cg-faces.js` cuts the 10 in-world adverts from fixed spots in the book. Afterwards the **System** menu offers

@@ -882,8 +882,9 @@ body.term-lock { overflow: hidden; }
 
 .nc-main { min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .nc-pick { margin: auto 0; text-align: center; }
-.nc-chathead { display: flex; gap: 8px; align-items: center; }
-.nc-chathead input { flex: 1; font: 600 15px var(--head); letter-spacing: .04em; }
+.nc-chathead { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; }
+.nc-chathead input { flex: 1 1 100%; font: 600 15px var(--head); letter-spacing: .04em; }
+.nc-chathead .nc-chatcol { margin-right: auto; }
 .nc-chathead .btn.on { border-color: var(--yellow); color: var(--yellow); }
 .link.danger { color: var(--red); }
 .nc-ed { flex: 1; min-height: 120px; overflow: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
@@ -914,7 +915,7 @@ body.term-lock { overflow: hidden; }
 .nc-foot-r { display: flex; gap: 14px; }
 .nc-onair, .nc-srv { display: flex; align-items: center; gap: 8px; font-size: 12px; }
 .nc-onair .muted, .nc-srv .muted { color: var(--muted); }
-.nc-url { color: var(--green); font-family: var(--mono); }
+.nc-url { color: var(--green); font-family: var(--mono); text-transform: none; letter-spacing: .02em; }
 .nc-code { flex: none; display: flex; align-items: center; gap: 5px; font-size: 11px; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
 .nc-code b { font: 700 16px var(--mono); letter-spacing: .2em; color: var(--green); }
 .nc-enter { flex: 1; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 24px 18px; text-align: center; }

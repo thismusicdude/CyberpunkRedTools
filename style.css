@@ -866,8 +866,8 @@ body.term-lock { overflow: hidden; }
 .nc-live { color: var(--yellow); font-style: normal; animation: blink 1.4s steps(2) infinite; }
 .nc-contacts { display: grid; gap: 6px; }
 .nc-contact { position: relative; display: grid; grid-template-columns: auto 1fr 1fr auto; gap: 5px; align-items: center; }
-.nc-contact input, .nc-chathead input { min-width: 0; width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--text); font: inherit; padding: 4px 6px; outline: none; }
-.nc-contact input:focus, .nc-chathead input:focus { border-color: var(--cyan); }
+.nc-contact input, .nc-chathead input:not([type="checkbox"]) { min-width: 0; width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--text); font: inherit; padding: 4px 6px; outline: none; }
+.nc-contact input:focus, .nc-chathead input:not([type="checkbox"]):focus { border-color: var(--cyan); }
 .nc-avbtn { padding: 0; background: none; border: 0; cursor: pointer; }
 .nc-avbtn:hover .nc-av { filter: brightness(1.3); }
 .nc-avpop { position: absolute; z-index: 5; left: 0; top: calc(100% + 4px); width: 280px; max-height: 260px; overflow: auto; padding: 8px;
@@ -883,7 +883,7 @@ body.term-lock { overflow: hidden; }
 .nc-main { min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .nc-pick { margin: auto 0; text-align: center; }
 .nc-chathead { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; }
-.nc-chathead input { flex: 1 1 100%; font: 600 15px var(--head); letter-spacing: .04em; }
+.nc-chathead input:not([type="checkbox"]) { flex: 1 1 100%; font: 600 15px var(--head); letter-spacing: .04em; }
 .nc-chathead .nc-chatcol { margin-right: auto; }
 .nc-chathead .btn.on { border-color: var(--yellow); color: var(--yellow); }
 .link.danger { color: var(--red); }
@@ -919,6 +919,10 @@ body.term-lock { overflow: hidden; }
 .nc-srv-in:focus { border-color: var(--cyan); }
 .nc-url { color: var(--green); font-family: var(--mono); text-transform: none; letter-spacing: .02em; }
 .nc-code { flex: none; display: flex; align-items: center; gap: 5px; font-size: 11px; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+.nc-write { margin-left: 6px; white-space: nowrap; text-transform: none; letter-spacing: 0; font-size: 12px; }
+.nc-contact { grid-template-columns: auto 1fr 1fr auto auto; }
+.nc-tag { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--cyan); border: 1px solid var(--cyan); padding: 0 4px; }
+.nc-msgs li.pending p { opacity: .65; }
 .nc-code b { font: 700 16px var(--mono); letter-spacing: .2em; color: var(--green); }
 .nc-enter { flex: 1; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 24px 18px; text-align: center; }
 .nc-enter p { margin: 0; color: var(--muted); line-height: 1.5; max-width: 300px; }
@@ -984,6 +988,27 @@ body.player-view .nc-qr { display: flex; }
 .nc-qr-on { margin-left: 10px; color: var(--cyan); }
 .nc-code .mini.on, .nc-srv .mini.on { border-color: var(--cyan); color: #000; background: var(--cyan); }
 /* phone page (chat.html) */
+.nc-ph-me { margin-left: auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: rgba(0,0,0,.25); border: 0;
+  color: #000; font: 700 12px var(--head); letter-spacing: .08em; padding: 0 12px; cursor: pointer; }
+.nc-phone header .nc-ph-t { flex: 1; }
+.nc-convs li { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); }
+.nc-convs li > button:first-child { border-bottom: 0; flex: 1; min-width: 0; }
+.nc-del { width: 44px; background: none; border: 0; border-left: 1px solid var(--line); color: var(--muted); cursor: pointer; font-size: 14px; }
+.nc-del:hover { color: var(--red); }
+.nc-add { display: grid; gap: 6px; padding: 14px 16px; border-top: 1px solid var(--line); margin-top: auto; }
+.nc-add label { font: 600 12px var(--head); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.nc-add div { display: flex; gap: 8px; }
+.nc-add input { flex: 1; min-width: 0; text-align: center; font: 700 26px var(--mono); letter-spacing: .3em; padding: 6px 0 6px .3em; background: var(--bg);
+  border: 1px solid var(--line-2); color: var(--green); outline: none; }
+.nc-add input:focus { border-color: var(--nc, var(--red)); }
+.nc-add .nc-err { color: var(--red); font-size: 12px; min-height: 1.2em; }
+.nc-enter .nc-name-in { width: 100%; max-width: 280px; font: 700 24px var(--head); letter-spacing: .06em; padding: 8px 10px; color: var(--yellow); text-align: center; }
+.nc-say { display: flex; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid color-mix(in srgb, var(--nc, #ff2a3d) 40%, transparent); background: rgba(0,0,0,.3); }
+.nc-say textarea { flex: 1; min-width: 0; resize: none; max-height: 120px; field-sizing: content; background: var(--bg); border: 1px solid var(--line-2); color: var(--text);
+  font: 15px/1.4 var(--mono); padding: 8px 10px; outline: none; }
+.nc-say textarea:focus { border-color: var(--cyan); }
+.nc-say .btn { min-width: 52px; font-size: 16px; }
+.nc-closed { margin: 0; padding: 10px 14px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); text-align: center; }
 body.chat-page { min-height: 100dvh; }
 .chat-page .nc-phone { position: fixed; inset: 0; width: auto; max-height: none; clip-path: none; border: 0; animation: none;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }

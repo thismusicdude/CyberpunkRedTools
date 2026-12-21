@@ -14,12 +14,15 @@ http://localhost:<port>/netrun.html, or the GitHub Pages copy and enters
 localhost:<port> as server address in the chat editor (an https page may only
 reach this server through localhost).
 Players open the address it prints (http://<this computer's IP>:<port>/chat.html)
-on their phones and type a chat's four-digit code: a phone gets that one chat
-and nothing else. Only this computer can change the chats; phones only read.
+on their phones and type four-digit chat codes: a phone gets the chats of
+its codes and nothing else. Players pick a name and may write in a chat
+when the GM allows it for that chat; everything else only this computer changes.
 Rulebook PDFs, ZIPs and hidden files are never served.
 """
 import json
 import os
+import re
+import uuid
 import socket
 import sys
 import threading
@@ -47,23 +50,54 @@ PORT, ALLOW = parse_args(sys.argv[1:])
 MAX_BODY = 8 * 1024 * 1024
 BLOCKED = ('.pdf', '.zip', '.py', '.md')
 
+MAX_CODES = 20                 # chats one phone may follow
+MAX_NAME, MAX_TEXT = 24, 500
+SAY_GAP = 0.8                  # seconds between two messages from one phone
+CODE_RE = re.compile(r'^\d{4}$')
+ID_RE = re.compile(r'^[A-Za-z0-9_-]{6,40}$')
+
 lock = threading.Condition()
-store = {'v': 0, 'data': {'chats': [], 'contacts': [], 'crew': '', 'typing': None}}
+store = {
+    'v': 0,
+    'data': {'chats': [], 'contacts': [], 'crew': '', 'typing': None},
+    'pending': [],   # player messages the GM page has not taken over yet
+    'inbox': [],     # (seq, message) for the GM page
+    'seq': 0,
+}
+last_say = {}  # phone address → time of its last message
 
 
-def view(data, code):
-    """The one chat behind a code, with only the senders it uses; None if the code is unknown."""
-    ch = next((c for c in data.get('chats', []) if isinstance(c, dict) and c.get('code') == code), None)
-    if ch is None:
-        return None
-    used = {m.get('from') for m in ch.get('msgs', [])}
+def clean(s, n):
+    s = re.sub(r'[\x00-\x08\x0b-\x1f\x7f]', '', str(s or '')).strip()
+    return s[:n]
+
+
+def chat_by_code(data, code):
+    return next((c for c in data.get('chats', []) if isinstance(c, dict) and c.get('code') == code), None)
+
+
+def view(data, codes):
+    """The chats behind the codes, with only the senders they use, plus the codes nobody uses."""
+    chats, used, unknown, names = [], set(), [], set()
+    for code in codes:
+        ch = chat_by_code(data, code)
+        if ch is None:
+            unknown.append(code)
+            continue
+        msgs = list(ch.get('msgs', []))
+        for p in store['pending']:
+            if p['ch'] == ch.get('id'):
+                msgs.append({'id': p['id'], 'from': 'p:' + p['name'], 'text': p['text'], 'sent': p['at'], 'pending': True})
+                names.add(p['name'])
+        chats.append({'code': code, 'id': ch.get('id'), 'title': ch.get('title'), 'color': ch.get('color'),
+                      'write': bool(ch.get('write')), 'msgs': msgs})
+        used |= {m.get('from') for m in msgs}
     typing = data.get('typing')
-    return {
-        'chat': {k: ch.get(k) for k in ('id', 'title', 'color', 'msgs')},
-        'contacts': [c for c in data.get('contacts', []) if c.get('id') in used or (typing and typing.get('from') == c.get('id'))],
-        'crew': data.get('crew', ''),
-        'typing': typing if typing and typing.get('ch') == ch.get('id') else None,
-    }
+    ids = {c['id'] for c in chats}
+    typing = typing if typing and typing.get('ch') in ids else None
+    contacts = [c for c in data.get('contacts', []) if c.get('id') in used or (typing and typing.get('from') == c.get('id'))]
+    contacts += [{'id': 'p:' + n, 'name': n, 'player': True} for n in sorted(names)]
+    return {'chats': chats, 'contacts': contacts, 'crew': data.get('crew', ''), 'typing': typing}, unknown
 
 
 def origin_ok(origin):
@@ -137,31 +171,90 @@ class Handler(SimpleHTTPRequestHandler):
         if u.path == '/api/chat':
             # long poll: answer at once if the phone is behind, else wait up to 25 s for a change
             q = parse_qs(u.query)
-            code = q.get('code', [''])[0]
+            codes = [c for c in q.get('codes', [''])[0].split(',') if CODE_RE.match(c)][:MAX_CODES]
             try:
                 seen = int(q.get('v', ['-1'])[0])
             except ValueError:
                 seen = -1
             with lock:
-                known = view(store['data'], code) is not None
-            if not known:
+                _, unknown = view(store['data'], codes)
+            if unknown:
                 time.sleep(0.4)  # slows down guessing codes
-                return self.send_json(404, {'error': 'unknown code'})
             with lock:
-                lock.wait_for(lambda: store['v'] != seen, timeout=25)
-                v, data = store['v'], view(store['data'], code)
-            if data is None:
-                return self.send_json(404, {'error': 'unknown code'})
-            if v == seen:
+                if not unknown and codes:
+                    lock.wait_for(lambda: store['v'] != seen, timeout=25)
+                v = store['v']
+                data, unknown = view(store['data'], codes)
+            if v == seen and not unknown:
                 return self.send_json(204)
-            return self.send_json(200, {'v': v, 'data': data})
+            return self.send_json(200, {'v': v, 'data': data, 'unknown': unknown})
+        if u.path == '/api/inbox':
+            # the GM page collects what players wrote
+            if not self.is_local() or not origin_ok(self.headers.get('Origin')):
+                return self.send_error(403)
+            try:
+                since = int(parse_qs(u.query).get('since', ['-1'])[0])
+            except ValueError:
+                since = -1
+            with lock:
+                lock.wait_for(lambda: store['seq'] > since, timeout=25)
+                items = [m for n, m in store['inbox'] if n > since]
+                seq = store['seq']
+            if not items and since >= 0:
+                return self.send_json(204)
+            return self.send_json(200, {'seq': seq, 'items': items})
         name = os.path.basename(u.path).lower()
         if name.startswith('.') or name.endswith(BLOCKED) or '/.' in u.path:
             return self.send_error(404)
         return super().do_GET()
 
+    def read_json(self, limit):
+        n = int(self.headers.get('Content-Length') or 0)
+        if n <= 0 or n > limit or 'json' not in (self.headers.get('Content-Type') or ''):
+            return None
+        try:
+            return json.loads(self.rfile.read(n))
+        except Exception:
+            return None
+
+    def say(self):
+        """A player writes from a phone: only into a chat of its code, and only if the GM allows writing there."""
+        if not origin_ok(self.headers.get('Origin')):
+            return self.send_error(403)
+        d = self.read_json(8192)
+        if not isinstance(d, dict):
+            return self.send_error(400)
+        code, name, text = str(d.get('code', '')), clean(d.get('name'), MAX_NAME), clean(d.get('text'), MAX_TEXT)
+        mid = str(d.get('id', ''))
+        if not CODE_RE.match(code) or not name or not text:
+            return self.send_error(400)
+        if not ID_RE.match(mid):
+            mid = uuid.uuid4().hex[:16]
+        ip, now = self.client_address[0], time.time()
+        with lock:
+            ch = chat_by_code(store['data'], code)
+            if ch is None:
+                return self.send_json(404, {'error': 'unknown code'})
+            if not ch.get('write'):
+                return self.send_json(403, {'error': 'closed'})
+            if now - last_say.get(ip, 0) < SAY_GAP:
+                return self.send_json(429, {'error': 'slow down'})
+            last_say[ip] = now
+            msg = {'id': mid, 'ch': ch.get('id'), 'name': name, 'text': text, 'at': int(now * 1000)}
+            if not any(p['id'] == mid for p in store['pending']):
+                store['pending'].append(msg)
+                store['seq'] += 1
+                store['inbox'].append((store['seq'], msg))
+                del store['inbox'][:-500]
+                store['v'] += 1
+                lock.notify_all()
+        return self.send_json(204)
+
     def do_POST(self):
-        if urlparse(self.path).path != '/api/chat':
+        path = urlparse(self.path).path
+        if path == '/api/say':
+            return self.say()
+        if path != '/api/chat':
             return self.send_error(404)
         if not self.is_local():
             return self.send_error(403, 'Only the GM computer can change the chats')
@@ -178,6 +271,10 @@ class Handler(SimpleHTTPRequestHandler):
         with lock:
             store['v'] += 1
             store['data'] = data
+            # messages the GM page took over (or whose chat is gone) are no longer pending
+            have = {m.get('id') for c in data['chats'] if isinstance(c, dict) for m in c.get('msgs', [])}
+            chats = {c.get('id') for c in data['chats'] if isinstance(c, dict)}
+            store['pending'] = [p for p in store['pending'] if p['id'] not in have and p['ch'] in chats]
             lock.notify_all()
         return self.send_json(204)
 

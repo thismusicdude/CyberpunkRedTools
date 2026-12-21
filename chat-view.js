@@ -19,7 +19,7 @@
     const contactOf = (id) => ctx.C().contacts.find((c) => c.id === id) || null;
     const nameOf = (from) => (from === CREW ? ctx.crew() : contactOf(from)?.name || ctx.t('ncUnknown'));
     /** The first sender in a chat who is not the crew: the chat's face. */
-    const mainOf = (ch, sentOnly) => ch.msgs.find((m) => m.from !== CREW && (!sentOnly || m.sent))?.from ?? null;
+    const mainOf = (ch, sentOnly) => ch.msgs.find((m) => m.from !== CREW && !contactOf(m.from)?.player && (!sentOnly || m.sent))?.from ?? null;
     const titleOf = (ch, sentOnly) => ch.title || (mainOf(ch, sentOnly) ? nameOf(mainOf(ch, sentOnly)) : ctx.t('ncChatUnnamed'));
     function av(from, cls = '') {
       if (from === CREW) return `<span class="nc-av crew ${cls}">${esc(initials(ctx.crew()))}</span>`;
@@ -30,23 +30,26 @@
     }
     /** Sent messages of a chat in the order they were sent, without those still held back. */
     const shown = (ch, hold) => ch.msgs.filter((m) => m.sent && !(hold && hold.has(m.id))).sort((a, b) => a.sent - b.sent);
-    /** Head (who) and message list of one chat. typing: { from } or null. */
-    function thread(ch, { hold = null, typing = null } = {}) {
+    /** Crew replies and players writing from their phones stand on the right. */
+    const outDefault = (m) => m.from === CREW || !!contactOf(m.from)?.player;
+    /** Head (who) and message list of one chat. typing: { from } or null; isOut(m): right-hand side. */
+    function thread(ch, { hold = null, typing = null, isOut = outDefault } = {}) {
       const msgs = shown(ch, hold);
       const main = mainOf(ch, true);
       const handle = main && contactOf(main)?.handle;
       const who = `<div class="nc-who">${av(main ?? CREW, 'lg')}<span><b>${esc(titleOf(ch, true))}</b>${handle ? `<small>${esc(handle)}</small>` : ''}</span></div>`;
       const list = msgs.map((m, i) => {
         const same = i && msgs[i - 1].from === m.from;
-        return `<li class="${m.from === CREW ? 'out' : 'in'} ${same ? 'cont' : ''}">
-          ${m.from === CREW ? '' : same ? '<span class="nc-av sm ghost"></span>' : av(m.from, 'sm')}
+        const out = isOut(m);
+        return `<li class="${out ? 'out' : 'in'} ${same ? 'cont' : ''} ${m.pending ? 'pending' : ''}">
+          ${out ? '' : same ? '<span class="nc-av sm ghost"></span>' : av(m.from, 'sm')}
           <div>${same ? '' : `<small>${esc(nameOf(m.from))} · ${hhmm(m.sent)}</small>`}<p>${esc(m.text)}</p></div></li>`;
       }).join('');
       const dots = typing && typing.from !== CREW
         ? `<li class="in typing">${av(typing.from, 'sm')}<div><small>${esc(ctx.t('ncTyping', { name: nameOf(typing.from) }))}</small><p><i></i><i></i><i></i></p></div></li>` : '';
       return `${who}<ol class="nc-msgs">${list}${dots}</ol>`;
     }
-    return { contactOf, nameOf, mainOf, titleOf, av, shown, thread };
+    return { contactOf, nameOf, mainOf, titleOf, av, shown, thread, outDefault };
   }
 
   root.ChatView = { make, CREW, esc, initials, hhmm };

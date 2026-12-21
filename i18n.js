@@ -496,6 +496,9 @@ Object.assign(I18N.de, {
   ncNewCodeT: 'Neuen Code vergeben: der alte Code geht nicht mehr', ncNewCodeQ: 'Neuen Code vergeben? Handys mit dem alten Code sehen den Chat dann nicht mehr.',
   ncNewCodeDone: 'Neuer Code: {code}', ncCopyLinkT: 'Handy-Link mit Code kopieren',
   ncQrChatT: 'QR-Code mit diesem Chat auf dem Spieler-Bildschirm zeigen (alle sehen den Code)', ncQrAllT: 'QR-Code ohne Chat-Code auf dem Spieler-Bildschirm zeigen: jeder gibt seinen Code selbst ein',
+  ncWrite: 'Handys schreiben', ncWriteT: 'Spieler dürfen in diesem Chat vom Handy aus schreiben, unter einem selbst gewählten Namen',
+  ncWriteOn: 'Handys dürfen in diesem Chat schreiben.', ncWriteOff: 'Handys dürfen in diesem Chat nicht mehr schreiben.',
+  ncFromPhone: '{name} schreibt in „{chat}“', ncPlayer: 'Handy', ncPlayerT: 'Ein Spieler, der vom Handy aus schreibt',
   ncQrOn: 'QR-Code wird gezeigt', ncQrOff: 'ausblenden', ncQrChat: 'Chat aufs Handy', ncQrAll: 'Chats aufs Handy',
   ncQrAllHint: 'Scannen, dann den Code vom GM eingeben. Gleiches WLAN nötig.',
 });
@@ -532,6 +535,9 @@ Object.assign(I18N.en, {
   ncNewCodeT: 'New code: the old one stops working', ncNewCodeQ: 'Give this chat a new code? Phones with the old code lose the chat.',
   ncNewCodeDone: 'New code: {code}', ncCopyLinkT: 'Copy phone link with code',
   ncQrChatT: 'Show a QR code for this chat on the player screen (everyone sees the code)', ncQrAllT: 'Show a QR code without a chat code on the player screen: each player types their own code',
+  ncWrite: 'Phones write', ncWriteT: 'Players may write in this chat from their phones, under a name they pick',
+  ncWriteOn: 'Phones may write in this chat.', ncWriteOff: 'Phones may no longer write in this chat.',
+  ncFromPhone: '{name} writes in "{chat}"', ncPlayer: 'Phone', ncPlayerT: 'A player writing from a phone',
   ncQrOn: 'QR code shown', ncQrOff: 'hide', ncQrChat: 'Chat on your phone', ncQrAll: 'Chats on your phone',
   ncQrAllHint: 'Scan, then type the code from the GM. Same Wi-Fi needed.',
 });

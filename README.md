@@ -91,9 +91,12 @@ If you choose to, the browser remembers it in IndexedDB, so you don't have to lo
   - Every chat has a four-digit **phone code** in its header. ↻ gives a new one and locks out the old, ⧉ copies a link with the code, and **QR** shows a QR
     code with this chat on the player screen. The **QR** button next to the phone address shows one without a code, so every player types their own.
     The QR codes are made locally (`qr.js`).
-  - Players scan the QR code or open the address on a phone in the same Wi-Fi, e.g. `http://192.168.0.12:8000/chat.html`, and type the code. The phone gets that one
-    chat and nothing else, live, and only its sent messages. Only the GM computer can change chats, and the server accepts that only from the GitHub Pages
-    copy, localhost or origins given with `--allow`.
+  - Players scan the QR code or open the address on a phone in the same Wi-Fi, e.g. `http://192.168.0.12:8000/chat.html`. They pick a name and add chats by
+    their codes. A phone can follow several chats, with an unread count for each, and sees only the chats of its codes and only sent messages.
+  - **Phones write** (per chat, off by default): players may write in that chat under their name. Their messages show up at once on all phones
+    with that code. The GM page takes them into the chat (the senders appear with a *Phone* tag), and from there they reach the player screen.
+    The server refuses writing in chats where it is off, limits the length and slows down rapid sending. Everything else only the GM computer changes,
+    and the server accepts that only from the GitHub Pages copy, localhost or origins given with `--allow`.
   - When asked, allow incoming connections for Python (macOS, Windows firewall), because that is how phones in your Wi-Fi reach it.
     The server does not serve PDFs, ZIPs or hidden files.
 - Easter egg, German core rulebook only: when the rulebook is read (in the NET architecture generator or in the character

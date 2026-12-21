@@ -5,7 +5,8 @@
    typed in place. Only the GM decides which chat the phone on the
    player screen shows (player window, or the GM's player-view
    preview), or hides it. With chat-server.py running, phones in the
-   same network open one chat with its four-digit code (chat.html).
+   same network follow chats by their four-digit codes (chat.html);
+   where the GM allows it, players write back under a name they pick.
    Loaded after app.js and uses its helpers ($, esc, uid, t, toast,
    state, IS_PLAYER, A).
    ========================================================= */
@@ -117,9 +118,9 @@
     const q = P.queue.shift();
     P.busy = true;
     const typedLive = P.live && P.live.ch === q.ch && Date.now() - P.live.at < 5000;
-    const wait = q.ch !== C.active || q.from === CREW || typedLive ? 120 : Math.min(2200, 550 + q.len * 22);
+    const wait = q.ch !== C.active || q.from === CREW || contactOf(q.from)?.player || typedLive ? 120 : Math.min(2200, 550 + q.len * 22);
     P.live = null;
-    P.typing = q.from === CREW ? null : { ch: q.ch, from: q.from };
+    P.typing = q.from === CREW || contactOf(q.from)?.player ? null : { ch: q.ch, from: q.from };
     renderPhone();
     setTimeout(() => {
       P.hold.delete(q.id);
@@ -204,11 +205,11 @@
   /** What the server may hand out: sent messages only; it gives each phone just the chat of its code. */
   function pub() {
     const chats = C.chats.map((ch) => ({
-      id: ch.id, code: ch.code, title: titleOf(ch, true), color: ch.color || COLORS[0],
+      id: ch.id, code: ch.code, title: titleOf(ch, true), color: ch.color || COLORS[0], write: !!ch.write,
       msgs: ch.msgs.filter((m) => m.sent).map(({ id, from, text, sent }) => ({ id, from, text, sent })),
     }));
     const used = new Set(chats.flatMap((ch) => ch.msgs.map((m) => m.from)));
-    const contacts = C.contacts.filter((c) => used.has(c.id)).map((c) => ({ id: c.id, name: c.name, handle: c.handle || '', color: c.color, src: pic(c) }));
+    const contacts = C.contacts.filter((c) => used.has(c.id)).map((c) => ({ id: c.id, name: c.name, handle: c.handle || '', color: c.color, src: pic(c), player: !!c.player }));
     const live = P.live && chats.some((ch) => ch.id === P.live.ch) ? P.live : null;
     return { chats, contacts, crew: crewName(), typing: live };
   }
@@ -221,6 +222,39 @@
         .catch(() => { SRV = null; if (!document.getElementById('chatModal')?.hidden) renderEd(); });
     }, 150);
   }
+  /* ---------- what players write on their phones ---------- */
+  let inboxSeq = -1, inboxRun = 0;
+  async function inbox() {
+    const me = ++inboxRun;
+    inboxSeq = -1;
+    while (SRV && me === inboxRun) {
+      try {
+        const r = await fetch(`${BASE}/api/inbox?since=${inboxSeq}`, { cache: 'no-store' });
+        if (me !== inboxRun) return;
+        if (r.status === 200) { const j = await r.json(); inboxSeq = j.seq; adopt(j.items || []); }
+        else if (r.status !== 204) throw new Error(r.status);
+      } catch { await new Promise((ok) => setTimeout(ok, 2500)); }
+    }
+  }
+  /** Take players' messages into their chats, each sender once as a phone sender. */
+  function adopt(items) {
+    const have = new Set(C.chats.flatMap((c) => c.msgs.map((m) => m.id)));
+    let n = 0, last = null;
+    for (const it of items) {
+      const ch = chatOf(it.ch);
+      if (!ch || have.has(it.id) || !it.text) continue;
+      let c = C.contacts.find((x) => x.player && x.name === it.name);
+      if (!c) { c = { id: uid(), name: it.name, handle: '', color: COLORS[1], player: true }; C.contacts.push(c); }
+      ch.msgs.splice(lastSent(ch) + 1, 0, { id: it.id, from: c.id, text: it.text, sent: Date.now() });
+      have.add(it.id);
+      n++; last = { name: it.name, chat: titleOf(ch) };
+    }
+    if (!n) return;
+    save();
+    if (!document.getElementById('chatModal')?.hidden) renderEd();
+    toast(t('ncFromPhone', { name: last.name, chat: last.chat }));
+  }
+
   /** "localhost:8000" → "http://localhost:8000" */
   const normAddr = (a) => { a = String(a || '').trim().replace(/\/+$/, ''); return a && !/^https?:\/\//i.test(a) ? `http://${a}` : a; };
   async function tryServer(base) {
@@ -241,6 +275,7 @@
         BASE = base;
         if (base) localStorage.setItem(SRV_KEY, base.replace(/^http:\/\//, ''));
         push();
+        inbox();
         if (!document.getElementById('chatModal')?.hidden) renderEd();
         return true;
       } catch { /* next */ }
@@ -323,6 +358,7 @@
         <input data-ncf="cname" data-id="${c.id}" value="${esc(c.name)}" placeholder="${esc(t('ncName'))}" aria-label="${esc(t('ncName'))}">
         <input data-ncf="chandle" data-id="${c.id}" value="${esc(c.handle || '')}" placeholder="${esc(t('ncHandlePh'))}" aria-label="${esc(t('ncHandle'))}">
         <button class="mini" data-nc="del-contact" data-id="${c.id}" title="${esc(t('ncDel'))}">✕</button>
+        ${c.player ? `<span class="nc-tag" title="${esc(t('ncPlayerT'))}">${esc(t('ncPlayer'))}</span>` : ''}
         ${E.av === c.id ? avPop(c) : ''}</li>`).join('');
 
     let main = `<p class="gen-p muted nc-pick">${esc(t(C.chats.length ? 'ncPick' : 'ncIntro'))}</p>`;
@@ -350,6 +386,7 @@
           <span class="nc-colors nc-chatcol" title="${esc(t('ncColor'))}">${COLORS.map((col) => `<button data-nc="chat-color" data-v="${col}" style="--c:${col}" class="${(ch.color || COLORS[0]) === col ? 'on' : ''}" aria-label="${esc(t('ncColor'))} ${col}"></button>`).join('')}</span>
           <span class="nc-code" title="${esc(t('ncCodeT'))}">${esc(t('ncCode'))} <b>${esc(ch.code)}</b>
             <button class="mini" data-nc="new-code" title="${esc(t('ncNewCodeT'))}">↻</button>
+            ${SRV ? `<label class="toggle nc-write" title="${esc(t('ncWriteT'))}"><input type="checkbox" data-ncf="write" ${ch.write ? 'checked' : ''}><span>${esc(t('ncWrite'))}</span></label>` : ''}
             ${SRV ? `<button class="mini" data-nc="copy-link" title="${esc(t('ncCopyLinkT'))}">⧉</button>
               <button class="mini ${C.qr?.ch === ch.id ? 'on' : ''}" data-nc="qr-chat" title="${esc(t('ncQrChatT'))}">QR</button>` : ''}</span>
           <button class="btn ${ch.id === C.active ? 'on' : ''}" data-nc="show" title="${esc(t(ch.id === C.active ? 'ncHideT' : 'ncShowT'))}">${esc(t(ch.id === C.active ? 'ncShown' : 'ncShow'))}</button>
@@ -475,7 +512,7 @@
         return;
       case 'srv-connect': connect(); return;
       case 'srv-off':
-        SRV = null; BASE = '';
+        SRV = null; BASE = ''; inboxRun++;
         localStorage.removeItem(SRV_KEY);
         break;
       case 'copy-url':
@@ -566,6 +603,7 @@
       return;
     }
     // names and titles show in the lists and sender menus: redraw once the field is left
+    if (f === 'write') { const ch = chatOf(E.chat); if (ch) { ch.write = el.checked; save(); toast(t(ch.write ? 'ncWriteOn' : 'ncWriteOff')); } return; }
     if (f === 'title' || f === 'cname' || f === 'chandle') setTimeout(renderEd, 0);
   }
 

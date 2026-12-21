@@ -82,13 +82,20 @@ If you choose to, the browser remembers it in IndexedDB, so you don't have to lo
   Only the GM decides what the player screen shows. **Show to players** puts one chat in the phone in the corner of the player screen,
   and **Hide all** takes it away. Players cannot switch chats. New messages arrive one by one with "… is typing", and while you type live they see that too.
   Chats can be exported and imported as JSON, so you can prepare them before the session.
-- **Chats on phones (optional, local network only):** start `python3 chat-server.py` in this folder. It needs only the Python that ships with macOS and
-  most Linux systems, nothing to install. Open `http://localhost:8000/netrun.html` on the GM computer, because chats and decks are stored per address,
-  and you can move chats over with export/import. The chat editor then shows the address for phones, e.g. `http://192.168.0.12:8000/chat.html`.
-  Every chat has a four-digit **phone code** (in the chat's header; ↻ gives a new one and locks out the old, ⧉ copies a link with the code).
-  On a phone in the same Wi-Fi, open the address and type the code. The phone then gets that one chat and nothing else, live, and only its sent messages.
-  On macOS, allow incoming connections for Python when asked, because that is how phones in your Wi-Fi reach it.
-  The server does not serve PDFs, ZIPs or hidden files.
+- **Chats on phones (optional, local network only):** start `python3 chat-server.py` in this folder (on Windows `py chat-server.py`) on the GM
+  computer. It needs only Python, nothing to install. The chats never leave your network: GitHub Pages only delivers the page, and the chats
+  go straight from your browser to this server and from there to the phones in your Wi-Fi.
+  - GM: open NETRUN//GM on the same computer, either the GitHub Pages copy or `http://localhost:8000/netrun.html`. In the chat editor, connect to
+    `localhost:8000`. An https page may only reach a local server through `localhost`, so the server has to run on the GM's computer. Chrome may ask
+    whether the page may reach devices on your network; allow it.
+  - Every chat has a four-digit **phone code** in its header. ↻ gives a new one and locks out the old, ⧉ copies a link with the code, and **QR** shows a QR
+    code with this chat on the player screen. The **QR** button next to the phone address shows one without a code, so every player types their own.
+    The QR codes are made locally (`qr.js`).
+  - Players scan the QR code or open the address on a phone in the same Wi-Fi, e.g. `http://192.168.0.12:8000/chat.html`, and type the code. The phone gets that one
+    chat and nothing else, live, and only its sent messages. Only the GM computer can change chats, and the server accepts that only from the GitHub Pages
+    copy, localhost or origins given with `--allow`.
+  - When asked, allow incoming connections for Python (macOS, Windows firewall), because that is how phones in your Wi-Fi reach it.
+    The server does not serve PDFs, ZIPs or hidden files.
 - Easter egg, German core rulebook only: when the rulebook is read (in the NET architecture generator or in the character
   generator), `cg-faces.js` cuts the 10 in-world adverts from fixed spots in the book. Afterwards the **System** menu offers
   *Werbung jetzt zeigen*. The ad break runs only in the player window. If none is open, a notice says so. It counts
@@ -289,7 +296,7 @@ python3 -m http.server 8000
 
 ## Host on GitHub Pages
 
-1. Create a repository and push all `.html`, `.css` and `.js` files (including `solo-stats.js`, `cg-faces.js`, `net-ads.js`, `net-chat.js`, `chat-view.js`, `chat.html`, `chat-phone.js` and `check.css`), `lib/`, `.nojekyll` and `README.md`.
+1. Create a repository and push all `.html`, `.css` and `.js` files (including `solo-stats.js`, `cg-faces.js`, `net-ads.js`, `net-chat.js`, `chat-view.js`, `chat.html`, `chat-phone.js`, `qr.js` and `check.css`), `lib/`, `.nojekyll` and `README.md`.
    The `.gitignore` keeps ZIP, PDF and PNG files out of the repo.
 2. Under *Settings → Pages → Build and deployment* choose "Deploy from a branch", then `main` and `/ (root)`.
 3. After about a minute the site is live at `https://<user>.github.io/<repo>/`.

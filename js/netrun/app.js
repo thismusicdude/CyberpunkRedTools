@@ -23,9 +23,9 @@ const CATALOG = {
   // Programs
   'Eraser': 'booster', 'See Ya': 'booster', 'Speedy Gonzalvez': 'booster', 'Worm': 'booster',
   'Armor': 'defender', 'Flak': 'defender', 'Shield': 'defender',
-  'Banhammer': 'atk-prog', 'Sword': 'atk-prog',
+  'Banhammer': 'atk-prog', 'Sword': 'atk-prog', 'Poison Flatline': 'atk-prog', // class as in the core rulebook
   'Deckkrash': 'atk-pers', 'Hellbolt': 'atk-pers', 'Nervescrub': 'atk-pers',
-  'Poison Flatline': 'atk-pers', 'Superglue': 'atk-pers', 'Vrizzbolt': 'atk-pers',
+  'Superglue': 'atk-pers', 'Vrizzbolt': 'atk-pers',
   // Black ICE
   'Dragon': 'ice-prog', 'Killer': 'ice-prog', 'Sabertooth': 'ice-prog',
   'Asp': 'ice-pers', 'Giant': 'ice-pers', 'Hellhound': 'ice-pers', 'Kraken': 'ice-pers',
@@ -153,7 +153,7 @@ async function loadZip(data) {
 /* =========================================================
    STATE
    ========================================================= */
-const blankState = () => ({ floors: [], programs: [], runnerFloor: null, turn: 1, runner: '', log: [], shareDV: false, shareNotes: false });
+const blankState = () => ({ floors: [], programs: [], runnerFloor: null, turn: 1, runner: '', log: [], shareDV: false, shareNotes: false, shareNA: false, netAct: { n: 3, max: 3 } });
 let state = loadState();
 let ui = Object.assign({ cw: 120, playerView: false, selected: null, filter: '' }, JSON.parse(localStorage.getItem(LS_UI) || '{}'));
 let rezMemory = JSON.parse(localStorage.getItem(LS_REZ) || '{}');
@@ -320,6 +320,35 @@ function newProgram(name) {
   const m = rememberedMax(name);
   return { uid: uid(), name, rezzed: false, derezzed: false, used: false, spent: false, rez: m, rezMax: m };
 }
+/** A program without a card in the deck (own program, hardware …): a red pixel "?" card, values edited by hand. */
+function newOwnProgram(o) {
+  const x = typeof o === 'string' ? { name: o } : o || {};
+  const kind = x.kind === 'ice' || x.kind === 'hw' ? x.kind : 'program';
+  const num = (v) => (v == null || v === '' || !Number.isFinite(+v) ? null : Math.max(0, Math.round(+v)));
+  const rez = kind === 'hw' ? 0 : num(x.rez);
+  const stats = kind === 'hw' ? {} : { atk: num(x.atk), def: num(x.def), ...(kind === 'ice' ? { per: num(x.per), spd: num(x.spd) } : {}) };
+  return { ...newProgram(String(x.name || '?').trim() || '?'), own: true, kind, cls: x.cls || '', stats, rez, rezMax: rez };
+}
+/** Card face for own programs: dark card, red frame, a pixel question mark. */
+const OWN_CARD = (() => {
+  const px = ['.###.', '#...#', '....#', '...#.', '..#..', '.....', '..#..'];
+  const s = 12, x0 = 150 / 2 - 2.5 * s, y0 = 210 / 2 - 3.5 * s - 6;
+  const cells = px.flatMap((r, y) => [...r].map((ch, x) => (ch === '#' ? `<rect x="${x0 + x * s}" y="${y0 + y * s}" width="${s - 1}" height="${s - 1}"/>` : ''))).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 210" width="750" height="1050" shape-rendering="crispEdges"><rect width="150" height="210" rx="8" fill="#0b0d12"/>`
+    + `<rect x="5" y="5" width="140" height="200" rx="6" fill="none" stroke="#ff2a3d" stroke-width="3"/>`
+    + `<g fill="#ff2a3d">${cells}</g></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+})();
+const cardUrl = (c) => (c?.own ? OWN_CARD : info(c?.name).url);
+const OWN_STATS = { program: [['atk', 'stATK'], ['def', 'stDEF']], ice: [['per', 'stPER'], ['spd', 'stSPD'], ['atk', 'stATK'], ['def', 'stDEF']], hw: [] };
+/** Own program values: inputs for the GM, plain numbers otherwise. */
+function ownStatsHTML(p, edit) {
+  const rows = OWN_STATS[p.kind] || OWN_STATS.program;
+  if (!rows.length) return '';
+  return `<div class="stats own-st">${rows.map(([k, l]) => (edit
+    ? `<label>${abbr(l)}<input class="num" type="number" min="0" data-field="st:${k}" value="${p.stats?.[k] ?? ''}" placeholder="–" aria-label="${esc(t(ABBR_FULL[l]))}"></label>`
+    : `<span>${abbr(l)}<b>${p.stats?.[k] ?? '–'}</b></span>`)).join('')}</div>`;
+}
 function newFloor(parent) { return { id: uid(), label: '', cards: [], parent }; } // parent undefined: on top of the main line
 
 /* =========================================================
@@ -391,7 +420,7 @@ const A = {
   },
   'clear-all': () => {
     if (!confirm(t('confirmClear'))) return;
-    mutate(() => { const keep = [state.shareDV, state.shareNotes]; state = blankState(); [state.shareDV, state.shareNotes] = keep; }, t('logClear'));
+    mutate(() => { const keep = [state.shareDV, state.shareNotes, state.shareNA, state.netAct.max]; state = blankState(); [state.shareDV, state.shareNotes, state.shareNA, state.netAct.max] = keep; state.netAct.n = state.netAct.max; }, t('logClear'));
   },
   'eject': async () => {
     if (!confirm(t('confirmEject'))) return;
@@ -401,6 +430,8 @@ const A = {
   },
   'clear-log': () => mutate(() => { state.log = []; }),
   'ocr': () => runOCR(true),
+  'na': (el) => mutate(() => { const na = netAct(); na.n = Math.max(0, Math.min(na.max, na.n + +el.dataset.d)); }),
+  'na-reset': () => mutate(() => { const na = netAct(); na.n = na.max; }),
   'toggle-deck': () => {
     ui.deckCollapsed = !ui.deckCollapsed; saveUI();
     $('#deckPanel').classList.toggle('collapsed', ui.deckCollapsed);
@@ -505,7 +536,7 @@ const A = {
     const c = id && (findCard(id)?.card || findProg(id));
     if (!c) return;
     const hidden = (ui.playerView || IS_PLAYER) && (c.revealed === false || c.spent);
-    $('#zoomImg').src = hidden ? deck.back : info(c.name).url;
+    $('#zoomImg').src = hidden ? deck.back : cardUrl(c);
     $('#zoomCap').textContent = hidden ? t('hidden') : cardName(c.name);
     $('#zoom').hidden = false;
   },
@@ -719,6 +750,7 @@ function render() {
   $('#playerViewToggle').checked = ui.playerView;
   $('#shareDvToggle').checked = state.shareDV;
   $('#shareNotesToggle').checked = !!state.shareNotes;
+  $('#shareNaToggle').checked = !!state.shareNA;
   $('#sizeSlider').value = ui.cw;
   const rn = $('#runnerName');
   if (document.activeElement !== rn) rn.value = state.runner || '';
@@ -756,9 +788,9 @@ function rezHTML(c, showNumbers = true) {
   if (!showNumbers) return c.rezMax ? bar : '';
   return `<div class="rez gm-tool-lite">
       <span class="lbl">${abbr('stREZ')}</span>
-      <button class="mini" data-act="rez-dec" title="−1 ${t('stREZ')}">−</button>
+      <button class="mini" data-act="rez-dec" title="−1 ${t('fREZ')}">−</button>
       <span><input class="num" type="number" min="0" data-field="rez" value="${c.rez ?? ''}" placeholder="–" aria-label="${esc(t('rezCur'))}"><span class="sep">/</span><input class="num" type="number" min="0" data-field="rezMax" value="${c.rezMax ?? ''}" placeholder="?" title="${esc(t('tRezMax'))}" aria-label="${esc(t('rezMaxAria'))}"></span>
-      <button class="mini" data-act="rez-inc" title="+1 ${t('stREZ')}">+</button>
+      <button class="mini" data-act="rez-inc" title="+1 ${t('fREZ')}">+</button>
     </div>${bar}`;
 }
 
@@ -816,7 +848,7 @@ function archCardHTML(c, P) {
   let meta = '';
   if (!P) {
     if (isFloor) {
-      meta = `<div class="dvs">${[6, 8, 10, 12].map((v) => `<button class="mini ${c.dv === v ? 'on' : ''}" data-act="dv" data-v="${v}" title="${esc(t('tDv'))}">${esc(t('stDV'))}${v}</button>`).join('')}</div>
+      meta = `<div class="dvs">${[6, 8, 10, 12].map((v) => `<button class="mini ${c.dv === v ? 'on' : ''}" data-act="dv" data-v="${v}" title="${esc(t('tDv'))}: ${esc(t('fDV'))} ${v}">${esc(t('stDV'))}${v}</button>`).join('')}</div>
         ${termNoteHTML(c, true)}`;
     } else meta = rezHTML(c);
   } else if (!isFloor && c.revealed) meta = rezHTML(c, false);
@@ -866,7 +898,30 @@ function setProgStatus(p, s) {
     : t({ rez: 'logPRez', used: 'logPUsed', derez: 'logPDerez', spent: 'logPSpent' }[s], { name: cardName(p.name), n: state.turn })));
 }
 
+/** NET actions left this turn: the GM counts them down, the players see them when shared. */
+function netAct() {
+  const na = (state.netAct = Object.assign({ n: 3, max: 3 }, state.netAct || {}));
+  na.max = Math.max(1, Math.min(9, +na.max || 3));
+  na.n = Math.max(0, Math.min(na.max, Number.isFinite(+na.n) ? +na.n : na.max));
+  return na;
+}
+function renderNetAct() {
+  const el = $('#naCtr');
+  const P = pv();
+  el.hidden = P && !state.shareNA;
+  if (el.hidden) return void (el.innerHTML = '');
+  const na = netAct();
+  const pips = Array.from({ length: na.max }, (_, i) => `<i class="${i < na.n ? 'on' : ''}"></i>`).join('');
+  el.innerHTML = `<span class="na-l">${esc(t('naTitle'))}</span>
+    <button class="mini gm-tool" data-act="na" data-d="-1" title="${esc(t('tNaDec'))}" aria-label="${esc(t('tNaDec'))}">−</button>
+    <span class="na-pips" aria-hidden="true">${pips}</span><b class="${na.n ? '' : 'bad'}">${na.n}/${na.max}</b>
+    <button class="mini gm-tool" data-act="na" data-d="1" title="${esc(t('tNaInc'))}" aria-label="${esc(t('tNaInc'))}">+</button>
+    <button class="mini gm-tool" data-act="na-reset" title="${esc(t('tNaReset'))}" aria-label="${esc(t('tNaReset'))}">↺</button>
+    <input class="na-max gm-tool" id="naMax" type="number" min="1" max="9" value="${na.max}" title="${esc(t('tNaMax'))}" aria-label="${esc(t('tNaMax'))}">`;
+}
+
 function renderPrograms() {
+  renderNetAct();
   const P = pv();
   const active = state.programs.filter((p) => p.rezzed && !p.derezzed).length;
   $('#deckMeta').textContent = state.programs.length
@@ -876,7 +931,7 @@ function renderPrograms() {
     const i = info(p.name);
     const rot = (p.derezzed ? 180 : 0) + (p.used || p.spent ? 90 : 0);
     const side = p.used || p.spent;
-    const src = p.spent ? deck.back : i.url;
+    const src = p.spent ? deck.back : p.own ? OWN_CARD : i.url;
     let stamp = '';
     if (p.derezzed) stamp = '<span class="stamp red">DEREZZED</span>';
     else if (p.spent) stamp = `<span class="stamp yellow">${t('stampSpent')}</span>`;
@@ -895,7 +950,7 @@ function renderPrograms() {
       <div class="slot ${side ? 'side' : ''} ${p.rezzed && !p.derezzed ? 'active' : ''}" data-uid="${p.uid}">
         <div class="cardbox" data-act="zoom"><div class="card ${p.derezzed ? 'derezzed' : ''}" style="--rot:${rot}deg"><img src="${src}" alt="${esc(cardName(p.name))}"></div>${stamp}</div>
         <span class="cname">${esc(cardName(p.name))}</span>
-        <div class="p-stats">${P ? '' : statLine(p.name)}</div>
+        <div class="p-stats">${P ? '' : p.own ? ownStatsHTML(p, true) : statLine(p.name)}</div>
         <div class="p-rez">${P ? rezHTML(p, false) : rezHTML(p)}</div>
         ${tools}
       </div>
@@ -948,6 +1003,10 @@ function bindEvents() {
     if (!c) return;
     if (field === 'pstatus') return setProgStatus(c, el.value);
     if (field === 'note') return mutate(() => { c.note = el.value; });
+    if (field.startsWith('st:') && c.own) {
+      const k = field.slice(3), v = el.value === '' ? null : Math.max(0, Math.round(+el.value));
+      return mutate(() => { c.stats = { ...(c.stats || {}), [k]: v }; });
+    }
     const v = el.value === '' ? null : Math.max(0, Math.round(+el.value));
     if (field === 'rezMax') {
       mutate(() => {
@@ -970,6 +1029,12 @@ function bindEvents() {
   $('#playerViewToggle').addEventListener('change', (e) => { ui.playerView = e.target.checked; saveUI(); render(); });
   $('#shareDvToggle').addEventListener('change', (e) => mutate(() => { state.shareDV = e.target.checked; }));
   $('#shareNotesToggle').addEventListener('change', (e) => mutate(() => { state.shareNotes = e.target.checked; }));
+  $('#shareNaToggle').addEventListener('change', (e) => mutate(() => { state.shareNA = e.target.checked; }));
+  $('#naCtr').addEventListener('change', (e) => {
+    if (e.target.id !== 'naMax') return;
+    const m = Math.max(1, Math.min(9, Math.round(+e.target.value) || 1));
+    mutate(() => { const na = netAct(); na.n = Math.min(na.n, m) + Math.max(0, m - na.max); na.max = m; });
+  });
   $('#sizeSlider').addEventListener('input', (e) => { ui.cw = +e.target.value; saveUI(); document.documentElement.style.setProperty('--cw', ui.cw + 'px'); });
 
   $('#importInput').addEventListener('change', async (e) => {

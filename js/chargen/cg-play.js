@@ -449,6 +449,7 @@ function renderPlay() {
     <section class="cgc"><h3>Glück<small>${luckNow()} / ${luckMax()}</small></h3>
       <div class="frow"><button class="mini" data-act="luck" data-d="-1">−</button><b class="big">${luckNow()}</b><button class="mini" data-act="luck" data-d="1">+</button>
         <button class="link" data-act="luck-reset">Auffüllen (neue Sitzung)</button></div></section>
+    ${typeof ifaceHTML === 'function' ? ifaceHTML() : ''}
     <section class="cgc"><h3>Proben<small>Klick würfelt</small></h3>
       <input class="field sm qsearch" type="search" id="probeQ" placeholder="Probe suchen …" value="${esc(PUI.q)}" aria-label="Proben durchsuchen">
       <table class="probes" id="probeList"><thead><tr><th>Probe</th><th>ATT</th><th class="n">Wert</th><th class="n">Stufe</th><th class="n">Mod</th><th class="n">Gesamt</th></tr></thead>

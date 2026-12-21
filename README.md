@@ -138,6 +138,16 @@ lifepath tables and rule numbers from it, about 340 items in total, and stores o
 - **Double-click** any item to see its book stats and description.
 - Equip (⏻) a Cyberdeck and a **Cyberdeck** tab appears. Fill its slots with your programs. The deck also shows up in
   NETRUN//GM.
+- A Netrunner (role ability Interface) gets the Interface apps from the scanned book, at the top of the
+  **Cyberdeck** tab and in an **Interface** box in the first column. Click an app for its book description, then
+  **Würfeln** (Interface + 1W10) or **Beispiel** for the book's example. A **NET-Aktionen** counter (− / + / ↺) takes
+  its maximum from the book's table. Apps whose book text names damage (Schocker: 1W6) also offer **Schaden**, in
+  the popup and as a follow-up after the roll.
+  - Click the title **Interface-Apps** to switch the buttons for a green console: type `/` commands with
+    autocomplete (Tab or ↑/↓, Enter runs), e.g. `/hintertür`, `/kundschafter info`, `/abgang beispiel`,
+    `/schocker schaden`, `/na -`, `/na reset`, `/hilfe`. ↑ recalls earlier commands. Click the title again for the
+    buttons.
+- Own programs and hardware travel to NETRUN//GM with the deck. Older scans lack the apps: scan the PDF again.
 - **Bilder** holds a profile picture and a corp or gang logo:
   - faces cut from the rulebook,
   - the 12 corporate logos (made transparent, with an outline),
@@ -180,6 +190,11 @@ A GM board for netruns, built around the official Netrunning Deck. **First start
   revealed consoles to the players.
 - **Cyberdeck (Program Row):** set each program to installed, Rezzed, Used, Derezzed or Spent. **Next turn** resets Used.
   **Decks** saves program sets per Netrunner, and **Load deck …** puts one in the row.
+- **NET actions** in the Cyberdeck header: count down with −, give back with +, ↺ resets, the small field sets the
+  maximum (a deck from CHAR//GEN brings its own). **Show NET actions** puts the counter in the player view as well.
+  Counters never print.
+- Programs without a card in the deck (own programs, hardware from CHAR//GEN) show as a red pixel **?** card. Their
+  values (ATK, DEF, for Black ICE also PER and SPD, and REZ) are edited right under the card.
 - **Player view** previews what players see, and **Players ⧉** opens it as a second window for a projector or TV.
 - **Ctrl/Cmd+Z** undoes. A log, JSON export and import, and **Reset run** are also there.
 - **Drucken** (top bar, left of the menu) prints the run on A4: the NET map at the top (floor numbers and names only), then every floor in order and the

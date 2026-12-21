@@ -78,9 +78,9 @@ const PR_COLS = {
 };
 function prStatsHTML(c) {
   const i = info(c.name);
-  const lay = layoutFor(i);
+  const lay = c.own ? (c.kind === 'hw' ? null : c.kind) : layoutFor(i);
   if (!lay) return '';
-  const st = cardStats[norm(c.name)] || {};
+  const st = (c.own ? c.stats : cardStats[norm(c.name)]) || {};
   const val = (k) => (k === 'rez' ? c.rezMax ?? st.rez : st[k]);
   const cols = PR_COLS[lay];
   const now = c.rez != null && c.rez !== val('rez') ? c.rez : '';
@@ -99,7 +99,7 @@ function prCardHTML(c, prog) {
   const dv = i.kind === 'floor' ? `<p class="pn-dv">${c.dv ? `${abbr('stDV')} <b>${c.dv}</b>` : `${abbr('stDV')} <span class="ps-line"></span>`}</p>` : '';
   const note = i.kind === 'floor' && c.note?.trim() ? `<pre class="pn-note">${esc(c.note.trim())}</pre>` : '';
   return `<div class="pn-card pn-k-${i.kind}">
-    <div class="pn-meta"><b>${esc(cardName(c.name))}</b><small>${esc(grpLabel(g))}</small>${flags.length ? `<em>${esc(flags.join(' · '))}</em>` : ''}${dv}</div>
+    <div class="pn-meta"><b>${esc(cardName(c.name))}</b><small>${esc(c.own ? c.cls || t('ownProg') : grpLabel(g))}</small>${flags.length ? `<em>${esc(flags.join(' · '))}</em>` : ''}${dv}</div>
     <div class="pn-desc">${cr.desc ? `<img src="${cr.desc}" alt="">` : note}</div>
     <div class="pn-stats">${prStatsHTML(c)}</div>
   </div>`;

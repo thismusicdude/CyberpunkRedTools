@@ -226,7 +226,7 @@ function renderGen(status) {
   const floorLi = (f) => `<li class="${f.lobby ? 'lobby' : ''}">
       <span class="gf">${f.branch ? String.fromCharCode(65 + f.branch) + f.pos : f.pos}</span>
       <span class="gr">${f.lobby ? '1W6' : '3W6'}=${f.r}</span>
-      <span class="gc">${f.entries.map((e) => `<b class="${e.known ? '' : 'unk'}">${esc(cardName(e.name))}${e.dv ? ` <small>${esc(t('stDV'))}${e.dv}</small>` : ''}</b>`).join(' ')}</span>
+      <span class="gc">${f.entries.map((e) => `<b class="${e.known ? '' : 'unk'}">${esc(cardName(e.name))}${e.dv ? ` <small>${abbr('stDV')}${e.dv}</small>` : ''}</b>`).join(' ')}</span>
       <span class="gt">${esc(f.text)}</span></li>`;
   const P = gen.preview;
   m.innerHTML = `<div class="gen-box">
@@ -242,7 +242,7 @@ function renderGen(status) {
       <div class="gen-status ${status?.err ? 'err' : ''}">${esc(status?.msg || '')}</div>` : `
       <div class="gen-opts">
         <div><span class="glbl">${t('genDiff')}</span>
-          <div class="gseg">${[0, 1, 2, 3].map((i) => `<button class="${gen.diff === i ? 'on' : ''}" data-act="gen-diff" data-i="${i}">${t('diff' + i)}${T.dvs[i] ? ` <small>${esc(t('stDV'))}${T.dvs[i]}</small>` : ''}</button>`).join('')}</div></div>
+          <div class="gseg">${[0, 1, 2, 3].map((i) => `<button class="${gen.diff === i ? 'on' : ''}" data-act="gen-diff" data-i="${i}">${t('diff' + i)}${T.dvs[i] ? ` <small>${abbr('stDV')}${T.dvs[i]}</small>` : ''}</button>`).join('')}</div></div>
         <div><span class="glbl">${t('genFloors')}</span>
           <label class="gopt"><input type="radio" name="gfl" value="auto" ${gen.floorsAuto ? 'checked' : ''}> 3W6</label>
           <label class="gopt"><input type="radio" name="gfl" value="fix" ${gen.floorsAuto ? '' : 'checked'}> <input type="number" class="num" id="genN" min="1" max="40" value="${gen.floors}"></label></div>

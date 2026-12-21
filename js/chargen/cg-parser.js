@@ -1004,6 +1004,73 @@
   /** Small-caps heading as one pattern: "Solo" also matches "s olos". */
   const smallCaps = (name) => [...name.toLowerCase()].map((c) => (/\p{L}/u.test(c) ? `[${c}${c.toUpperCase()}]` : '\\' + c)).join('\\s?');
 
+  /** Netrunner role ability "Interface": NET actions per turn, the roll and the Interface Apps
+      (name and short text from the role ability table, rules text and example from the Netruns chapter). */
+  function interfaceApps(flow, all) {
+    const out = { apps: [] };
+    const pageOf = (snip) => flow.findIndex((t) => t.includes(snip.slice(0, 60))) + 1 || null;
+    // "Interface-Rang 1-3 4-6 7-9 10 NET-Aktionen 2 3 4 5"
+    const t = all.match(/Interface-Rang\s+((?:\d+(?:\s?-\s?\d+)?\s+){2,8}?)NET-Aktionen\s+((?:\d+\s*){2,8})/);
+    if (t) {
+      const ranges = t[1].trim().split(/\s+(?=\d)/).map((r) => r.replace(/\s/g, '').split('-').map(Number));
+      const vals = t[2].trim().split(/\s+/).map(Number).slice(0, ranges.length);
+      out.actions = ranges.map(([a, b], i) => ({ from: a, to: b ?? a, n: vals[i] }));
+      out.actionsPage = pageOf(t[0]);
+    }
+    // "Diese Apps (abgesehen von Schocker) werden folgendermaßen abgewickelt: Interface + 1W10 gegen SG"
+    const r = all.match(/Diese Apps\s*\(abgesehen von (\p{L}+)\)[^:]{0,60}:\s*(Interface \+ 1W(\d+) gegen SG)/u);
+    if (r) { out.rule = r[2]; out.die = +r[3]; out.except = r[1]; out.rulePage = pageOf(r[0]); }
+    // role ability table: "Fähigkeit Angaben Hintertür Erlaubt dem Netrunner, … Schocker Ein einfacher …"
+    const ti = all.search(/Fähigkeit Angaben\s+\p{Lu}/u);
+    if (ti < 0) return out;
+    let seg = all.slice(ti + 18, ti + 2500);
+    const stop = seg.search(/\s\p{Ll} \p{Ll}+ \(/u); // next small-caps heading ("b astler (t e C h …")
+    if (stop > 0) seg = seg.slice(0, stop);
+    const short = [...seg.matchAll(/(?<=^|[.!?]\s)(\p{Lu}\p{Ll}+)\s+(\p{Lu}[^.!?]+[.!?])/gu)].map((m) => ({ name: m[1], short: m[2] }));
+    // words of the book, to mend words split by the PDF's soft hyphens ("NET Aktion", "Net runner")
+    const freq = new Map();
+    for (const w of all.split(/\s+/)) { const k = w.replace(/^[„“"(]+|[,.:;!?)“"]+$/g, ''); if (k) freq.set(k, (freq.get(k) || 0) + 1); }
+    const mend = (s) => {
+      const tk = s.split(' ');
+      const out = [];
+      for (let i = 0; i < tk.length; i++) {
+        const a = tk[i], b = tk[i + 1];
+        if (b != null) {
+          const ca = a.replace(/^[„“"(]+/, ''), cb = b.replace(/[,.:;!?)“"]+$/, '');
+          if (ca && cb && /\p{L}$/u.test(ca) && /^\p{L}/u.test(cb)) {
+            if (!/^\p{Lu}+$/u.test(cb) && (freq.get(`${ca}-${cb}`) || 0) >= 2) { out.push(`${a}-${b}`); i++; continue; }
+            const j = freq.get(ca + cb) || 0;
+            if (/^\p{Ll}/u.test(cb) && j >= 3 && j > (freq.get(cb) || 0)) { out.push(a + b); i++; continue; }
+          }
+        }
+        out.push(a);
+      }
+      return out.join(' ');
+    };
+    const clean = (s) => mend(tidy(s.replace(/\s\d{1,3}(?: \d)? NETRUNS(?=\s)/g, ' ')))
+      .replace(/(\p{Lu})- (\p{Lu})/gu, '$1-$2').replace(/„ /g, '„').replace(/ “/g, '“').replace(/\bSG (\d+) (Virus)\b/g, 'SG-$1-$2');
+    for (const { name, short: s } of short) {
+      const re = new RegExp(`▶\\s*${smallCaps(name)}\\s`, 'gu');
+      let m, hit = null;
+      while ((m = re.exec(all))) {
+        if (/Beispiel:/.test(all.slice(m.index, m.index + 2500))) { hit = m; break; }
+      }
+      const app = { name, short: s };
+      if (hit) {
+        const from = hit.index + hit[0].length;
+        let rest = all.slice(from, from + 4000);
+        const ends = [rest.indexOf('▶'), rest.search(/(?<=[.!?])\s+\p{L} \p{L}/u)].filter((i) => i > 0);
+        if (ends.length) rest = rest.slice(0, Math.min(...ends));
+        const bi = rest.indexOf('Beispiel:');
+        app.desc = clean(bi > 0 ? rest.slice(0, bi) : rest);
+        if (bi > 0) app.example = clean(rest.slice(bi + 9));
+        app.page = pageOf(all.slice(from, from + 60));
+      }
+      out.apps.push(app);
+    }
+    return out;
+  }
+
   /** Descriptions and rule numbers from the running text of the book. */
   function bookInfo(flow, roles, skillAtt) {
     const info = { methods: [], stats: {}, rules: {}, basics: [], skills: {} };
@@ -1167,6 +1234,7 @@
         };
       }
     }
+    info.iface = interfaceApps(flow, all);
     info.crit = {};
     for (const [k, name] of [['hi', 'Kritischer Erfolg'], ['lo', 'Kritischer Fehlschlag']]) {
       const m = all.match(new RegExp(`(${name})\\s*(?:◀\\s*)?(Wenn du mit einem W10 eine unmodifizierte (\\d+) würfelst.+?)(?=\\s*▶|\\s(?:Kritischer \\p{L}+ Wenn|Den Versuch)\\b|$)`, 'u'));
@@ -1188,5 +1256,5 @@
     return opts.map((o) => (o.endsWith('-') && suf ? o.slice(0, -1) + suf : o));
   }
 
-  root.CgParser = { parse, STATS, VERSION: 8, _critTable: critTable, _npcBlocks: npcBlocks, _npcTiers: npcTiers, _flowText: flowText, _priceTables: priceTables, _gridTables: gridTables, _fashionTable: fashionTable, _pageShapes: pageShapes, _diceTables: diceTables, _pageItems: pageItems, _headings: headings };
+  root.CgParser = { parse, STATS, VERSION: 9, _critTable: critTable, _npcBlocks: npcBlocks, _npcTiers: npcTiers, _flowText: flowText, _priceTables: priceTables, _gridTables: gridTables, _fashionTable: fashionTable, _pageShapes: pageShapes, _diceTables: diceTables, _pageItems: pageItems, _headings: headings };
 })(typeof window !== 'undefined' ? window : globalThis);

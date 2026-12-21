@@ -9,6 +9,7 @@
 'use strict';
 
 const DECK_POOLS = [['Verstärker', 'Verstärker'], ['Verteidiger', 'Verteidiger'], ['Angreifer', 'Angreifer'], ['ice', 'Schwarzes ICE'], ['hw', 'Hardware'], ['own', 'Eigene Programme']];
+const DECK_ABBR = { WAH: 'Wahrnehmung', TEM: 'Tempo', ANG: 'Angriff', VER: 'Verteidigung', ITG: 'Integrität' };
 const OWN_KIND = { program: 'Eigenes Programm', ice: 'Eigenes Schwarzes ICE', hw: 'Eigene Hardware' };
 /** German book name → card name in the Netrunning Deck (NETRUN//GM). */
 const NETRUN_CARDS = {
@@ -77,7 +78,11 @@ function deckSync() {
   const who = S.handle || S.name || 'Netrunner';
   const entry = {
     id: 'cg-' + S.id, name: `${who} · ${d.name}`, runner: who, slots: deckSlots(d).total, from: 'chargen',
+    netActions: typeof netActionsFor === 'function' && typeof hasIface === 'function' && hasIface() ? netActionsFor(IFACE_RANK) || undefined : undefined,
     programs: deckProgs(d).map((p) => NETRUN_CARDS[letters(p.ref || p.name)]).filter(Boolean),
+    // programs without a card in the Netrunning Deck (own ones, hardware): NETRUN shows them as a ? card
+    custom: deckProgs(d).filter((p) => !NETRUN_CARDS[letters(p.ref || p.name)]).map((p) => ({
+      name: p.name, kind: p.kind, cls: p.cls || '', atk: p.atk ?? null, def: p.def ?? null, per: p.per ?? null, spd: p.spd ?? null, rez: p.rez ?? null })),
   };
   const i = list.findIndex((x) => x.id === entry.id);
   if (i >= 0) list[i] = entry; else list.push(entry);
@@ -101,35 +106,37 @@ function deckHTML(d) {
     return `<span class="dslot k-${b.p.kind} ${b.first ? '' : 'cont'} ${over ? 'over' : ''}" title="${esc(b.p.name)}">${b.first ? esc(b.p.name) : ''}</span>`;
   }).join('');
   const stat = (v) => (v == null || v === '' ? '–' : v);
+  const ab = (k) => `<abbr title="${DECK_ABBR[k]}">${k}</abbr>`;
   const row = (p) => {
     const rez = p.rez != null && p.rez > 0;
     return `<tr class="k-${p.kind}" data-item="name:gear:${esc(p.ref || p.name)}" title="Doppelklick: Beschreibung aus dem Buch">
       <td><b>${esc(p.name)}</b>${p.ref ? '' : ' <i class="own">eigen</i>'}<small>${esc(p.kind === 'hw' ? 'Hardware' : p.cls || (p.kind === 'ice' ? 'Schwarzes ICE' : 'Programm'))}</small></td>
-      <td class="n" data-l="WAH/TEM">${p.kind === 'ice' ? `${stat(p.per)}/${stat(p.spd)}` : ''}</td><td class="n" data-l="ANG">${p.kind === 'hw' ? '' : stat(p.atk)}</td><td class="n" data-l="VER">${p.kind === 'hw' ? '' : stat(p.def)}</td>
-      <td class="n rez" data-l="ITG">${rez ? `<span class="rezc"><button class="mini" data-act="dk-rez" data-id="${p.id}" data-d="-1" title="1 Integrität verlieren">−</button><b class="${p.rezNow <= 0 ? 'bad' : ''}">${p.rezNow ?? p.rez}/${p.rez}</b><button class="mini" data-act="dk-rez" data-id="${p.id}" data-d="1" title="1 Integrität zurück">+</button></span>` : p.kind === 'hw' || !p.rez ? (p.kind === 'hw' ? '' : '–') : stat(p.rez)}</td>
+      <td class="n" data-l="WAH/TEM" title="Wahrnehmung / Tempo">${p.kind === 'ice' ? `${stat(p.per)}/${stat(p.spd)}` : ''}</td><td class="n" data-l="ANG" title="Angriff">${p.kind === 'hw' ? '' : stat(p.atk)}</td><td class="n" data-l="VER" title="Verteidigung">${p.kind === 'hw' ? '' : stat(p.def)}</td>
+      <td class="n dk-itg" data-l="ITG" title="Integrität">${rez ? `<span class="rezc"><button class="mini" data-act="dk-rez" data-id="${p.id}" data-d="-1" title="1 Integrität verlieren">−</button><b class="${p.rezNow <= 0 ? 'bad' : ''}">${p.rezNow ?? p.rez}/${p.rez}</b><button class="mini" data-act="dk-rez" data-id="${p.id}" data-d="1" title="1 Integrität zurück">+</button></span>` : p.kind === 'hw' || !p.rez ? (p.kind === 'hw' ? '' : '–') : stat(p.rez)}</td>
       <td class="n" data-l="Slots">${p.size || 1}</td>
       <td class="n del">${L ? '' : `<button class="mini" data-act="dk-del" data-id="${p.id}" title="Ausbauen (zurück ins Inventar)">×</button>`}</td></tr>`;
   };
   // available: only what the character owns (inventory), grouped like the book's program classes
   const avail = invProgs();
-  const stats = (c) => (c.kind === 'hardware' || c.own ? '' : [c.per != null ? `WAH ${c.per} TEM ${c.spd}` : '', `ANG ${stat(c.atk)} VER ${stat(c.def)} ITG ${stat(c.rez)}`].filter(Boolean).join(' · '));
+  const stats = (c) => (c.kind === 'hardware' || c.own ? '' : [c.per != null ? `${ab('WAH')} ${c.per} ${ab('TEM')} ${c.spd}` : '', `${ab('ANG')} ${stat(c.atk)} ${ab('VER')} ${stat(c.def)} ${ab('ITG')} ${stat(c.rez)}`].filter(Boolean).join(' · '));
   const entries = DECK_POOLS.map(([k, n]) => {
     const list = avail.filter(({ c }) => poolOf(c) === k);
     if (!list.length) return '';
     return `<h4>${n}</h4>${list.map(({ x, c }) => {
       const size = progSize(c), fits = deckFits(d, size, c.kind === 'hardware');
       const st = stats(c);
-      return `<div class="dpool-row" data-item="inv:${x.id}" title="Doppelklick: Beschreibung aus dem Buch"><span><b>${esc(x.name)}</b>${c.own ? ' <i class="own">eigen</i>' : ''}<small>${esc(st)}${st ? ' · ' : ''}${size} Slot${size > 1 ? 's' : ''} · ${x.qty}× im Inventar</small></span>
+      return `<div class="dpool-row" data-item="inv:${x.id}" title="Doppelklick: Beschreibung aus dem Buch"><span><b>${esc(x.name)}</b>${c.own ? ' <i class="own">eigen</i>' : ''}<small>${st}${st ? ' · ' : ''}${size} Slot${size > 1 ? 's' : ''} · ${x.qty}× im Inventar</small></span>
         <button class="btn" data-act="dk-inv" data-id="${x.id}" ${fits ? '' : 'disabled title="Nicht genug freie Slots"'}>Installieren</button></div>`;
     }).join('')}`;
   }).join('') || '<p class="muted">Keine Programme oder Hardware im Inventar.</p>';
   const ownInv = invProgs().length;
   return `<section class="cgc pl-deck">
     <h3>${esc(d.name)}<small>${used}/${sl.total} Slots belegt</small></h3>
+    ${typeof netActDeckHTML === 'function' ? netActDeckHTML() : ''}
     <div class="dslots" style="--n:${Math.max(sl.total, boxes.length)}">${strip}</div>
     <p class="cgn">${sl.base} Slots${sl.arm ? ' · +1 Cyberarm-Option' : ''}${sl.suit ? ' · +1 nur für Hardware (Bodyweight-Anzug)' : ''}. Schwarzes ICE belegt 2 Slots. Programme installieren und deinstallieren dauert laut Buch jeweils eine Stunde (Black ICE) bzw. ist außerhalb des Netruns zu erledigen.</p>
     ${used > sl.total ? `<p class="cgn warn">${used - sl.total} Slot${used - sl.total > 1 ? 's' : ''} zu viel belegt.</p>` : ''}
-    <table class="deck-tbl"><thead><tr><th>Installiert</th><th class="n" title="Wahrnehmung / Tempo (Schwarzes ICE)">WAH/TEM</th><th class="n">ANG</th><th class="n">VER</th><th class="n">ITG</th><th class="n">Slots</th><th></th></tr></thead>
+    <table class="deck-tbl"><thead><tr><th>Installiert</th><th class="n">${ab('WAH')}/${ab('TEM')}</th><th class="n">${ab('ANG')}</th><th class="n">${ab('VER')}</th><th class="n">${ab('ITG')}</th><th class="n">Slots</th><th></th></tr></thead>
       <tbody>${progs.map(row).join('') || '<tr><td colspan="7" class="muted">Noch leer. Unten Programme oder Hardware auswählen.</td></tr>'}</tbody></table>
     ${progs.some((p) => p.rez > 0 && p.rezNow < p.rez) ? '<button class="link" data-act="dk-heal">Alle Programme auf volle Integrität</button>' : ''}
     ${L ? '<p class="cgn">Gesperrt: Die Belegung der Slots ist schreibgeschützt. Die Integrität lässt sich weiter zählen.</p>' : `

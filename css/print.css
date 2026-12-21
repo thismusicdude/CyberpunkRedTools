@@ -160,3 +160,6 @@
   .pn-gloss td { border-bottom: .6pt solid #000; padding: 1.6mm 2mm; font-size: 10pt; }
   .pn-gloss td:first-child { font: 700 11pt var(--head, Arial); width: 30mm; }
   }
+
+/* live counters are table tools, never printed */
+@media print { .na-ctr, .pl-netact { display: none !important; } }

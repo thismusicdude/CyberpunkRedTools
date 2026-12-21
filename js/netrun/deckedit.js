@@ -23,7 +23,7 @@ function renderQuick() {
   const sel = $('#deckQuick');
   if (!sel) return;
   sel.innerHTML = `<option value="">${esc(t(decks.length ? 'deckQuick' : 'deckQuickNone'))}</option>`
-    + decks.map((d) => `<option value="${d.id}">${esc(d.name || t('deckUnnamed'))} · ${d.programs.length}${d.runner ? ` · ${esc(d.runner)}` : ''}</option>`).join('');
+    + decks.map((d) => `<option value="${d.id}">${esc(d.name || t('deckUnnamed'))} · ${d.programs.length + (d.custom?.length || 0)}${d.runner ? ` · ${esc(d.runner)}` : ''}</option>`).join('');
   sel.value = '';
 }
 function loadPreset(id) {
@@ -31,9 +31,12 @@ function loadPreset(id) {
   if (!d) return;
   if (state.programs.length && !confirm(t('deckConfirmLoad', { name: d.name || t('deckUnnamed'), n: state.programs.length }))) return renderQuick();
   mutate(() => {
-    state.programs = d.programs.filter((n) => deck.cards.has(n) || !deck.cards.size).map(newProgram);
+    // a name the card deck does not know (or an own program from CHAR//GEN) becomes a ? card instead of vanishing
+    state.programs = d.programs.map((n) => (deck.cards.has(n) || !deck.cards.size ? newProgram(n) : newOwnProgram(n)))
+      .concat((d.custom || []).map(newOwnProgram));
     if (d.runner) state.runner = d.runner;
-  }, t('logDeckLoaded', { name: d.name || t('deckUnnamed'), n: d.programs.length }));
+    if (+d.netActions > 0) state.netAct = { n: +d.netActions, max: +d.netActions };
+  }, t('logDeckLoaded', { name: d.name || t('deckUnnamed'), n: d.programs.length + (d.custom?.length || 0) }));
   renderQuick();
 }
 
@@ -67,11 +70,11 @@ function renderDeckEd(focus) {
   m.hidden = false;
   const E = DE.edit;
   const list = decks.map((d) => `<li><button class="de-item ${E && E.id === d.id ? 'on' : ''}" data-act="de-pick" data-id="${d.id}">
-      <b>${esc(d.name || t('deckUnnamed'))}</b><small>${t('deCount', { n: d.programs.length, s: d.slots || 7 })}${d.runner ? ` · ${esc(d.runner)}` : ''}</small></button></li>`).join('');
+      <b>${esc(d.name || t('deckUnnamed'))}</b><small>${t('deCount', { n: d.programs.length + (d.custom?.length || 0), s: d.slots || 7 })}${d.runner ? ` · ${esc(d.runner)}` : ''}</small></button></li>`).join('');
   let edit = `<p class="gen-p muted">${esc(t('dePick'))}</p>`;
   if (E) {
     const count = (n) => E.programs.filter((x) => x === n).length;
-    const over = E.programs.length > E.slots;
+    const over = E.programs.length + (E.custom?.length || 0) > E.slots;
     const groups = GROUPS.filter((g) => g.kind === 'program').map((g) => {
       const cards = programCards().filter((c) => c.group === g.id).sort((a, b) => cardName(a.name).localeCompare(cardName(b.name)));
       if (!cards.length) return '';
@@ -86,8 +89,8 @@ function renderDeckEd(focus) {
         <div><span class="glbl">${esc(t('deRunner'))}</span><input class="deck-name" data-de="runner" value="${esc(E.runner)}" placeholder="${esc(t('runnerPh'))}"></div>
         <div><span class="glbl">${esc(t('deSlots'))}</span><select data-de="slots">${DECK_SLOTS.map((n) => `<option value="${n}" ${E.slots === n ? 'selected' : ''}>${t('deSlotsOpt', { n })}</option>`).join('')}</select></div>
       </div>
-      <div class="glbl">${esc(t('deChosen', { n: E.programs.length, s: E.slots }))}${over ? ` <span class="de-over">${esc(t('deOver'))}</span>` : ''}</div>
-      <div class="de-chosen">${E.programs.map((n, i) => `<button class="de-chip" data-act="de-rem" data-i="${i}" title="${esc(t('deRemT'))}">${esc(cardName(n))} <i>✕</i></button>`).join('') || `<span class="gen-p muted">${esc(t('deEmpty'))}</span>`}</div>
+      <div class="glbl">${esc(t('deChosen', { n: E.programs.length + (E.custom?.length || 0), s: E.slots }))}${over ? ` <span class="de-over">${esc(t('deOver'))}</span>` : ''}</div>
+      <div class="de-chosen">${E.programs.map((n, i) => `<button class="de-chip" data-act="de-rem" data-i="${i}" title="${esc(t('deRemT'))}">${esc(cardName(n))} <i>✕</i></button>`).join('')}${(E.custom || []).map((x, i) => `<button class="de-chip own" data-act="de-rem-c" data-i="${i}" title="${esc(t('tOwnCard'))} · ${esc(t('deRemT'))}">? ${esc(x.name)} <i>✕</i></button>`).join('')}${E.programs.length || E.custom?.length ? '' : `<span class="gen-p muted">${esc(t('deEmpty'))}</span>`}</div>
       <div class="glbl">${esc(t('dePool'))}</div>
       ${groups}
       <footer class="gen-act">
@@ -125,7 +128,8 @@ Object.assign(A, {
   'de-open': () => { DE.edit = DE.edit && decks.some((d) => d.id === DE.edit.id) ? DE.edit : (decks[0] ? JSON.parse(JSON.stringify(decks[0])) : null); renderDeckEd(); },
   'de-close': () => closeDeckEd(),
   'de-new': () => { DE.edit = blankDeck(); renderDeckEd('name'); },
-  'de-from-row': () => { DE.edit = { ...blankDeck(), name: state.runner ? t('deDeckOf', { r: state.runner }) : '', programs: state.programs.map((p) => p.name) }; renderDeckEd('name'); },
+  'de-from-row': () => { DE.edit = { ...blankDeck(), name: state.runner ? t('deDeckOf', { r: state.runner }) : '', programs: state.programs.filter((p) => !p.own).map((p) => p.name),
+    custom: state.programs.filter((p) => p.own).map((p) => ({ name: p.name, kind: p.kind, cls: p.cls, ...p.stats, rez: p.rezMax })) }; renderDeckEd('name'); },
   'de-pick': (el) => { const d = decks.find((x) => x.id === el.dataset.id); if (d) { DE.edit = JSON.parse(JSON.stringify(d)); renderDeckEd(); } },
   'de-add': (el) => {
     const n = el.dataset.name;
@@ -133,6 +137,7 @@ Object.assign(A, {
     renderDeckEd();
   },
   'de-rem': (el) => { DE.edit.programs.splice(+el.dataset.i, 1); renderDeckEd(); },
+  'de-rem-c': (el) => { DE.edit.custom.splice(+el.dataset.i, 1); renderDeckEd(); },
   'de-save': () => { const d = storeEdit(); renderDeckEd(); toast(t('deSaved', { name: d.name })); },
   'de-save-load': () => { const d = storeEdit(); closeDeckEd(); loadPreset(d.id); },
   'de-del': () => {

@@ -22,7 +22,9 @@
   let faces = new Map(); // face id → picture (cut from the rulebook in CHAR//GEN)
   const E = { chat: null, from: null, av: null, pinged: 0 }; // GM editor
   const P = { init: false, known: new Set(), hold: new Set(), queue: [], busy: false, typing: null, live: null }; // phone
-  let SRV = null; // { url } when served by chat-server.py
+  let SRV = null; // { url } once chat-server.py answers
+  let BASE = '';   // its address; '' when this page is served by it
+  const SRV_KEY = 'netrun-gm:chatsrv';
 
   function load() {
     try {
@@ -184,21 +186,43 @@
     if (!SRV || IS_PLAYER) return;
     clearTimeout(pushT);
     pushT = setTimeout(() => {
-      fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pub()) })
+      fetch(`${BASE}/api/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pub()) })
         .catch(() => { SRV = null; if (!document.getElementById('chatModal')?.hidden) renderEd(); });
     }, 150);
   }
-  async function findServer() {
-    if (IS_PLAYER || !/^https?:$/.test(location.protocol)) return;
-    try {
-      const r = await fetch('/api/info', { cache: 'no-store' });
-      if (!r.ok) return;
-      const d = await r.json();
-      if (!d?.url) return;
-      SRV = d;
-      push();
-      if (!document.getElementById('chatModal')?.hidden) renderEd();
-    } catch { /* plain static hosting: no phones */ }
+  /** "localhost:8000" → "http://localhost:8000" */
+  const normAddr = (a) => { a = String(a || '').trim().replace(/\/+$/, ''); return a && !/^https?:\/\//i.test(a) ? `http://${a}` : a; };
+  async function tryServer(base) {
+    const r = await fetch(`${base}/api/info`, { cache: 'no-store', signal: AbortSignal.timeout?.(2500) });
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    if (!d?.url) throw new Error('no chat-server');
+    return d;
+  }
+  /** The page's own server first (opened from chat-server.py), then the address the GM entered. */
+  async function findServer(addr) {
+    if (IS_PLAYER) return false;
+    const list = addr != null ? [normAddr(addr)]
+      : [...(/^https?:$/.test(location.protocol) && !location.hostname.endsWith('github.io') ? [''] : []), ...(localStorage.getItem(SRV_KEY) ? [normAddr(localStorage.getItem(SRV_KEY))] : [])];
+    for (const base of list) {
+      try {
+        SRV = await tryServer(base);
+        BASE = base;
+        if (base) localStorage.setItem(SRV_KEY, base.replace(/^http:\/\//, ''));
+        push();
+        if (!document.getElementById('chatModal')?.hidden) renderEd();
+        return true;
+      } catch { /* next */ }
+    }
+    return false;
+  }
+  async function connect() {
+    const inp = document.getElementById('ncSrv');
+    const addr = inp?.value.trim() || 'localhost:8000';
+    if (await findServer(addr)) return toast(t('ncSrvOk'));
+    const host = (() => { try { return new URL(normAddr(addr)).hostname; } catch { return ''; } })();
+    const https = location.protocol === 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(host);
+    toast(t(https ? 'ncSrvHttps' : 'ncSrvFail', { addr }), true);
   }
 
   /* =========================================================
@@ -219,6 +243,7 @@
     m.addEventListener('change', onChange);
     m.addEventListener('keydown', (e) => {
       if (e.target.id === 'ncLive' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); liveSend(); }
+      if (e.target.id === 'ncSrv' && e.key === 'Enter') { e.preventDefault(); connect(); }
     });
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || m.hidden) return;
@@ -325,8 +350,11 @@
           ? `<i class="nc-live">◉</i> ${esc(t('ncOnAir', { name: titleOf(chatOf(C.active)) }))} <button class="btn" data-nc="hide-all">${esc(t('ncHideAll'))}</button>`
           : `<span class="muted">${esc(t('ncOffAir'))}</span>`}</span>
         <span class="nc-srv">${SRV
-          ? `${esc(t('ncSrvOn'))} <button class="link nc-url" data-nc="copy-url" title="${esc(t('ncCopyT'))}">${esc(SRV.url)}</button>`
-          : `<span class="muted">${esc(t('ncSrvOff'))}</span>`}</span>
+          ? `${esc(t('ncSrvOn'))} <button class="link nc-url" data-nc="copy-url" title="${esc(t('ncCopyT'))}">${esc(SRV.url)}</button>
+             ${BASE ? `<button class="link" data-nc="srv-off">${esc(t('ncSrvDisconnect'))}</button>` : ''}`
+          : `<span class="muted" title="${esc(t('ncSrvHint'))}">${esc(t('ncSrvOff'))}</span>
+             <input id="ncSrv" class="nc-srv-in" value="${esc(localStorage.getItem(SRV_KEY) || 'localhost:8000')}" spellcheck="false" aria-label="${esc(t('ncSrvOff'))}" title="${esc(t('ncSrvHint'))}">
+             <button class="btn" data-nc="srv-connect">${esc(t('ncSrvConnect'))}</button>`}</span>
         <span class="nc-foot-r">
           <button class="link" data-nc="export">${esc(t('ncExport'))}</button>
           <button class="link" data-nc="import">${esc(t('ncImport'))}</button>
@@ -401,6 +429,11 @@
         if (!ch || !SRV) return;
         navigator.clipboard?.writeText(`${SRV.url}?c=${ch.code}`).then(() => toast(t('ncCopied')), () => {});
         return;
+      case 'srv-connect': connect(); return;
+      case 'srv-off':
+        SRV = null; BASE = '';
+        localStorage.removeItem(SRV_KEY);
+        break;
       case 'copy-url':
         navigator.clipboard?.writeText(SRV?.url || '').then(() => toast(t('ncCopied')), () => {});
         return;

@@ -104,11 +104,12 @@ function prCardHTML(c, prog) {
     <div class="pn-stats">${prStatsHTML(c)}</div>
   </div>`;
 }
-/** The NET map as a plain vector graphic (no backgrounds, so it prints on every device): one box per floor,
-    the main line on the left with floor 1 at the bottom, branches to the right as in the map view. */
+/** The NET map as a plain vector graphic (no backgrounds, so it prints on every device): one small box per floor
+    with its number and name only (the cards follow below), the main line on the left with floor 1 at the bottom,
+    branches to the right as in the map view. */
 function netMapPrintSVG(L) {
   if (!state.floors.length) return '';
-  const w = 150, h = 44, gx = 24, gy = 11, lh = 11;
+  const w = 84, h = 22, gx = 16, gy = 7;
   const nodes = state.floors.map((f) => ({ f, p: L.pos.get(f.id) })).filter((n) => n.p);
   const maxLvl = Math.max(...nodes.map((n) => n.p.lvl));
   const cols = Math.max(...nodes.map((n) => n.p.col)) + 1;
@@ -123,23 +124,12 @@ function netMapPrintSVG(L) {
       ? `<path d="M${x(q) + w} ${y(q) + h / 2}H${cx}V${top}" class="nmp-br"/>`
       : `<path d="M${x(q) + w / 2} ${y(q)}L${cx} ${top}"/>`;
   }
-  // card names, wrapped into at most two lines that fit the box
-  const lines = (names) => {
-    const out = [];
-    let cur = '';
-    for (const n of names) {
-      const next = cur ? `${cur} · ${n}` : n;
-      if (next.length > 24 && cur) { out.push(cur); cur = n; } else cur = next;
-    }
-    if (cur) out.push(cur);
-    if (out.length > 2) { out.length = 2; out[1] = out[1].slice(0, 21) + ' …'; }
-    return out.length ? out : ['–'];
-  };
   const box = ({ f, p }) => {
     const runner = state.runnerFloor === f.id;
-    const txt = lines(f.cards.map((c) => c.name)).map((l, i) => `<text x="${x(p) + 7}" y="${y(p) + 27 + i * lh}" class="nmp-c">${esc(l)}</text>`).join('');
+    const name = (f.label || '').trim();
+    const short = name.length > 10 ? name.slice(0, 9) + '…' : name;
     return `<g><rect x="${x(p)}" y="${y(p)}" width="${w}" height="${h}" class="${runner ? 'nmp-run' : ''}"/>
-      <text x="${x(p) + 7}" y="${y(p) + 14}" class="nmp-no">${esc(p.no)}${f.label ? ` <tspan class="nmp-l">${esc(f.label.slice(0, 18))}</tspan>` : ''}${runner ? ' <tspan class="nmp-l">▶ Netrunner</tspan>' : ''}</text>${txt}</g>`;
+      <text x="${x(p) + 5}" y="${y(p) + 15}" class="nmp-no">${runner ? '▶ ' : ''}${esc(p.no)}${short ? ` <tspan class="nmp-l">${esc(short)}</tspan>` : ''}</text></g>`;
   };
   return `<svg class="nmp" viewBox="-2 -2 ${W + 4} ${H + 4}" width="${W + 4}" height="${H + 4}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NET">
     <g class="nmp-links">${links}</g>${nodes.map(box).join('')}</svg>`;

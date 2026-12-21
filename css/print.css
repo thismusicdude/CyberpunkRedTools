@@ -142,13 +142,12 @@
 
   /* NETRUN//GM: the NET map at the top, as a vector graphic */
   .pn-map { margin: 0 0 3mm; padding-bottom: 2mm; border-bottom: .8pt solid #000; break-inside: avoid; text-align: center; }
-  .nmp { display: inline-block; width: auto; height: auto; max-width: 100%; max-height: 140mm; }
+  .nmp { display: inline-block; width: auto; height: auto; max-width: 100%; max-height: 120mm; }
   .nmp rect { fill: none; stroke: #000; stroke-width: 1.2; }
-  .nmp rect.nmp-run { stroke-width: 3.2; }
-  .nmp-links path { fill: none; stroke: #000; stroke-width: 1.4; }
+  .nmp rect.nmp-run { stroke-width: 2.6; }
+  .nmp-links path { fill: none; stroke: #000; stroke-width: 1.1; }
   .nmp-links path.nmp-br { stroke-dasharray: 5 3; }
   .nmp text { font-family: "Helvetica Neue", Arial, sans-serif; fill: #000; }
-  .nmp-no { font-size: 13px; font-weight: 700; }
+  .nmp-no { font-size: 11px; font-weight: 700; }
   .nmp-l { font-size: 9px; font-weight: 400; }
-  .nmp-c { font-size: 9.5px; }
-}
+  }

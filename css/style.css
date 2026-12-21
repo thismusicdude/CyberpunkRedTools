@@ -1108,6 +1108,7 @@ body.player-window .wire-show { display: block; }
 
 /* print button: in the top bar, left of the burger (CHAR, SOLO, NETRUN) */
 .printbtn { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 36px; }
-.printbtn + .burger { margin-left: 0; }
+.printbtn[hidden] { display: none; }
+.printbtn:not([hidden]) + .burger { margin-left: 0; }
 @media (max-width: 480px) { .printbtn span { display: none; } .printbtn { padding: 0 10px; } }
-@media (max-width: 800px) { .topbar:has(> .printbtn) .brand { max-width: calc(100vw - 146px); } }
+@media (max-width: 800px) { .topbar:has(> .printbtn:not([hidden])) .brand { max-width: calc(100vw - 146px); } }

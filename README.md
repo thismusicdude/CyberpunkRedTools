@@ -201,14 +201,16 @@ The tool rebuilds its 83 tables, the oracle and the morale matrices from it.
 | Tab | What you do there |
 |---|---|
 | **Oracle** | Ask yes/no questions with five odds, get verb · noun · adjective prompts, roll any dice (`2d6+1`). |
-| **Mission** | Build a job in five steps (who's hiring, type, focus, payment, twist). A briefing sums it up. |
-| **Beat chart** | Hook → d6 developments and cliffhangers → climax → resolution, with random encounters. |
+| **Mission** | Build a job in five steps (who's hiring, type, focus, payment, twist). A briefing sums it up. **Drucken** prints the job on A4. |
+| **Beat chart** | Hook → d6 developments and cliffhangers → climax → resolution, with random encounters. **Drucken** prints the beats with tick boxes. |
 | **Combat** | Quick & dirty combat. Add your crew and opposition, pick tactics, roll attacks. The result explains every hit, with damage through armor. |
 | **Checks** | Check series for netruns, investigations and social challenges. |
 | **Clocks** | d6 pools with triggers. |
 | **NPCs** | Quick NPCs or NPCs by role. Stats and attacks come from the German core rulebook (optional), with death saves and critical injuries. **Drucken** (in the tab or in the top bar) puts every ticked NPC on compact cards, about 6 to 8 per A4 page. |
 | **Characters** | Characters sent from CHAR//GEN, with HP, luck and armor tracking and double-click rolls. |
 | **Tables** | Search and roll on every table, with page numbers. |
+
+The **Drucken** button in the top bar only shows on the Mission, Beat chart and NPCs tabs.
 
 With the German interface, single words from the tables get a German translation next to them, from
 [Wiktionary](https://en.wiktionary.org/). You can turn this off under **System → Deutsche Übersetzung**.

@@ -382,6 +382,7 @@ function renderTab() {
   const body = $('#tabBody');
   const keep = body.scrollTop;
   const listKeep = $('.tbl-list', body)?.scrollTop || 0;
+  if (typeof printBtnSync === 'function') printBtnSync();
   body.innerHTML = ({ pc: tabPc, mission: tabMission, beats: tabBeats, combat: tabCombat, checks: tabChecks, clocks: tabClocks, npcs: tabNpcs, tables: tabTables })[S.tab]();
   body.scrollTop = keep;
   const list = $('.tbl-list', body);

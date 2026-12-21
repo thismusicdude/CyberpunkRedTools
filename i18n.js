@@ -541,3 +541,29 @@ Object.assign(I18N.en, {
   ncQrOn: 'QR code shown', ncQrOff: 'hide', ncQrChat: 'Chat on your phone', ncQrAll: 'Chats on your phone',
   ncQrAllHint: 'Scan, then type the code from the GM. Same Wi-Fi needed.',
 });
+
+/* pictures on the player screen (net-images.js) */
+Object.assign(I18N.de, {
+  imgBtn: 'Bilder', tImgBtn: 'Bilder per URL auf dem Spieler-Bildschirm zeigen',
+  imgTitle: 'Bilder', imgIntro: 'Merk dir Bilder per URL mit Titel. „Zeigen“ legt eins auf den Spieler-Bildschirm, bis du es ausblendest.',
+  imgUrl: 'Bild-URL', imgUrlPh: 'https://… (Link zu einem Bild)', imgName: 'Titel', imgNamePh: 'Titel, z. B. Arasaka-Turm',
+  imgAdd: '+ Merken', imgAddShow: 'Merken & zeigen', imgShow: 'Zeigen', imgShown: 'Wird gezeigt', imgHide: 'Ausblenden',
+  imgNone: 'Noch keine Bilder gemerkt.', imgBad: 'Das ist keine gültige Bild-URL (http oder https).',
+  imgOnAir: 'Spieler-Bildschirm: „{name}“', imgOffAir: 'Spieler-Bildschirm: kein Bild', imgDel: 'Aus der Auswahl löschen',
+  imgConfirmDel: 'Bild „{name}“ aus der Auswahl löschen?', imgBroken: 'Bild lädt nicht', imgUntitled: 'Ohne Titel',
+  imgShowToast: '„{name}“ wird auf dem Spieler-Bildschirm gezeigt.', imgData: 'eingefügtes Bild',
+  imgHint: 'Das Bild erscheint im Spieler-Fenster (Spieler ⧉) und bleibt, bis du es ausblendest.',
+  imgMixed: 'Bilder erscheinen im Spieler-Fenster. Auf https-Seiten (GitHub Pages) besser https-Links nehmen, http-Bilder werden oft blockiert.',
+});
+Object.assign(I18N.en, {
+  imgBtn: 'Pictures', tImgBtn: 'Show pictures from a URL on the player screen',
+  imgTitle: 'Pictures', imgIntro: 'Keep pictures by URL with a title. "Show" puts one on the player screen until you hide it.',
+  imgUrl: 'Picture URL', imgUrlPh: 'https://… (link to a picture)', imgName: 'Title', imgNamePh: 'Title, e.g. Arasaka Tower',
+  imgAdd: '+ Keep', imgAddShow: 'Keep & show', imgShow: 'Show', imgShown: 'Shown', imgHide: 'Hide',
+  imgNone: 'No pictures kept yet.', imgBad: 'This is not a valid picture URL (http or https).',
+  imgOnAir: 'Player screen: "{name}"', imgOffAir: 'Player screen: no picture', imgDel: 'Delete from the selection',
+  imgConfirmDel: 'Delete picture "{name}" from the selection?', imgBroken: 'Picture does not load', imgUntitled: 'Untitled',
+  imgShowToast: '"{name}" is shown on the player screen.', imgData: 'pasted picture',
+  imgHint: 'The picture shows in the player window (Players ⧉) and stays until you hide it.',
+  imgMixed: 'Pictures show in the player window. On https pages (GitHub Pages) prefer https links; http pictures are often blocked.',
+});

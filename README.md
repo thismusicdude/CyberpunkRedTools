@@ -99,6 +99,9 @@ If you choose to, the browser remembers it in IndexedDB, so you don't have to lo
     and the server accepts that only from the GitHub Pages copy, localhost or origins given with `--allow`.
   - When asked, allow incoming connections for Python (macOS, Windows firewall), because that is how phones in your Wi-Fi reach it.
     The server does not serve PDFs, ZIPs or hidden files.
+- **Pictures** (next to **Chat**) keeps a selection of pictures by URL, each with a title. **Show** puts one on the player screen, full size with its title
+  above, until you hide it. Like the ad break, it shows in the player window only. You can edit a picture's title and URL, sort the selection, and see right away if a
+  picture does not load. On https pages (GitHub Pages), use https links, because browsers often block http pictures there. The selection stays in this browser.
 - Easter egg, German core rulebook only: when the rulebook is read (in the NET architecture generator or in the character
   generator), `cg-faces.js` cuts the 10 in-world adverts from fixed spots in the book. Afterwards the **System** menu offers
   *Werbung jetzt zeigen*. The ad break runs only in the player window. If none is open, a notice says so. It counts
@@ -299,7 +302,7 @@ python3 -m http.server 8000
 
 ## Host on GitHub Pages
 
-1. Create a repository and push all `.html`, `.css` and `.js` files (including `solo-stats.js`, `cg-faces.js`, `net-ads.js`, `net-chat.js`, `chat-view.js`, `chat.html`, `chat-phone.js`, `qr.js` and `check.css`), `lib/`, `.nojekyll` and `README.md`.
+1. Create a repository and push all `.html`, `.css` and `.js` files (including `solo-stats.js`, `cg-faces.js`, `net-ads.js`, `net-chat.js`, `net-images.js`, `chat-view.js`, `chat.html`, `chat-phone.js`, `qr.js` and `check.css`), `lib/`, `.nojekyll` and `README.md`.
    The `.gitignore` keeps ZIP, PDF and PNG files out of the repo.
 2. Under *Settings → Pages → Build and deployment* choose "Deploy from a branch", then `main` and `/ (root)`.
 3. After about a minute the site is live at `https://<user>.github.io/<repo>/`.
@@ -307,8 +310,6 @@ python3 -m http.server 8000
 There is no build step and no dependencies apart from `lib/jszip.min.js` (MIT) and pdf.js (`lib/pdf.min.mjs`, `lib/pdf.worker.min.mjs`, Apache-2.0), both bundled, Google Fonts and Tesseract.js (loaded from a CDN for OCR).
 
 ## License
-
-Copyright (C) 2026 Max Schmitt
 
 This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General
 Public License as published by the Free Software Foundation, version 3 of the License. See [LICENSE](LICENSE).

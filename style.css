@@ -964,7 +964,7 @@ body.player-view .nc-phone { display: flex; }
 .nc-convs { overflow: auto; }
 .nc-convs button { display: flex; gap: 10px; align-items: center; width: 100%; padding: 10px 12px; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--text); text-align: left; cursor: pointer; font: inherit; }
 .nc-convs button:hover, .nc-convs button.on { background: color-mix(in srgb, var(--nc, #ff2a3d) 8%, transparent); }
-.nc-convs span { flex: 1; min-width: 0; display: grid; }
+.nc-convs span:not(.nc-av) { flex: 1; min-width: 0; display: grid; }
 .nc-convs b { color: var(--yellow); font-family: var(--head); letter-spacing: .05em; }
 .nc-convs small, .nc-convs time { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nc-ph-t { cursor: default; }
@@ -993,12 +993,15 @@ body.player-view .nc-qr { display: flex; }
 .nc-phone header .nc-ph-t { flex: 1; }
 .nc-convs li { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); }
 .nc-convs li > button:first-child { border-bottom: 0; flex: 1; min-width: 0; }
-.nc-del { width: 44px; background: none; border: 0; border-left: 1px solid var(--line); color: var(--muted); cursor: pointer; font-size: 14px; }
-.nc-del:hover { color: var(--red); }
+.nc-convs li > button.nc-del, .chat-page .nc-convs li > button.nc-del { flex: 0 0 48px; width: 48px; margin-left: auto; padding: 0; justify-content: center;
+  border: 0; border-left: 1px solid var(--line); color: var(--muted); font-size: 16px; }
+.nc-convs li > button.nc-del:hover { color: var(--red); background: rgba(255,42,61,.08); }
+.nc-convs li > button:first-child time, .nc-convs li > button:first-child .nc-badge { margin-left: auto; flex: none; }
 .nc-add { display: grid; gap: 6px; padding: 14px 16px; border-top: 1px solid var(--line); margin-top: auto; }
 .nc-add label { font: 600 12px var(--head); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .nc-add div { display: flex; gap: 8px; }
-.nc-add input { flex: 1; min-width: 0; text-align: center; font: 700 26px var(--mono); letter-spacing: .3em; padding: 6px 0 6px .3em; background: var(--bg);
+.nc-add div .btn { flex: none; }
+.nc-add input { flex: 1 1 0; width: 0; min-width: 0; text-align: center; font: 700 26px var(--mono); letter-spacing: .3em; padding: 6px 0 6px .3em; background: var(--bg);
   border: 1px solid var(--line-2); color: var(--green); outline: none; }
 .nc-add input:focus { border-color: var(--nc, var(--red)); }
 .nc-add .nc-err { color: var(--red); font-size: 12px; min-height: 1.2em; }

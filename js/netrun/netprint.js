@@ -104,6 +104,46 @@ function prCardHTML(c, prog) {
     <div class="pn-stats">${prStatsHTML(c)}</div>
   </div>`;
 }
+/** The NET map as a plain vector graphic (no backgrounds, so it prints on every device): one box per floor,
+    the main line on the left with floor 1 at the bottom, branches to the right as in the map view. */
+function netMapPrintSVG(L) {
+  if (!state.floors.length) return '';
+  const w = 150, h = 44, gx = 24, gy = 11, lh = 11;
+  const nodes = state.floors.map((f) => ({ f, p: L.pos.get(f.id) })).filter((n) => n.p);
+  const maxLvl = Math.max(...nodes.map((n) => n.p.lvl));
+  const cols = Math.max(...nodes.map((n) => n.p.col)) + 1;
+  const x = (p) => p.col * (w + gx), y = (p) => (maxLvl - p.lvl) * (h + gy);
+  const W = cols * w + (cols - 1) * gx, H = maxLvl * h + (maxLvl - 1) * gy;
+  let links = '';
+  for (const { p } of nodes) {
+    const q = p.parent != null && L.pos.get(p.parent);
+    if (!q) continue;
+    const cx = x(p) + w / 2, top = y(p) + h;
+    links += p.split
+      ? `<path d="M${x(q) + w} ${y(q) + h / 2}H${cx}V${top}" class="nmp-br"/>`
+      : `<path d="M${x(q) + w / 2} ${y(q)}L${cx} ${top}"/>`;
+  }
+  // card names, wrapped into at most two lines that fit the box
+  const lines = (names) => {
+    const out = [];
+    let cur = '';
+    for (const n of names) {
+      const next = cur ? `${cur} · ${n}` : n;
+      if (next.length > 24 && cur) { out.push(cur); cur = n; } else cur = next;
+    }
+    if (cur) out.push(cur);
+    if (out.length > 2) { out.length = 2; out[1] = out[1].slice(0, 21) + ' …'; }
+    return out.length ? out : ['–'];
+  };
+  const box = ({ f, p }) => {
+    const runner = state.runnerFloor === f.id;
+    const txt = lines(f.cards.map((c) => c.name)).map((l, i) => `<text x="${x(p) + 7}" y="${y(p) + 27 + i * lh}" class="nmp-c">${esc(l)}</text>`).join('');
+    return `<g><rect x="${x(p)}" y="${y(p)}" width="${w}" height="${h}" class="${runner ? 'nmp-run' : ''}"/>
+      <text x="${x(p) + 7}" y="${y(p) + 14}" class="nmp-no">${esc(p.no)}${f.label ? ` <tspan class="nmp-l">${esc(f.label.slice(0, 18))}</tspan>` : ''}${runner ? ' <tspan class="nmp-l">▶ Netrunner</tspan>' : ''}</text>${txt}</g>`;
+  };
+  return `<svg class="nmp" viewBox="-2 -2 ${W + 4} ${H + 4}" width="${W + 4}" height="${H + 4}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NET">
+    <g class="nmp-links">${links}</g>${nodes.map(box).join('')}</svg>`;
+}
 function netPrintHTML() {
   const L = netLayout();
   const floors = state.floors.slice().sort((a, b) => {
@@ -117,8 +157,10 @@ function netPrintHTML() {
       ${f.cards.length ? f.cards.map((c) => prCardHTML(c, false)).join('') : `<p class="pn-empty">${t('prEmptyFloor')}</p>`}</section>`;
   }).join('');
   const deckHTML = state.programs.length ? `<section class="pn-floor"><h2><span>Cyberdeck</span><small>${state.programs.length}</small></h2>${state.programs.map((p) => prCardHTML(p, true)).join('')}</section>` : '';
+  const map = netMapPrintSVG(L);
   return `<div class="ps-title"><h1>Netrun${state.runner ? ` · ${esc(state.runner)}` : ''}</h1>
-      <small>${t('prMeta', { f: state.floors.length, t: state.turn })}</small></div>${fl}${deckHTML}`;
+      <small>${t('prMeta', { f: state.floors.length, t: state.turn })}</small></div>
+    ${map ? `<section class="pn-map">${map}</section>` : ''}${fl}${deckHTML}`;
 }
 function netPrintRender() {
   let el = document.getElementById('printSheet');

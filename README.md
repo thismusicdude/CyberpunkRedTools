@@ -182,7 +182,8 @@ A GM board for netruns, built around the official Netrunning Deck. **First start
   **Decks** saves program sets per Netrunner, and **Load deck …** puts one in the row.
 - **Player view** previews what players see, and **Players ⧉** opens it as a second window for a projector or TV.
 - **Ctrl/Cmd+Z** undoes. A log, JSON export and import, and **Reset run** are also there.
-- **Drucken** (top bar, left of the menu) prints the run on A4: every floor in order, then the Cyberdeck, one row per card.
+- **Drucken** (top bar, left of the menu) prints the run on A4: the NET map at the top, then every floor in order and the
+  Cyberdeck, one row per card.
   The rules text is cut straight from your card images, with the empty white space trimmed away. The values sit in a
   plain table (from the card reading), with a dashed cell for the current REZ. Floor cards show their DV and your data
   note.

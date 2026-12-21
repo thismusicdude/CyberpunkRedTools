@@ -145,7 +145,7 @@ lifepath tables and rule numbers from it, about 340 items in total, and stores o
 - **Sperren** locks the build. HP, money and rolls keep working.
 - **→ Solo** hands the character to SOLO//MODE.
 - You can save several characters and export them as text or JSON.
-- **System → Drucken** prints a compact A4 sheet, usually a single page: stats, skills, weapons, armor, gear, the death
+- **Drucken** (top bar, left of the menu) prints a compact A4 sheet, usually a single page: stats, skills, weapons, armor, gear, the death
   save with the injuries so far, the lifepath and your notes. There are blank lines for HP, luck and money.
 
 ---
@@ -182,6 +182,10 @@ A GM board for netruns, built around the official Netrunning Deck. **First start
   **Decks** saves program sets per Netrunner, and **Load deck …** puts one in the row.
 - **Player view** previews what players see, and **Players ⧉** opens it as a second window for a projector or TV.
 - **Ctrl/Cmd+Z** undoes. A log, JSON export and import, and **Reset run** are also there.
+- **Drucken** (top bar, left of the menu) prints the run on A4: every floor in order, then the Cyberdeck, one row per card.
+  The rules text is cut straight from your card images, with the empty white space trimmed away. The values sit in a
+  plain table (from the card reading), with a dashed cell for the current REZ. Floor cards show their DV and your data
+  note.
 
 Card stats are read from your card images by OCR, see [How the book data is read](#how-the-book-data-is-read).
 
@@ -202,7 +206,7 @@ The tool rebuilds its 83 tables, the oracle and the morale matrices from it.
 | **Combat** | Quick & dirty combat. Add your crew and opposition, pick tactics, roll attacks. The result explains every hit, with damage through armor. |
 | **Checks** | Check series for netruns, investigations and social challenges. |
 | **Clocks** | d6 pools with triggers. |
-| **NPCs** | Quick NPCs or NPCs by role. Stats and attacks come from the German core rulebook (optional), with death saves and critical injuries. **Drucken** puts every ticked NPC on compact cards, about 6 to 8 per A4 page. |
+| **NPCs** | Quick NPCs or NPCs by role. Stats and attacks come from the German core rulebook (optional), with death saves and critical injuries. **Drucken** (in the tab or in the top bar) puts every ticked NPC on compact cards, about 6 to 8 per A4 page. |
 | **Characters** | Characters sent from CHAR//GEN, with HP, luck and armor tracking and double-click rolls. |
 | **Tables** | Search and roll on every table, with page numbers. |
 

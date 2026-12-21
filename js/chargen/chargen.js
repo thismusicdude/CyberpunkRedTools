@@ -898,7 +898,7 @@ const A = {
     renderRoster();
     toast('Gelöscht.');
   },
-  print: () => { if (S.wiz != null) { S.wiz = null; done(); } renderPrintSheet(); setTimeout(() => window.print(), 50); },
+  print: () => { if (S.wiz != null) { S.wiz = null; done(); } cgPrint(); },
   'export-txt': () => download(fileName('txt'), sheetText(), 'text/plain'),
   'export-json': () => download(fileName('json'), JSON.stringify(S, null, 1), 'application/json'),
   'import-json': () => $('#importInput').click(),

@@ -1105,3 +1105,9 @@ body.player-window .wire-show { display: block; }
 .wire-speed { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
 .wire-speed input { accent-color: var(--red); width: 110px; }
 @media (max-width: 800px) { .wire-grid { grid-template-columns: 1fr; overflow: auto; } .wire-params { grid-template-columns: 1fr 1fr; } }
+
+/* print button: in the top bar, left of the burger (CHAR, SOLO, NETRUN) */
+.printbtn { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 36px; }
+.printbtn + .burger { margin-left: 0; }
+@media (max-width: 480px) { .printbtn span { display: none; } .printbtn { padding: 0 10px; } }
+@media (max-width: 800px) { .topbar:has(> .printbtn) .brand { max-width: calc(100vw - 146px); } }

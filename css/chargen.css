@@ -115,7 +115,7 @@ ul.gear select { max-width: 100%; }
 
 /* ---------- mode switches ---------- */
 #app[data-mode="start"] [data-act="roll-all"], #app[data-mode="start"] [data-act="save-char"], #app[data-mode="start"] [data-act="wz-open"],
-#app[data-mode="start"] [data-act="new-char"], #app[data-mode="start"] #sysMenu [data-act^="export"], #app[data-mode="start"] #sysMenu [data-act="print"],
+#app[data-mode="start"] [data-act="new-char"], #app[data-mode="start"] #sysMenu [data-act^="export"], #app[data-mode="start"] [data-act="print"],
 #app[data-mode="wiz"] [data-act="roll-all"], #app[data-mode="wiz"] .toolbar [data-act="wz-open"] { display: none; }
 
 /* ---------- tabs ---------- */

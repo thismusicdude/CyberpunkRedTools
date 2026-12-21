@@ -63,6 +63,7 @@ const I18N = {
     groupOther: 'Sonstige Karten',
     /* floors & cards */
     floorWord: 'EBENE', floorNotePh: 'Notiz / Name',
+    printBtn: 'Drucken', tPrint: 'Den Netrun kompakt auf A4 drucken: Ebenen, Karten mit Werten und Regeltext, Cyberdeck', prHidden: 'verdeckt', prSpent: 'verbraucht', prNow: 'aktuell', prBranch: 'zweigt ab von {n}', prEmptyFloor: 'Keine Karten.', prMeta: '{f} Ebenen · Runde {t}', prNothing: 'Keine Architektur und kein Cyberdeck zum Drucken.', prPrep: 'Schneide Werte und Regeltext aus den Karten …',
     tRunner: 'Netrunner befindet sich auf dieser Ebene',
     tFloorReveal: 'Ganze Ebene aufdecken/verdecken (Pathfinder)',
     tFloorDel: 'Ebene löschen',
@@ -169,6 +170,7 @@ const I18N = {
     emptyPrograms: 'No Programs installed. Click a Program on the left to put it on the Cyberdeck.',
     groupOther: 'Other cards',
     floorWord: 'FLOOR', floorNotePh: 'Note / name',
+    printBtn: 'Print', tPrint: 'Print the netrun compactly on A4: floors, cards with stats and rules text, Cyberdeck', prHidden: 'hidden', prSpent: 'spent', prNow: 'now', prBranch: 'branches off {n}', prEmptyFloor: 'No cards.', prMeta: '{f} floors · turn {t}', prNothing: 'No architecture and no Cyberdeck to print.', prPrep: 'Cutting stats and rules text from the cards …',
     tRunner: 'The Netrunner is on this floor',
     tFloorReveal: 'Reveal/hide the whole floor (Pathfinder)',
     tFloorDel: 'Delete floor',

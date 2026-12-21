@@ -1125,7 +1125,7 @@ const A = {
   },
   'n-clear': () => { S.draft = { ...blankState().draft, list: S.draft.list, tier: S.draft.tier }; save(); renderTab(); },
   'n-print-on': (el) => { const n = S.npcs.find((x) => x.id === el.dataset.id); if (n) { n.print = el.checked; save(); renderTab(); } },
-  'n-print': () => { if (!renderNpcPrint()) return toast(t('sPrintNone'), true); setTimeout(() => window.print(), 50); },
+  'n-print': () => npcPrint(),
   'n-del': (el) => { S.npcs = S.npcs.filter((n) => n.id !== el.dataset.id); save(); renderTab(); },
 
   /* tables */

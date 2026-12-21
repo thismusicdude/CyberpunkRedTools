@@ -116,4 +116,12 @@ function renderPrintSheet() {
   if (!el) { el = document.createElement('div'); el.id = 'printSheet'; el.className = 'ps'; document.body.appendChild(el); }
   el.innerHTML = printSheetHTML();
 }
-window.addEventListener('beforeprint', renderPrintSheet);
+let cgPrintReady = false; // the print button built the sheet: beforeprint must not rebuild it
+async function cgPrint() {
+  renderPrintSheet();
+  await Promise.all([...document.querySelectorAll('#printSheet img')].map((im) => im.decode().catch(() => {})));
+  cgPrintReady = true;
+  window.print();
+}
+window.addEventListener('beforeprint', () => { if (!cgPrintReady) renderPrintSheet(); });
+window.addEventListener('afterprint', () => { cgPrintReady = false; });

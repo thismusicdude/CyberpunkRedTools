@@ -36,13 +36,20 @@ function npcCardHTML(n) {
   </article>`;
 }
 /** Fill #printSheet with the ticked NPCs while the NPC tab is open; on other tabs the page prints as before. */
-function renderNpcPrint() {
+function renderNpcPrint(all) {
   let el = document.getElementById('printSheet');
   if (!el) { el = document.createElement('div'); el.id = 'printSheet'; el.className = 'ps'; document.body.appendChild(el); }
-  const list = S?.tab === 'npcs' ? S.npcs.filter((n) => n.print !== false) : [];
+  const list = S && (all === true || S.tab === 'npcs') ? S.npcs.filter((n) => n.print !== false) : [];
   el.innerHTML = list.length ? `<div class="ps-title"><h1>${t('sPrintHead')}</h1><small>${list.length}</small></div>
     <div class="ps-npcs">${list.map(npcCardHTML).join('')}</div>` : '';
   return list.length;
 }
-window.addEventListener('beforeprint', renderNpcPrint);
-window.addEventListener('afterprint', () => { const el = document.getElementById('printSheet'); if (el) el.innerHTML = ''; });
+let npcPrintReady = false; // the button built the sheet: beforeprint must not rebuild (or empty) it
+function npcPrint() {
+  if (!renderNpcPrint(true)) return toast(t('sPrintNone'), true);
+  npcPrintReady = true;
+  window.print();
+}
+A.print = npcPrint;
+window.addEventListener('beforeprint', () => { if (!npcPrintReady) renderNpcPrint(); });
+window.addEventListener('afterprint', () => { npcPrintReady = false; const el = document.getElementById('printSheet'); if (el) el.innerHTML = ''; });

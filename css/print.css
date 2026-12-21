@@ -1,0 +1,93 @@
+/* =========================================================
+   Print sheets (A4): the character sheet of CHAR//GEN and the NPC
+   sheet of SOLO//MODE. #printSheet is filled right before printing
+   and replaces the page on paper; on screen it never shows.
+   ========================================================= */
+@media screen { #printSheet { display: none !important; } }
+
+@media print {
+  @page { size: A4; margin: 9mm 9mm 10mm; }
+  html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
+  body:has(#printSheet:not(:empty)) > :not(#printSheet) { display: none !important; }
+  #printSheet { display: block; color: #000; font: 8pt/1.3 "Helvetica Neue", Arial, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .ps * { box-sizing: border-box; }
+  .ps h1, .ps h2 { font-family: var(--head, "Helvetica Neue", Arial, sans-serif); text-transform: uppercase; margin: 0; }
+  .ps small { color: #555; font-size: 6.5pt; }
+
+  /* header */
+  .ps-head { display: flex; align-items: center; gap: 3mm; border-bottom: 1.2pt solid #000; padding-bottom: 1.5mm; margin-bottom: 2mm; }
+  .ps-pic { width: 15mm; height: 15mm; object-fit: cover; border: .5pt solid #000; }
+  .ps-logo { height: 13mm; max-width: 22mm; object-fit: contain; }
+  .ps-id { flex: 1; min-width: 0; }
+  .ps-id h1 { font-size: 17pt; letter-spacing: .04em; line-height: 1.05; }
+  .ps-id p { margin: .5mm 0 0; font-size: 8.5pt; }
+  .ps-brand { text-align: right; font: 600 7pt var(--head, Arial); letter-spacing: .14em; text-transform: uppercase; color: #444; }
+
+  /* value boxes */
+  .ps-stats { display: grid; grid-template-columns: repeat(10, 1fr); gap: 1mm; margin-bottom: 1mm; }
+  .ps-vit { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1.3fr .9fr 1.1fr 1.6fr; gap: 1mm; margin-bottom: 2mm; }
+  .ps-box { border: .6pt solid #000; padding: .6mm 1.2mm .8mm; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.2mm; min-height: 9mm; }
+  .ps-box small { flex-basis: 100%; text-transform: uppercase; letter-spacing: .08em; font-size: 6pt; color: #444; }
+  .ps-box b { font: 700 13pt var(--head, Arial); }
+  .ps-box b small { font-size: 7pt; flex: none; letter-spacing: 0; }
+  .ps-box i { font-style: normal; font-size: 8pt; color: #444; }
+  .ps-stats .ps-box { justify-content: center; text-align: center; }
+  .ps-w .ps-line { flex: 1; min-width: 6mm; border-bottom: .5pt solid #888; height: 4mm; align-self: flex-end; }
+  .ps-line { border-bottom: .5pt solid #999; height: 4.6mm; }
+
+  /* sections */
+  .ps-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+  .ps-sec { break-inside: avoid; margin-bottom: 2mm; }
+  .ps-sec h2 { font-size: 8.5pt; letter-spacing: .1em; border-bottom: .8pt solid #000; padding-bottom: .4mm; margin: 1.2mm 0 1mm; }
+  .ps-sec h2:first-child { margin-top: 0; }
+  .ps-t { width: 100%; border-collapse: collapse; font-size: 7.5pt; }
+  .ps-t th { text-align: left; font-weight: 600; font-size: 6pt; text-transform: uppercase; letter-spacing: .06em; color: #444; border-bottom: .5pt solid #000; padding: .3mm .8mm; }
+  .ps-t td { border-bottom: .3pt solid #ccc; padding: .35mm .8mm; vertical-align: top; }
+  .ps-t .n { text-align: right; white-space: nowrap; }
+  .ps-t tr.z td { color: #777; }
+  .ps-t .ps-fill { min-width: 9mm; }
+  .ps-off { color: #888; }
+  .ps-sk2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5mm; }
+  .ps-sk td:first-child { max-width: 30mm; }
+  .ps-inl { margin: 0 0 .8mm; font-size: 7.5pt; }
+  .ps-inl b { text-transform: uppercase; font-size: 6.5pt; letter-spacing: .06em; margin-right: 1mm; }
+
+  .ps-rule { margin: 0 0 .8mm; font-size: 7pt; color: #222; }
+  .ps-crit { display: grid; grid-template-columns: 1fr 1fr; gap: 0 4mm; font-size: 7.5pt; }
+  .ps-crit > div:not(.ps-line) { padding: .4mm 0; border-bottom: .3pt solid #ccc; }
+  .ps-mal { display: flex; align-items: flex-end; gap: 2mm; }
+  .ps-mal .ps-line { flex: 1; }
+
+  .ps-life dl { margin: 0; columns: 2; column-gap: 4mm; font-size: 7.3pt; }
+  .ps-life dl > div { break-inside: avoid; display: flex; gap: 1.5mm; padding: .25mm 0; border-bottom: .3pt solid #e2e2e2; }
+  .ps-life dt { flex: 0 0 38%; color: #555; }
+  .ps-life dd { margin: 0; flex: 1; }
+  .ps-people { list-style: none; margin: 1mm 0 0; padding: 0; columns: 2; column-gap: 4mm; font-size: 7.3pt; }
+  .ps-people li { break-inside: avoid; padding: .3mm 0; border-bottom: .3pt solid #e2e2e2; }
+  .ps-people i { color: #555; }
+  .ps-notes p { margin: 0; white-space: pre-wrap; font-size: 7.5pt; }
+
+  /* SOLO//MODE: NPC cards, two columns */
+  .ps-npcs { columns: 2; column-gap: 4mm; }
+  .ps-npc { break-inside: avoid; border: .6pt solid #000; padding: 1.1mm 1.6mm; margin-bottom: 2mm; font-size: 6.6pt; line-height: 1.25; }
+  .ps-npc header { display: flex; align-items: baseline; gap: 2mm; border-bottom: .6pt solid #000; padding-bottom: .5mm; margin-bottom: 1mm; }
+  .ps-npc header b { font: 700 9pt var(--head, Arial); text-transform: uppercase; }
+  .ps-npc header small { flex: 1; }
+  .ps-npc header em { font-style: normal; font-size: 6.5pt; color: #444; }
+  .ps-npc .ps-st { display: grid; grid-template-columns: repeat(10, 1fr); border: .4pt solid #000; margin-bottom: 1mm; }
+  .ps-npc .ps-st div { text-align: center; border-right: .3pt solid #aaa; padding: .2mm 0; }
+  .ps-npc .ps-st div:last-child { border-right: 0; }
+  .ps-npc .ps-st small { display: block; font-size: 5pt; letter-spacing: .04em; line-height: 1.1; }
+  .ps-npc .ps-st b { font-size: 8pt; }
+  .ps-npc .ps-wp { font-size: 7pt; }
+  .ps-npc .ps-v { display: flex; flex-wrap: wrap; gap: .5mm 3mm; margin-bottom: .8mm; align-items: flex-end; }
+  .ps-npc .ps-v span { white-space: nowrap; }
+  .ps-npc .ps-v b { font-size: 8pt; }
+  .ps-npc .ps-v .ps-line { display: inline-block; width: 9mm; height: 3.5mm; vertical-align: bottom; }
+  .ps-npc .ps-t { margin-bottom: .8mm; font-size: 7pt; }
+  .ps-npc p { margin: 0 0 .4mm; }
+  .ps-npc p b { text-transform: uppercase; font-size: 6pt; letter-spacing: .06em; margin-right: .8mm; }
+  .ps-npc .ps-who { color: #444; font-style: italic; }
+  .ps-title { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1.2pt solid #000; margin-bottom: 2mm; padding-bottom: .8mm; }
+  .ps-title h1 { font-size: 13pt; letter-spacing: .08em; }
+}

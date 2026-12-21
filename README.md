@@ -128,6 +128,13 @@ lifepath tables and rule numbers from it, about 340 items in total, and stores o
   - After an attack, **D** rolls the damage.
 - **Spiel** (the play view) tracks HP, luck, money, ammunition and inventory. Penalties from armor, wounds and the
   situation are applied to every roll.
+- **Death saves and critical injuries** (*Traumaprobe*, *Kritische Verletzungen*) sit right below the HP. The rule and
+  both 2d6 injury tables are read from your rulebook:
+  - **Würfeln** rolls the death save: 1d10 plus the penalty must stay under your BODY (KRA), a 10 always fails, and every
+    save adds to the penalty. Back at 1 HP or more, the running penalty is gone.
+  - **Krit. Körper** and **Krit. Kopf** roll an injury you don't have yet and apply the bonus damage. Its penalties count
+    in your rolls, and the worst injuries raise the base penalty of the save.
+  - A hit while mortally wounded rolls the injury and raises the penalty on its own.
 - **Double-click** any item to see its book stats and description.
 - Equip (⏻) a Cyberdeck and a **Cyberdeck** tab appears. Fill its slots with your programs. The deck also shows up in
   NETRUN//GM.
@@ -137,7 +144,9 @@ lifepath tables and rule numbers from it, about 340 items in total, and stores o
   - or your own image.
 - **Sperren** locks the build. HP, money and rolls keep working.
 - **→ Solo** hands the character to SOLO//MODE.
-- You can save several characters, export them as text or JSON, and print them.
+- You can save several characters and export them as text or JSON.
+- **System → Drucken** prints a compact A4 sheet, usually a single page: stats, skills, weapons, armor, gear, the death
+  save with the injuries so far, the lifepath and your notes. There are blank lines for HP, luck and money.
 
 ---
 
@@ -193,7 +202,7 @@ The tool rebuilds its 83 tables, the oracle and the morale matrices from it.
 | **Combat** | Quick & dirty combat. Add your crew and opposition, pick tactics, roll attacks. The result explains every hit, with damage through armor. |
 | **Checks** | Check series for netruns, investigations and social challenges. |
 | **Clocks** | d6 pools with triggers. |
-| **NPCs** | Quick NPCs or NPCs by role. Stats and attacks come from the German core rulebook (optional). |
+| **NPCs** | Quick NPCs or NPCs by role. Stats and attacks come from the German core rulebook (optional), with death saves and critical injuries. **Drucken** puts every ticked NPC on compact cards, about 6 to 8 per A4 page. |
 | **Characters** | Characters sent from CHAR//GEN, with HP, luck and armor tracking and double-click rolls. |
 | **Tables** | Search and roll on every table, with page numbers. |
 

@@ -797,8 +797,11 @@ function tabNpcs() {
       <button class="btn warn" data-act="n-clear">${t('sClear')}</button>
     </div>
   </section>
+  ${S.npcs.length ? `<div class="frow npc-printbar"><span class="muted">${S.npcs.filter((n) => n.print !== false).length} / ${S.npcs.length}</span>
+    <button class="btn" data-act="n-print" title="${esc(t('sPrintT'))}">${t('sPrint')}</button></div>` : ''}
   <div class="npcs">${S.npcs.map((n) => `<article class="npc">
     <header><input class="field strong" data-coll="npcs" data-id="${n.id}" data-f="name" value="${esc(n.name)}">
+      <label class="npc-pr" title="${esc(t('sPrintT'))}"><input type="checkbox" data-act="n-print-on" data-id="${n.id}" ${n.print !== false ? 'checked' : ''}> ${t('sPrintOn')}</label>
       ${n.blk ? `<button class="mini" data-act="sb-fight" data-id="${n.id}" title="${esc(t('sToCombatT'))}">+ ${t('sFoes')}</button>` : ''}
       <button class="mini warn" data-act="n-del" data-id="${n.id}" aria-label="${esc(t('sRemove'))}">×</button></header>
     <details class="npc-det npc-info" data-det="info" data-id="${n.id}" ${n.infoOpen ? 'open' : ''}>
@@ -1121,6 +1124,8 @@ const A = {
     save(); renderTab();
   },
   'n-clear': () => { S.draft = { ...blankState().draft, list: S.draft.list, tier: S.draft.tier }; save(); renderTab(); },
+  'n-print-on': (el) => { const n = S.npcs.find((x) => x.id === el.dataset.id); if (n) { n.print = el.checked; save(); renderTab(); } },
+  'n-print': () => { if (!renderNpcPrint()) return toast(t('sPrintNone'), true); setTimeout(() => window.print(), 50); },
   'n-del': (el) => { S.npcs = S.npcs.filter((n) => n.id !== el.dataset.id); save(); renderTab(); },
 
   /* tables */
@@ -1301,7 +1306,7 @@ function onField(e, final) {
     const b = blkOf(el.closest('[data-blk]')?.dataset.blk || '');
     if (!b) return;
     setPath(b, el.dataset.sb, inputVal(el));
-    if (el.dataset.sb === 'hpNow' && +b.hpNow >= 1) b.deathPen = 0;
+    if (el.dataset.sb === 'hpNow' && +b.hpNow >= 1) { b.deathPen = 0; if (b.trauma) CgTrauma.stabilise(b); }
     save();
     if (final) renderTab();
     return;
@@ -1372,7 +1377,7 @@ document.addEventListener('change', (e) => {
       if (w) { c.weapon = w.name; c.base = w.base; }
     }
     else if (act === 'morale-row') { S.combat.moraleRow = +v; S.combat.morale = null; }
-    else sbChange(act, v);
+    else sbChange(act, v, el);
     save(); renderTab();
     return;
   }

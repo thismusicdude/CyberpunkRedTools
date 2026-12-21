@@ -204,11 +204,11 @@
   /** Damage roll: n dice, critical injury when enough of them show the given face. */
   async function damage(o, my) {
     const { n, s } = o.dice;
-    const dice = Array.from({ length: n }, () => rnd(s));
+    const dice = o.roll ? o.roll(() => rnd(s)) : Array.from({ length: n }, () => rnd(s)); // o.roll: own dice, e.g. reroll an injury already taken
     const sum = dice.reduce((a, d) => a + d, 0);
     const div = o.dice.div || 0;
     const total = div ? (o.dice.up === false ? Math.floor : Math.ceil)(sum / div) : sum;
-    const label = o.label || 'SCHADEN', unit = o.unit || 'Schaden';
+    const label = o.label || 'SCHADEN', unit = o.unit ?? 'Schaden';
     const ci = o.critInjury;
     const hits = ci ? dice.filter((d) => d === ci.face).length : 0;
     const crit = ci && hits >= ci.count;
@@ -237,8 +237,18 @@
       q('.ck-formula').textContent = `${n}W${s}: ${dice.join(' + ')}${div ? ` = ${sum}, ÷ ${div} ${o.dice.up === false ? 'abgerundet' : 'aufgerundet'}` : ''}`;
       await decrypt(q('.ck-total b'), total, 450, my, true);
       q('.ck-term').classList.add('done');
-      q('.ck-out').textContent = `${o.title}: ${total} ${unit}${crit ? ` – ${ci.name}` : ''}${o.note ? ` · ${o.note}` : ''}`;
-      o.onResult?.(total);
+      // o.verdict: what the roll means, e.g. a death save passed or failed, or the injury rolled
+      const vd = o.verdict?.(total, dice);
+      if (vd) {
+        q('.ck-term').classList.add(vd.ok ? 'crit-hi' : 'crit-lo');
+        await type(`> ${vd.head.toLowerCase()}`, vd.ok ? 'hot' : 'bad', my);
+        const box = q('.ck-crit');
+        box.hidden = false;
+        box.className = `ck-crit ${vd.ok ? 'hi' : 'lo'}`;
+        box.innerHTML = `<b>${esc(vd.head)}</b>${vd.text ? ` <span>${esc(vd.text)}</span>` : ''}`;
+      }
+      q('.ck-out').textContent = `${o.title}: ${total}${unit ? ' ' + unit : ''}${crit ? ` – ${ci.name}` : ''}${vd ? ` – ${vd.head}` : ''}${o.note ? ` · ${o.note}` : ''}${o.page ? ` · Regeln S. ${o.page}` : ''}`;
+      o.onResult?.(total, dice);
     } catch (e) {
       if (e !== STOP) throw e;
     } finally {

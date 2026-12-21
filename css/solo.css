@@ -432,3 +432,9 @@ ol.cbts .empty { padding: 10px; }
 .npc, .npc > *, .npc-det, .sb, .sb > * { min-width: 0; }
 .npcs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
 .pcs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); }
+/* NPC print: the bar above the list and the tick on every NPC (see js/solo/solo-print.js) */
+.npc-printbar { justify-content: flex-end; gap: 8px; margin: 0 0 8px; font-size: 12px; }
+.npc-pr { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; cursor: pointer; }
+.npc-pr input { accent-color: var(--yellow); margin: 0; }
+.sb-tr { margin-top: 6px; }
+.sb-tr .tr-ctl { margin-top: 4px; }

@@ -288,6 +288,10 @@ function mods(att) {
   const w = woundState();
   if (w?.malus.all) out.push({ label: w.name, short: 'Wunde', value: w.malus.all });
   if (w?.malus.stats[att]) out.push({ label: `${w.name} (${att})`, short: 'Wunde', value: w.malus.stats[att] });
+  for (const c of CgTrauma.mods(PS(), info()).list) {
+    if (c.all) out.push({ label: c.name, short: 'Krit.', value: c.all });
+    if (c.stats[att]) out.push({ label: `${c.name} (${att})`, short: 'Krit.', value: c.stats[att] });
+  }
   const sit = +(S.play?.mod || 0);
   if (sit) out.push({ label: 'Situationsmodifikator', short: 'Mod', value: sit });
   return out;
@@ -381,11 +385,41 @@ function modsHTML() {
   for (const s of STATS) { const m = mods(s).filter((x) => x.short === 'Panzerung'); if (m.length) rows.push(`${s} ${m[0].value}`); }
   const armor = rows.length ? `<li><b>Panzerung</b> ${esc(rows.join(', '))}</li>` : '';
   const wound = w && (w.malus.all || Object.keys(w.malus.stats).length) ? `<li><b>${esc(w.name)}</b> ${esc(w.effect)}${w.page ? ` <small>S. ${printed(w.page)}</small>` : ''}</li>` : '';
+  const cm = CgTrauma.mods(PS(), info()).list.map((c) => `<li><b>${esc(c.name)}</b> ${[c.all ? `${c.all} auf alle Aktionen` : '', ...Object.entries(c.stats).map(([k, v]) => `${k} ${v}`)].filter(Boolean).join(', ')}</li>`).join('');
   const sit = +(S.play.mod || 0);
-  return `<section class="cgc pl-mods"><h3>Mali &amp; Modifikatoren<small>${armor || wound || sit ? 'fließen in alle Proben ein' : 'keine aktiv'}</small></h3>
-    <ul class="modlist">${armor}${wound}${!armor && !wound ? '<li class="muted">Keine Mali durch Panzerung oder Wunden.</li>' : ''}</ul>
+  return `<section class="cgc pl-mods"><h3>Mali &amp; Modifikatoren<small>${armor || wound || cm || sit ? 'fließen in alle Proben ein' : 'keine aktiv'}</small></h3>
+    <ul class="modlist">${armor}${wound}${cm}${!armor && !wound && !cm ? '<li class="muted">Keine Mali durch Panzerung oder Wunden.</li>' : ''}</ul>
     <div class="frow"><span class="lbl">Situation</span><button class="mini" data-act="sit" data-d="-1">−</button><b class="big ${sit < 0 ? 'neg' : sit > 0 ? 'pos' : ''}">${sit > 0 ? '+' : ''}${sit}</b><button class="mini" data-act="sit" data-d="1">+</button>
       ${sit ? '<button class="link" data-act="sit-reset">zurücksetzen</button>' : ''}</div></section>`;
+}
+/* ---------------- death saves & critical injuries (cg-trauma.js) ---------------- */
+function traumaHTML() {
+  const I = info(), R = CgTrauma.rules(I), T = CgTrauma.state(PS());
+  const pen = CgTrauma.penalty(PS(), I), base = CgTrauma.base(PS(), I);
+  const mortal = hpNow() < 1;
+  const head = R ? `<div class="frow wrap tr-save ${mortal ? 'hot' : ''}">
+      <span class="lbl">Traumaprobe</span><b class="big">${derived().death}</b>
+      <span class="muted">${R.n}W${R.die}${pen ? ` + ${pen}` : ''} unter ${R.stat}${base ? ` · Grundmalus ${base}` : ''}${T.pen ? ` · laufend +${T.pen}` : ''}</span>
+      <button class="btn ${mortal ? 'btn-hot' : ''}" data-act="tr-save" title="${esc(R.text)}">Würfeln</button>
+      ${T.pen || T.dead ? '<button class="link" data-act="tr-reset" title="Laufenden Malus und „tot“ zurücksetzen">zurücksetzen</button>' : ''}</div>
+    ${T.dead ? '<p class="tr-dead">Traumaprobe gescheitert: tot.</p>' : mortal ? `<p class="cgn">Tödlich verwundet: zu Beginn jedes Zuges eine Traumaprobe. Jeder Treffer bringt eine Kritische Verletzung und +${R.hitStep} Malus.</p>` : ''}` : '';
+  return `<section class="cgc pl-trauma"><h3>Traumaprobe &amp; Kritische Verletzungen${R ? `<small>Regeln S. ${printed(R.page)}</small>` : ''}</h3>
+    ${head}${CgTrauma.html(PS(), I, { printed })}</section>`;
+}
+function deathRoll() {
+  const R = CgTrauma.rules(info());
+  CgTrauma.roll(PS(), { info: info(), value: derived().death, title: `${S.handle || S.name || 'Charakter'}: Traumaprobe`, page: R && printed(R.page),
+    onDone: (ok) => pdone(ok ? 'Traumaprobe geschafft.' : 'Traumaprobe gescheitert.') });
+}
+function critRoll(loc) {
+  const I = info(), T = CgTrauma.tables(I)[loc];
+  const ok = CgTrauma.rollCrit(PS(), { info: I, loc, title: `${S.handle || S.name || 'Charakter'}: ${T?.title || 'Kritische Verletzung'}`, page: T && printed(T.page),
+    onDone: (row, bonus) => {
+      if (!row) return;
+      if (bonus) hpSet(hpNow() - bonus);
+      pdone(`${row.name}${bonus ? `: ${bonus} Bonusschaden direkt auf die TP` : ''}.`);
+    } });
+  if (!ok && T) toast('Alle Verletzungen dieser Tabelle sind schon eingetragen.', true);
 }
 function renderPlay() {
   const p = PS();
@@ -411,6 +445,7 @@ function renderPlay() {
       <div class="frow hit"><span>Treffer auf</span><select class="field sm" id="hitZone"><option>Körper</option><option>Kopf</option></select>
         <button class="btn" data-act="hp-hit" title="Schaden minus SW der Panzerung an dieser Stelle; durchgehender Schaden am Kopf zählt doppelt; die Panzerung verliert 1 SW">Treffer einstecken</button></div>
       <p class="cgn">Schwer verwundet unter ${Math.ceil(max / 2)} TP · Traumaprobe ${d.death}</p></section>
+    ${traumaHTML()}
     <section class="cgc"><h3>Glück<small>${luckNow()} / ${luckMax()}</small></h3>
       <div class="frow"><button class="mini" data-act="luck" data-d="-1">−</button><b class="big">${luckNow()}</b><button class="mini" data-act="luck" data-d="1">+</button>
         <button class="link" data-act="luck-reset">Auffüllen (neue Sitzung)</button></div></section>
@@ -701,7 +736,11 @@ function openMoney() {
 
 /* ---------------- actions ---------------- */
 const amt = (sel) => Math.max(0, Math.round(+($(sel)?.value || 0)));
-function hpSet(v) { PS().hp = Math.max(-99, Math.min(hpMax(), v)); }
+function hpSet(v) {
+  const was = hpNow();
+  PS().hp = Math.max(-99, Math.min(hpMax(), v));
+  if (was < 1 && hpNow() >= 1) CgTrauma.stabilise(PS()); // stabilised: the death save penalty starts over
+}
 const pdone = (msg) => {
   save();
   if (S.view !== 'play' || S.wiz != null) return renderAll(), msg && toast(msg);
@@ -724,10 +763,23 @@ Object.assign(A, {
     const sw = a ? (+a.spNow || 0) : 0;
     let through = Math.max(0, v - sw);
     if (through > 0 && a) a.spNow = Math.max(0, (+a.spNow || 0) - 1);
-    if (zone === 'Kopf') through *= 2;
+    const mult = zone === 'Kopf' ? CgTrauma.headMult(PS(), info()) || 2 : 1;
+    through *= mult;
+    const mortal = hpNow() < 1;
     hpSet(hpNow() - through);
-    pdone(through ? `${through} Schaden geht durch${a ? ` (SW ${sw}, Panzerung −1)` : ''}.` : `Die Panzerung hält (SW ${sw}).`);
+    pdone(through ? `${through} Schaden geht durch${mult > 2 ? ` (Kopf ×${mult})` : ''}${a ? ` (SW ${sw}, Panzerung −1)` : ''}.` : `Die Panzerung hält (SW ${sw}).`);
+    if (mortal && CgTrauma.ready(info())) {
+      // "Tödlich Verwundete Charaktere erleiden immer eine Kritische Verletzung … steigt ihr Traumaprobenmalus"
+      CgTrauma.hit(PS(), info());
+      save();
+      critRoll(zone === 'Kopf' ? 'head' : 'body');
+    }
   },
+  'tr-save': () => deathRoll(),
+  'tr-reset': () => { const T = CgTrauma.state(PS()); T.pen = 0; T.dead = false; pdone(); },
+  'tr-crit': (el) => critRoll(el.dataset.loc),
+  'tr-del': (el) => { CgTrauma.remove(PS(), +el.dataset.i); pdone(); },
+  'tr-add': (el) => { const [loc, roll] = el.value.split(':'); if (!loc) return; CgTrauma.add(PS(), loc, +roll); pdone(); },
   luck: (el) => { PS().luck = Math.max(0, Math.min(luckMax(), luckNow() + +el.dataset.d)); pdone(); },
   'luck-reset': () => { PS().luck = null; pdone('Glück aufgefüllt.'); },
   sit: (el) => { PS().mod = (+PS().mod || 0) + +el.dataset.d; pdone(); },
@@ -801,6 +853,7 @@ function addItem(buy) {
 }
 document.addEventListener('change', (e) => {
   const el = e.target;
+  if (el.dataset.actChange && S) return A[el.dataset.actChange]?.(el, e);
   if (!el.dataset.inv) return;
   const [id, f] = el.dataset.inv.split(':');
   const it = inv(id);

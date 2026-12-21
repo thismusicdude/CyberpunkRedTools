@@ -929,6 +929,11 @@
       }
     }
 
+    info.critTables = {};
+    pages.forEach((pg, i) => {
+      const t = critTable(pg, i + 1, flow[i]);
+      if (t && !info.critTables[t.loc]) info.critTables[t.loc] = t;
+    });
     const npcs = npcTiers(pages.flatMap((pg, i) => npcBlocks(pg, i + 1)), flow);
     const strip = (t) => ({ id: t.id, page: t.page, title: t.title, intro: t.intro, dice: t.dice, columns: t.columns, rows: t.rows, perColumn: t.perColumn, minus: t.minus, choice: t.choice });
     return {
@@ -939,6 +944,44 @@
       skillAtt,
       npcs,
     };
+  }
+  /** A critical injury table ("Wurf (2W6) | Verletzung | Verletzungseffekt | Schnelllösung | Behandlung").
+      The columns are found from the header items; a row runs from its roll number to the next one. */
+  function critTable(pg, pageNo, flow) {
+    const at = flow.indexOf('Wurf (2W6) Verletzung Verletzungseffekt');
+    if (at < 0) return null;
+    const head = letters(flow.slice(Math.max(0, at - 90), at));
+    const loc = /amkorper$/.test(head) ? 'body' : /amkopf$/.test(head) ? 'head' : null;
+    if (!loc) return null;
+    const its = pg.items.slice().sort((a, b) => a.o - b.o);
+    const wi = its.findIndex((i) => i.s.trim() === 'Wurf');
+    const hx = (re) => its.slice(wi, wi + 10).find((i) => re.test(i.s.trim()))?.x;
+    const xName = hx(/^Verletzung$/), xQuick = hx(/^Schnell/), xTreat = hx(/^Behandlung$/);
+    if (wi < 0 || xName == null || xQuick == null || xTreat == null) return null;
+    const keys = [];
+    for (let k = wi + 1, want = 2; k < its.length && want <= 12; k++) {
+      if (its[k].s.trim() === String(want) && Math.abs(its[k].x - its[wi].x) < 25) { keys.push(k); want++; }
+    }
+    if (keys.length < 11) return null;
+    const rows = keys.map((k, n) => {
+      const end = n + 1 < keys.length ? keys[n + 1] : its.length;
+      const part = { name: [], effect: [], quick: [], treat: [] };
+      for (let j = k + 1; j < end; j++) {
+        const it = its[j];
+        if (n + 1 === keys.length && (Math.abs(it.y - its[k].y) > 40 || it.h !== its[k].h || /^▶/.test(it.s.trim()))) break;
+        const col = it.x < xName + 25 ? 'name' : it.x >= xTreat - 12 ? 'treat' : it.x >= xQuick - 12 ? 'quick' : 'effect';
+        part[col].push(it.s);
+      }
+      const effect = tidy(part.effect.join(' '));
+      const mod = { all: 0, stats: {} };
+      const all = effect.replace(/[−—]/g, '–').match(/[–-]\s?(\d+) auf alle Aktionen(?!\s+mit)/);
+      if (all) mod.all = -all[1];
+      for (const x of effect.replace(/[−—]/g, '–').matchAll(/\b(INT|REF|GES|TCH|COO|WIL|GLK|BEW|KRA|EMP)\s*[–-]\s?(\d+)/g)) mod.stats[x[1]] = -x[2];
+      const up = effect.match(/Grundmalus für die Traumaprobe\s+steigt um (\d+)/);
+      return { roll: n + 2, name: tidy(part.name.join(' ')), effect, quick: tidy(part.quick.join(' ')).replace(/^[–-]\.?$/, '–'), treat: tidy(part.treat.join(' ')), base: up ? +up[1] : 0, mod };
+    });
+    if (rows.some((r) => !r.name || !r.effect)) return null;
+    return { loc, page: pageNo, dice: { n: 2, s: 6 }, title: loc === 'body' ? 'Kritische Verletzungen am Körper' : 'Kritische Verletzungen am Kopf', rows };
   }
   /** Running text of a page in the order of the PDF's content stream (keeps columns and side bars apart). */
   const flowText = (pg) => tidy(pg.items.slice().sort((a, b) => a.o - b.o).map((i) => i.s).join(' '));
@@ -1111,6 +1154,19 @@
         }
       }
     }
+    // death save ("Traumaprobe"): "Wirf 1W10. Wenn das Ergebnis unter deiner KRA liegt … eine 10 … scheitert … automatisch … zusätzlich mit +1"
+    {
+      const m = all.match(/Traumaprobe ablegen\.\s*Wirf (\d+)W(\d+)\.\s*Wenn das Ergebnis unter deiner (\p{Lu}{3}) liegt[^.]*\.\s*Wenn du eine (\d+) würfelst, scheitert die Traumaprobe automatisch\.(.{0,500}?zusätzlich mit \+(\d+) abgelegt.{0,700}?stirbst du\.)/su);
+      if (m) {
+        const i = flow.findIndex((t) => t.includes(m[0].slice(0, 80)));
+        const hit = all.match(/Tödlich Verwundete Charaktere erleiden immer eine (Kritische Verletzung)[^.]*\.\s*Darüber hinaus steigt ihr Traumaprobenmalus um (\d+)/);
+        const bonus = all.match(/Bonusschaden von (\d+) an, die direkt von den Trefferpunkten/);
+        info.deathSave = {
+          n: +m[1], die: +m[2], stat: m[3], fail: +m[4], step: +m[6], hitStep: hit ? +hit[2] : 0, critBonus: bonus ? +bonus[1] : 0, page: i + 1,
+          text: sentences(m[0].slice(m[0].indexOf('Wirf')), 7, 900),
+        };
+      }
+    }
     info.crit = {};
     for (const [k, name] of [['hi', 'Kritischer Erfolg'], ['lo', 'Kritischer Fehlschlag']]) {
       const m = all.match(new RegExp(`(${name})\\s*(?:◀\\s*)?(Wenn du mit einem W10 eine unmodifizierte (\\d+) würfelst.+?)(?=\\s*▶|\\s(?:Kritischer \\p{L}+ Wenn|Den Versuch)\\b|$)`, 'u'));
@@ -1132,5 +1188,5 @@
     return opts.map((o) => (o.endsWith('-') && suf ? o.slice(0, -1) + suf : o));
   }
 
-  root.CgParser = { parse, STATS, VERSION: 7, _npcBlocks: npcBlocks, _npcTiers: npcTiers, _flowText: flowText, _priceTables: priceTables, _gridTables: gridTables, _fashionTable: fashionTable, _pageShapes: pageShapes, _diceTables: diceTables, _pageItems: pageItems, _headings: headings };
+  root.CgParser = { parse, STATS, VERSION: 8, _critTable: critTable, _npcBlocks: npcBlocks, _npcTiers: npcTiers, _flowText: flowText, _priceTables: priceTables, _gridTables: gridTables, _fashionTable: fashionTable, _pageShapes: pageShapes, _diceTables: diceTables, _pageItems: pageItems, _headings: headings };
 })(typeof window !== 'undefined' ? window : globalThis);

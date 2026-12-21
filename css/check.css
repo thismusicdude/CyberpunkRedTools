@@ -65,3 +65,20 @@
 .ck-die.sm b { font-size: 24px; }
 .ck-die.six { border-color: var(--yellow); }
 .ck-die.six b { color: var(--yellow); }
+
+/* ---------- death saves & critical injuries (cg-trauma.js, CHAR//GEN and SOLO) ---------- */
+.tr-list { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 4px; font-size: 12px; }
+.tr-list li { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; padding: 4px 6px; border-left: 2px solid var(--red); background: rgba(255,42,61,.05); }
+.tr-list li.muted { border-left-color: var(--line-2); background: none; display: block; }
+.tr-list b { color: var(--red); font-weight: 600; }
+.tr-list small { color: var(--muted); margin-left: 4px; }
+.tr-list span, .tr-list em { grid-column: 1; color: var(--text); }
+.tr-list em { font-style: normal; color: var(--muted); font-size: 11px; }
+.tr-list .mini { grid-column: 2; grid-row: 1; align-self: start; }
+.tr-save { align-items: center; margin-bottom: 6px; }
+.tr-save .lbl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tr-save .muted { font-size: 11px; }
+.tr-save.hot .big { color: var(--red); }
+.tr-dead { margin: 0 0 6px; padding: 4px 8px; border: 1px solid var(--red); color: var(--red); font: 600 12px var(--head); letter-spacing: .08em; text-transform: uppercase; }
+.tr-ctl select { max-width: 170px; }
+@media print { .tr-ctl, .tr-list .mini, .tr-save .btn, .tr-save .link { display: none !important; } .tr-list li { background: none; border-left-color: #999; } .tr-list b { color: #000; } }

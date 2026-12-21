@@ -136,6 +136,7 @@ function pcBlock(sn, old) {
     kind: 'pc', id: sn.id, src: sn.id, at: sn.at, name: sn.name || sn.handle || sn.role || '?', handle: sn.handle, role: sn.role, ability: sn.ability,
     stats, pen, hp: sn.hp, hpNow: old?.hpNow ?? sn.hpNow ?? sn.hp, wound: sn.wound, death: sn.death, hum: sn.hum,
     luck: sn.stats.GLK, luckNow: old?.luckNow ?? sn.luck,
+    trauma: old?.trauma ?? (sn.trauma ? JSON.parse(JSON.stringify(sn.trauma)) : undefined),
     armor: head || body ? { name: armorName, head, body, headNow: old?.armor?.headNow ?? head, bodyNow: old?.armor?.bodyNow ?? body } : null,
     skills: sn.skills.map((s) => ({ name: s.name, att: s.att, lvl: s.lvl, v: (eff(stats[s.att]) || 0) + s.lvl })),
     weapons: sn.weapons.map((w) => ({ name: w.name, dmg: w.dmg, skill: w.skill, att: w.att, lvl: w.lvl, rof: w.rof, eq: w.eq,
@@ -171,6 +172,10 @@ function woundOf(b) {
 /* ---------------- render ---------------- */
 function blockHTML(b, ref) {
   const w = woundOf(b);
+  const I = coreInfo();
+  const dpen = CgTrauma.ready(I) ? CgTrauma.penalty(b, I) : +b.deathPen || 0;
+  const tr = CgTrauma.ready(I) ? CgTrauma.state(b) : null;
+  const crits = tr ? CgTrauma.injuries(b, I) : [];
   const stat = (k) => {
     const x = b.stats[k];
     const val = x == null ? '—' : x.alt != null ? `${x.v}<i>(${x.alt})</i>` : x.v;
@@ -185,11 +190,15 @@ function blockHTML(b, ref) {
         <input class="num" type="number" data-sb="hpNow" value="${esc(b.hpNow ?? '')}" aria-label="${esc(t('sHp'))}"><span>/ ${esc(b.hp ?? '?')}</span>
         <button class="mini" data-act="sb-hp" data-d="1" aria-label="+1">+</button></span>
       <span class="sb-kv"><small>${t('sWoundT')}</small> ${esc(b.wound ?? '—')}</span>
-      <span class="sb-kv" ${b.death != null ? `data-roll="death"` : ''} title="${esc(t('sDeathT'))}"><small>${t('sDeath')}</small> ${esc(b.death ?? '—')}${b.deathPen ? ` <i>+${b.deathPen}</i>` : ''}</span>
+      <span class="sb-kv" ${b.death != null ? `data-roll="death"` : ''} title="${esc(t('sDeathT'))}"><small>${t('sDeath')}</small> ${esc(b.death ?? '—')}${dpen ? ` <i>+${dpen}</i>` : ''}</span>
       ${b.kind === 'pc' ? `<span class="sb-kv"><small>${t('sLuck')}</small> <input class="num" type="number" min="0" data-sb="luckNow" value="${esc(b.luckNow ?? '')}"> / ${esc(b.luck ?? 0)}</span>
         <span class="sb-kv"><small>${t('sHum')}</small> ${esc(b.hum ?? '—')}</span>` : ''}
       ${w ? `<span class="sb-wound w-${w.key}" title="${esc(w.effect)}">${esc(w.name)}${w.mod ? ` ${w.mod}` : ''}</span>` : ''}
+      ${tr?.dead ? `<span class="sb-wound w-todlich">${t('sDead')}</span>` : ''}
     </div>
+    ${tr ? `<details class="npc-det sb-tr" data-det="tr" ${b.trOpen || crits.length || w?.key === 'todlich' ? 'open' : ''}><summary>${t('sCrits')} <small>${crits.length ? esc(crits.map((c) => c.row.name).join(', ')) : '—'}</small></summary>
+      ${CgTrauma.html(b, I, { printed: printedPage, compact: false,
+        extra: b.death != null ? `<button class="btn ${w?.key === 'todlich' ? 'btn-hot' : ''}" data-act="tr-save">${t('sDeath')}</button>${tr.pen || tr.dead ? `<button class="link" data-act="tr-reset">${t('sReset')}</button>` : ''}` : '' })}</details>` : ''}
     ${wpHTML(b, `
     ${A ? `<div class="sb-armor"><small>${t('sArmor')}</small> <span class="an">${esc(A.name || '—')}</span>
       <label>${t('sHead')} SW <input class="num" type="number" min="0" data-sb="armor.headNow" value="${esc(A.headNow ?? '')}"><i>/${esc(A.head ?? 0)}</i></label>
@@ -291,7 +300,9 @@ function blkOf(ref) {
 const ownerName = (ref, b) => (ref.startsWith('npc:') ? S.npcs.find((n) => 'npc:' + n.id === ref)?.name : ref === 'draft' ? S.draft.name : null) || b.name;
 function woundParts(b) {
   const w = woundOf(b);
-  return w?.mod ? [{ label: w.name, short: 'Wunde', value: w.mod }] : [];
+  const out = w?.mod ? [{ label: w.name, short: 'Wunde', value: w.mod }] : [];
+  if (CgTrauma.ready(coreInfo())) for (const c of CgTrauma.mods(b, coreInfo()).list) if (c.all) out.push({ label: c.name, short: 'Krit.', value: c.all });
+  return out;
 }
 function statPart(b, k) {
   const x = b.stats[k];
@@ -338,6 +349,14 @@ function sbRoll(ref, what) {
     if (b.stats[idx] == null) return;
     const title = `${who}: ${statName(idx)}`;
     return CgCheck.run({ ...base, title, parts: [...rollParts(b, 'stat', idx), ...woundParts(b)], dv: I.dv || [], onResult: logRoll(b, title) });
+  }
+  if (kind === 'death' && CgTrauma.ready(I)) {
+    const R = CgTrauma.rules(I);
+    return CgTrauma.roll(b, { info: I, value: +b.death, title: `${who}: ${t('sDeath')}`, page: printedPage(R.page),
+      onDone: (ok, v, pen) => {
+        addLog(b.kind === 'pc' ? 'pc' : 'npc', `${who}: ${t('sDeath')}`, `${R.n}W${R.die}=${v}${pen ? ` +${pen}` : ''} → ${t(ok ? 'sDeathOk' : 'sDeathFail')}`);
+        save(); renderTab();
+      } });
   }
   if (kind === 'death') {
     // death save: 1d10 + the penalty so far must stay under the value; a 10 always fails; every save raises the penalty
@@ -401,8 +420,26 @@ const SB_ACTS = {
     const b = blkOf(el.closest('[data-blk]').dataset.blk);
     if (!b) return;
     b.hpNow = Math.min(+b.hp || 99, (+b.hpNow || 0) + +el.dataset.d);
-    if (b.hpNow >= 1) b.deathPen = 0; // stabilized: the death save penalty starts over
+    if (b.hpNow >= 1) { b.deathPen = 0; if (b.trauma) CgTrauma.stabilise(b); } // stabilized: the death save penalty starts over
     save(); renderTab();
+  },
+  'tr-save': (el) => { const ref = el.closest('[data-blk]')?.dataset.blk; if (ref) sbRoll(ref, 'death'); },
+  'tr-reset': (el) => { const b = blkOf(el.closest('[data-blk]')?.dataset.blk || ''); if (!b) return; const T = CgTrauma.state(b); T.pen = 0; T.dead = false; save(); renderTab(); },
+  'tr-del': (el) => { const b = blkOf(el.closest('[data-blk]')?.dataset.blk || ''); if (!b) return; CgTrauma.remove(b, +el.dataset.i); save(); renderTab(); },
+  'tr-crit': (el) => {
+    const ref = el.closest('[data-blk]')?.dataset.blk || '';
+    const b = blkOf(ref);
+    const I = coreInfo(), T = CgTrauma.tables(I)[el.dataset.loc];
+    if (!b || !T) return;
+    const who = ownerName(ref, b);
+    const ok = CgTrauma.rollCrit(b, { info: I, loc: el.dataset.loc, title: `${who}: ${T.title}`, page: printedPage(T.page),
+      onDone: (row, bonus) => {
+        if (!row) return;
+        if (bonus && b.hpNow !== '' && b.hpNow != null) b.hpNow = (+b.hpNow || 0) - bonus;
+        addLog(b.kind === 'pc' ? 'pc' : 'npc', `${who}: ${T.title}`, `${row.roll} → ${row.name}${bonus ? ` (−${bonus} TP)` : ''}`);
+        save(); renderTab();
+      } });
+    if (!ok) toast(t('sCritsFull'), true);
   },
   'sb-fight': (el) => {
     const n = S.npcs.find((x) => x.id === el.dataset.id);
@@ -425,7 +462,13 @@ const SB_ACTS = {
     save(); renderTab();
   },
 };
-function sbChange(act, v) {
+function sbChange(act, v, el) {
+  if (act === 'tr-add') {
+    const b = blkOf(el?.closest('[data-blk]')?.dataset.blk || '');
+    const [loc, roll] = v.split(':');
+    if (b && loc) CgTrauma.add(b, loc, +roll);
+    return true;
+  }
   if (act === 'sb-tier') { S.draft.tier = v; return true; }
   if (act === 'sb-pick') { if (v !== '') S.draft.blk = npcBlock(CORE.npcs[+v]); return true; }
   return false;
@@ -452,6 +495,7 @@ document.addEventListener('toggle', (e) => {
   if (!b) return;
   if (k === 'sk' && !!b.skOpen !== d.open) { b.skOpen = d.open; save(); }
   if (k === 'wp' && !b.wpClosed !== d.open) { b.wpClosed = !d.open; save(); }
+  if (k === 'tr' && !!b.trOpen !== d.open) { b.trOpen = d.open; save(); }
 }, true);
 document.addEventListener('dblclick', (e) => {
   const r = e.target.closest('[data-roll]');

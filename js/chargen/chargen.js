@@ -898,7 +898,7 @@ const A = {
     renderRoster();
     toast('Gelöscht.');
   },
-  print: () => { if (S.wiz != null) { S.wiz = null; done(); } setTimeout(() => window.print(), 50); },
+  print: () => { if (S.wiz != null) { S.wiz = null; done(); } renderPrintSheet(); setTimeout(() => window.print(), 50); },
   'export-txt': () => download(fileName('txt'), sheetText(), 'text/plain'),
   'export-json': () => download(fileName('json'), JSON.stringify(S, null, 1), 'application/json'),
   'import-json': () => $('#importInput').click(),
@@ -928,7 +928,7 @@ function soloSnapshot() {
     id: S.id, at: Date.now(), name: S.name || '', handle: S.handle || '',
     role: role().name, ability: role().ability || '',
     stats: Object.fromEntries(STATS.map((k) => [k, +S.stats[k] || 0])), pen,
-    hp: d.hp, hpNow: hpNow(), wound: d.wound, death: d.death, hum: d.hum, luck: luckNow(),
+    hp: d.hp, hpNow: hpNow(), wound: d.wound, death: d.death, hum: d.hum, luck: luckNow(), trauma: JSON.parse(JSON.stringify(CgTrauma.state(PS()))),
     armor: { head: armor('Kopf'), body: armor('Körper') },
     skills: sheetSkills().filter((s) => s.att).map((s) => ({ name: baseName(s.name), lvl: +s.lvl || 0, att: s.att })),
     weapons: S.inv.filter((x) => x.cat === 'weapon').map((it) => ({

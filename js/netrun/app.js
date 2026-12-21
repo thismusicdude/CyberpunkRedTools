@@ -38,6 +38,22 @@ const CATALOG = {
 };
 const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 const CATALOG_N = Object.fromEntries(Object.entries(CATALOG).map(([k, v]) => [norm(k), { name: k, group: v }]));
+/** German card names (German core rulebook) shown on German pages; the state keeps the deck's names. */
+const CARD_DE = {
+  'Eraser': 'Verwischen', 'See Ya': 'Seh dich', 'Worm': 'Wurm', 'Armor': 'Panzer', 'Shield': 'Schild',
+  'Banhammer': 'Bannhammer', 'Sword': 'Schwert', 'Deckkrash': 'DeckKrash', 'Hellbolt': 'Höllenblitz', 'Nervescrub': 'Nervenfetzer',
+  'Poison Flatline': 'Giftiger Tod', 'Superglue': 'Superkleber', 'Vrizzbolt': 'Hirnblitz',
+  'Dragon': 'Drache', 'Sabertooth': 'Säbelzahntiger', 'Asp': 'Viper', 'Giant': 'Riese', 'Hellhound': 'Höllenhund',
+  'Kraken': 'Krake', 'Liche': 'Lich', 'Raven': 'Rabe', 'Scorpion': 'Skorpion', 'Skunk': 'Stinktier', 'Wisp': 'Irrlicht',
+  'Efreet': 'Ifrit', 'Control Node': 'Kontrollknoten', 'File': 'Datei', 'Password': 'Passwort',
+};
+/** Display name of a card in the language of the page. */
+const cardName = (name) => (lang === 'de' && CARD_DE[CATALOG_N[norm(String(name ?? ''))]?.name]) || name;
+/** Value abbreviation with its full term as hover hint (key of the short form, e.g. 'stPER'). */
+const ABBR_FULL = { stPER: 'fPER', stSPD: 'fSPD', stATK: 'fATK', stDEF: 'fDEF', stREZ: 'fREZ', stIF: 'stIface', stNA: 'stActions', stCN: 'stCombat', stDV: 'fDV' };
+/** Console file name of a card ("kontrollknoten.dat"). */
+const cardFile = (name) => String(cardName(name)).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '_');
+const abbr = (k) => (ABBR_FULL[k] ? `<abbr title="${esc(t(ABBR_FULL[k]))}">${esc(t(k))}</abbr>` : esc(t(k)));
 const INTERACT_KEY = { 'Password': 'actPassword', 'File': 'actFile', 'Control Node': 'actControlNode' };
 const actLabel = (name, fallback = 'interactGeneric') => t(INTERACT_KEY[name] || fallback);
 
@@ -339,7 +355,7 @@ function moveCard(id, fid) {
   mutate(() => {
     hit.floor.cards.splice(hit.index, 1);
     to.cards.push(hit.card);
-  }, t('logToFloor', { name: hit.card.name, n: floorNo(fid) }));
+  }, t('logToFloor', { name: cardName(hit.card.name), n: floorNo(fid) }));
 }
 
 const A = {
@@ -429,23 +445,23 @@ const A = {
   }, () => (state.runnerFloor ? t('logRunnerIn', { n: floorNo(fid) }) : t('logRunnerOut'))),
 
   /* architecture cards */
-  'reveal': (el, id) => { const { card } = findCard(id); mutate(() => (card.revealed = !card.revealed), t(card.revealed ? 'logCardHidden' : 'logCardRevealed', { name: card.name })); },
+  'reveal': (el, id) => { const { card } = findCard(id); mutate(() => (card.revealed = !card.revealed), t(card.revealed ? 'logCardHidden' : 'logCardRevealed', { name: cardName(card.name) })); },
   'derez': (el, id) => {
     const { card } = findCard(id);
     mutate(() => {
       card.derezzed = !card.derezzed;
       if (card.derezzed) { card.revealed = true; if (card.rezMax != null) card.rez = 0; }
       else if (card.rezMax != null && !card.rez) card.rez = card.rezMax;
-    }, () => t(card.derezzed ? 'logDerezzed' : 'logReactivated', { name: card.name }));
+    }, () => t(card.derezzed ? 'logDerezzed' : 'logReactivated', { name: cardName(card.name) }));
   },
   'interact': (el, id) => {
     const { card } = findCard(id);
     mutate(() => { card.interacted = !card.interacted; if (card.interacted) card.revealed = true; },
-      () => t(card.interacted ? 'logInteractOk' : 'logInteractUndo', { name: card.name, act: actLabel(card.name) }));
+      () => t(card.interacted ? 'logInteractOk' : 'logInteractUndo', { name: cardName(card.name), act: actLabel(card.name) }));
   },
   'remove': (el, id) => {
     const hit = findCard(id);
-    mutate(() => hit.floor.cards.splice(hit.index, 1), t('logRemoved', { name: hit.card.name, n: floorNo(hit.floor.id) }));
+    mutate(() => hit.floor.cards.splice(hit.index, 1), t('logRemoved', { name: cardName(hit.card.name), n: floorNo(hit.floor.id) }));
   },
   'dv': (el, id) => {
     const { card } = findCard(id);
@@ -461,27 +477,27 @@ const A = {
     mutate(() => {
       if (p.rezzed) { p.rezzed = false; p.derezzed = false; }
       else { p.rezzed = true; p.spent = false; p.used = false; }
-    }, t(p.rezzed ? 'logPDeact' : 'logPRez', { name: p.name }));
+    }, t(p.rezzed ? 'logPDeact' : 'logPRez', { name: cardName(p.name) }));
   },
   'p-derez': (el, id) => {
     const p = findProg(id);
     mutate(() => { p.derezzed = !p.derezzed; if (p.derezzed) { p.rezzed = true; if (p.rezMax != null) p.rez = 0; } else if (p.rezMax != null && !p.rez) p.rez = p.rezMax; },
-      () => t(p.derezzed ? 'logPDerez' : 'logPUnderez', { name: p.name }));
+      () => t(p.derezzed ? 'logPDerez' : 'logPUnderez', { name: cardName(p.name) }));
   },
   'p-used': (el, id) => {
     const p = findProg(id);
-    mutate(() => { p.used = !p.used; }, p.used ? null : t('logPUsed', { name: p.name, n: state.turn }));
+    mutate(() => { p.used = !p.used; }, p.used ? null : t('logPUsed', { name: cardName(p.name), n: state.turn }));
   },
   'p-spent': (el, id) => {
     const p = findProg(id);
     mutate(() => {
       p.spent = !p.spent;
       if (p.spent) { p.rezzed = false; p.derezzed = false; p.used = false; }
-    }, () => t(p.spent ? 'logPSpent' : 'logPAvail', { name: p.name }));
+    }, () => t(p.spent ? 'logPSpent' : 'logPAvail', { name: cardName(p.name) }));
   },
   'p-destroy': (el, id) => {
     const p = findProg(id);
-    mutate(() => { state.programs = state.programs.filter((x) => x !== p); }, t('logPDestroyed', { name: p.name }));
+    mutate(() => { state.programs = state.programs.filter((x) => x !== p); }, t('logPDestroyed', { name: cardName(p.name) }));
   },
 
   /* misc */
@@ -490,7 +506,7 @@ const A = {
     if (!c) return;
     const hidden = (ui.playerView || IS_PLAYER) && (c.revealed === false || c.spent);
     $('#zoomImg').src = hidden ? deck.back : info(c.name).url;
-    $('#zoomCap').textContent = hidden ? t('hidden') : c.name;
+    $('#zoomCap').textContent = hidden ? t('hidden') : cardName(c.name);
     $('#zoom').hidden = false;
   },
 };
@@ -508,7 +524,7 @@ function autoDerez(c) {
   if (c.rez === 0 && !c.derezzed) {
     c.derezzed = true;
     if ('revealed' in c) c.revealed = true; else c.rezzed = true;
-    log(t('logAutoDerez', { name: c.name }));
+    log(t('logAutoDerez', { name: cardName(c.name) }));
   }
 }
 
@@ -529,11 +545,14 @@ const LAYOUTS = {
     { k: 'combat', x0: 0.514, x1: 0.884, y0: 0.748, y1: 0.816 },
   ],
 };
+/** Value labels in the language of the page (German book: WAH TEM ANG VER ITG; Interface, NET-Aktionen, Kampfwert). */
 const STAT_LABELS = {
-  ice: [['per', 'PER'], ['spd', 'SPD'], ['atk', 'ATK'], ['def', 'DEF']],
-  program: [['atk', 'ATK'], ['def', 'DEF']],
-  demon: [['iface', 'IF', 'statIface'], ['actions', 'NA', 'statActions'], ['combat', 'CN', 'statCombat']],
+  ice: [['per', 'stPER'], ['spd', 'stSPD'], ['atk', 'stATK'], ['def', 'stDEF']],
+  program: [['atk', 'stATK'], ['def', 'stDEF']],
+  demon: [['iface', 'stIF'], ['actions', 'stNA'], ['combat', 'stCN']],
 };
+/** Card class in the language of the page. */
+const grpLabel = (g) => (g?.id && g.id !== 'other' ? t('grp_' + g.id.replace('-', '')) : g?.label) || t('groupOther');
 function layoutFor(c) {
   if (c.group === 'other') return null;
   return c.kind === 'ice' ? 'ice' : c.kind === 'program' ? 'program' : c.kind === 'demon' ? 'demon' : null;
@@ -544,7 +563,7 @@ function statLine(name) {
   const st = cardStats[norm(name)];
   if (!lay || !st) return '';
   const parts = STAT_LABELS[lay].filter(([k]) => st[k] != null)
-    .map(([k, l, tk]) => `<span${tk ? ` title="${esc(t(tk))}"` : ''}>${l}<b>${st[k]}</b></span>`);
+    .map(([k, l, tk]) => `<span>${abbr(l)}<b>${st[k]}</b></span>`);
   return parts.length ? `<div class="stats">${parts.join('')}</div>` : '';
 }
 
@@ -716,15 +735,15 @@ function renderLibrary() {
   if (IS_PLAYER) return;
   const q = norm(ui.filter || '');
   const html = GROUPS.map((g) => {
-    const cards = [...deck.cards.values()].filter((c) => c.group === g.id && (!q || norm(c.name).includes(q)));
+    const cards = [...deck.cards.values()].filter((c) => c.group === g.id && (!q || norm(c.name).includes(q) || norm(cardName(c.name)).includes(q)));
     if (!cards.length) return '';
-    cards.sort((a, b) => a.name.localeCompare(b.name));
-    return `<div class="lib-group"><h4><i style="background:${g.bar}"></i>${esc(g.label || t('groupOther'))}</h4><div class="lib-grid">${
+    cards.sort((a, b) => cardName(a.name).localeCompare(cardName(b.name)));
+    return `<div class="lib-group"><h4><i style="background:${g.bar}"></i>${esc(grpLabel(g))}</h4><div class="lib-grid">${
       cards.map((c) => {
         const used = inUse(c.name);
         return `<div role="button" tabindex="0" class="lib-card" data-act="add" data-name="${esc(c.name)}" draggable="true"
-          title="${esc(t('libAvail', { name: c.name, n: used }))}">
-          <img src="${c.url}" alt="" loading="lazy">${used ? `<span class="avail">${used}×</span>` : ''}<span class="lname">${esc(c.name)}</span></div>`;
+          title="${esc(t('libAvail', { name: cardName(c.name), n: used }))}">
+          <img src="${c.url}" alt="" loading="lazy">${used ? `<span class="avail">${used}×</span>` : ''}<span class="lname">${esc(cardName(c.name))}</span></div>`;
       }).join('')}</div></div>`;
   }).join('');
   $('#library').innerHTML = html || `<p class="panel-hint">${esc(t('libNoMatch'))}</p>`;
@@ -736,10 +755,10 @@ function rezHTML(c, showNumbers = true) {
   const bar = `<div class="rezbar ${pct > 0 && pct <= 34 ? 'low' : ''}"><i style="width:${pct}%"></i></div>`;
   if (!showNumbers) return c.rezMax ? bar : '';
   return `<div class="rez gm-tool-lite">
-      <span class="lbl">REZ</span>
-      <button class="mini" data-act="rez-dec" title="−1 REZ">−</button>
+      <span class="lbl">${abbr('stREZ')}</span>
+      <button class="mini" data-act="rez-dec" title="−1 ${t('stREZ')}">−</button>
       <span><input class="num" type="number" min="0" data-field="rez" value="${c.rez ?? ''}" placeholder="–" aria-label="${esc(t('rezCur'))}"><span class="sep">/</span><input class="num" type="number" min="0" data-field="rezMax" value="${c.rezMax ?? ''}" placeholder="?" title="${esc(t('tRezMax'))}" aria-label="${esc(t('rezMaxAria'))}"></span>
-      <button class="mini" data-act="rez-inc" title="+1 REZ">+</button>
+      <button class="mini" data-act="rez-inc" title="+1 ${t('stREZ')}">+</button>
     </div>${bar}`;
 }
 
@@ -797,7 +816,7 @@ function archCardHTML(c, P) {
   let meta = '';
   if (!P) {
     if (isFloor) {
-      meta = `<div class="dvs">${[6, 8, 10, 12].map((v) => `<button class="mini ${c.dv === v ? 'on' : ''}" data-act="dv" data-v="${v}" title="${esc(t('tDv'))}">DV${v}</button>`).join('')}</div>
+      meta = `<div class="dvs">${[6, 8, 10, 12].map((v) => `<button class="mini ${c.dv === v ? 'on' : ''}" data-act="dv" data-v="${v}" title="${esc(t('tDv'))}">${esc(t('stDV'))}${v}</button>`).join('')}</div>
         ${termNoteHTML(c, true)}`;
     } else meta = rezHTML(c);
   } else if (!isFloor && c.revealed) meta = rezHTML(c, false);
@@ -813,8 +832,8 @@ function archCardHTML(c, P) {
     </div>`;
 
   return `<div class="slot ${side ? 'side' : ''}" data-uid="${c.uid}" ${P ? '' : 'draggable="true"'}>
-    <div class="cardbox" data-act="zoom"><div class="card ${cls}" style="--rot:${rot}deg"><img src="${src}" alt="${hiddenForPlayer ? esc(t('altHidden')) : esc(c.name)}">${token}</div>${stamp}</div>
-    <span class="cname">${hiddenForPlayer ? '???' : esc(c.name)}</span>
+    <div class="cardbox" data-act="zoom"><div class="card ${cls}" style="--rot:${rot}deg"><img src="${src}" alt="${hiddenForPlayer ? esc(t('altHidden')) : esc(cardName(c.name))}">${token}</div>${stamp}</div>
+    <span class="cname">${hiddenForPlayer ? '???' : esc(cardName(c.name))}</span>
     ${P ? '' : statLine(c.name)}${meta}${tools}
   </div>`;
 }
@@ -822,7 +841,7 @@ function archCardHTML(c, P) {
 /** A shared data note in the player view: green console output ("cat password.dat"). */
 function termNoteHTML(c, gm = false) {
   // the small console shows only the first line; the rest is in the full view (players) or the editor (GM)
-  const file = c.name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  const file = cardFile(c.name);
   const lines = (c.note || '').trim().split('\n').filter((l) => l.trim());
   const more = lines.length > 1 ? `<span class="term-more">+${lines.length - 1}</span>` : '';
   const first = lines.length
@@ -830,7 +849,7 @@ function termNoteHTML(c, gm = false) {
     : `<div class="term-l term-first term-empty"><span class="term-txt">${esc(t('termEmptyGM'))}</span></div>`;
   const act = gm ? 'note-edit' : 'term-open';
   const tip = gm ? t('tNoteEdit') : t('tTermOpen');
-  return `<div class="term-note ${gm ? 'term-gm' : ''}" role="button" tabindex="0" data-act="${act}" title="${esc(tip)}" aria-label="${esc(c.name)}: ${esc(tip)}"><div class="term-cmd">$ ${gm ? 'nano' : 'cat'} ${esc(file)}.dat</div>${first}</div>`;
+  return `<div class="term-note ${gm ? 'term-gm' : ''}" role="button" tabindex="0" data-act="${act}" title="${esc(tip)}" aria-label="${esc(cardName(c.name))}: ${esc(tip)}"><div class="term-cmd">$ ${gm ? 'nano' : 'cat'} ${esc(file)}.dat</div>${first}</div>`;
 }
 
 /* ---------- program status: one value instead of four flags ---------- */
@@ -843,8 +862,8 @@ function setProgStatus(p, s) {
     if (was === 'derez' && p.rezMax != null && !p.rez) p.rez = p.rezMax; // back up: full REZ again
     Object.assign(p, { rezzed: s === 'rez' || s === 'used' || s === 'derez', used: s === 'used', derezzed: s === 'derez', spent: s === 'spent' });
     if (s === 'derez' && p.rezMax != null) p.rez = 0;
-  }, () => (s === 'row' ? t(was === 'spent' ? 'logPAvail' : 'logPDeact', { name: p.name })
-    : t({ rez: 'logPRez', used: 'logPUsed', derez: 'logPDerez', spent: 'logPSpent' }[s], { name: p.name, n: state.turn })));
+  }, () => (s === 'row' ? t(was === 'spent' ? 'logPAvail' : 'logPDeact', { name: cardName(p.name) })
+    : t({ rez: 'logPRez', used: 'logPUsed', derez: 'logPDerez', spent: 'logPSpent' }[s], { name: cardName(p.name), n: state.turn })));
 }
 
 function renderPrograms() {
@@ -874,8 +893,8 @@ function renderPrograms() {
       </div>`;
     return `<div class="pcol st-${st} ${p.rezzed ? 'up' : ''}">
       <div class="slot ${side ? 'side' : ''} ${p.rezzed && !p.derezzed ? 'active' : ''}" data-uid="${p.uid}">
-        <div class="cardbox" data-act="zoom"><div class="card ${p.derezzed ? 'derezzed' : ''}" style="--rot:${rot}deg"><img src="${src}" alt="${esc(p.name)}"></div>${stamp}</div>
-        <span class="cname">${esc(p.name)}</span>
+        <div class="cardbox" data-act="zoom"><div class="card ${p.derezzed ? 'derezzed' : ''}" style="--rot:${rot}deg"><img src="${src}" alt="${esc(cardName(p.name))}"></div>${stamp}</div>
+        <span class="cname">${esc(cardName(p.name))}</span>
         <div class="p-stats">${P ? '' : statLine(p.name)}</div>
         <div class="p-rez">${P ? rezHTML(p, false) : rezHTML(p)}</div>
         ${tools}

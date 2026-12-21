@@ -62,7 +62,7 @@ function cpOpen(name) {
     <div class="cp-card">
       <img src="${c.url}" alt="">
       <div class="cp-info">
-        <b class="cp-name">${esc(name)}</b>
+        <b class="cp-name">${esc(cardName(name))}</b>
         <small class="muted">${esc(g?.label || t('groupOther'))}</small>
         ${statLine(name)}
         ${used ? `<small class="cp-used">${esc(t('cpInUse', { n: used }))}</small>` : ''}
@@ -78,7 +78,7 @@ function cpOpen(name) {
 function cpDone(name, toDeck = cpIsProg(name)) {
   cpClose();
   const where = toDeck ? t('cpDeck') : t('cpFloor', { n: floorNo(ui.selected) });
-  toast(t('cpAdded', { name, where }));
+  toast(t('cpAdded', { name: cardName(name), where }));
   cpFlash(name, toDeck);
 }
 

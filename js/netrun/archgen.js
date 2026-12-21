@@ -226,7 +226,7 @@ function renderGen(status) {
   const floorLi = (f) => `<li class="${f.lobby ? 'lobby' : ''}">
       <span class="gf">${f.branch ? String.fromCharCode(65 + f.branch) + f.pos : f.pos}</span>
       <span class="gr">${f.lobby ? '1W6' : '3W6'}=${f.r}</span>
-      <span class="gc">${f.entries.map((e) => `<b class="${e.known ? '' : 'unk'}">${esc(e.name)}${e.dv ? ` <small>DV${e.dv}</small>` : ''}</b>`).join(' ')}</span>
+      <span class="gc">${f.entries.map((e) => `<b class="${e.known ? '' : 'unk'}">${esc(cardName(e.name))}${e.dv ? ` <small>${esc(t('stDV'))}${e.dv}</small>` : ''}</b>`).join(' ')}</span>
       <span class="gt">${esc(f.text)}</span></li>`;
   const P = gen.preview;
   m.innerHTML = `<div class="gen-box">
@@ -242,20 +242,20 @@ function renderGen(status) {
       <div class="gen-status ${status?.err ? 'err' : ''}">${esc(status?.msg || '')}</div>` : `
       <div class="gen-opts">
         <div><span class="glbl">${t('genDiff')}</span>
-          <div class="gseg">${[0, 1, 2, 3].map((i) => `<button class="${gen.diff === i ? 'on' : ''}" data-act="gen-diff" data-i="${i}">${t('diff' + i)}${T.dvs[i] ? ` <small>DV${T.dvs[i]}</small>` : ''}</button>`).join('')}</div></div>
+          <div class="gseg">${[0, 1, 2, 3].map((i) => `<button class="${gen.diff === i ? 'on' : ''}" data-act="gen-diff" data-i="${i}">${t('diff' + i)}${T.dvs[i] ? ` <small>${esc(t('stDV'))}${T.dvs[i]}</small>` : ''}</button>`).join('')}</div></div>
         <div><span class="glbl">${t('genFloors')}</span>
           <label class="gopt"><input type="radio" name="gfl" value="auto" ${gen.floorsAuto ? 'checked' : ''}> 3W6</label>
           <label class="gopt"><input type="radio" name="gfl" value="fix" ${gen.floorsAuto ? '' : 'checked'}> <input type="number" class="num" id="genN" min="1" max="40" value="${gen.floors}"></label></div>
         <div><label class="gopt"><input type="checkbox" id="genBr" ${gen.branches ? 'checked' : ''}> ${t('genBranches')}</label></div>
         <div><span class="glbl">${t('genDemon')}</span>
-          <select id="genDemon">${['auto', 'Imp', 'Efreet', 'Balron', 'none'].map((v) => `<option value="${v}" ${gen.demon === v ? 'selected' : ''}>${v === 'auto' ? t('genDemonAuto', { d: DEMON_BY_DIFF[gen.diff] }) : v === 'none' ? t('genDemonNone') : v}</option>`).join('')}</select></div>
+          <select id="genDemon">${['auto', 'Imp', 'Efreet', 'Balron', 'none'].map((v) => `<option value="${v}" ${gen.demon === v ? 'selected' : ''}>${v === 'auto' ? t('genDemonAuto', { d: cardName(DEMON_BY_DIFF[gen.diff]) }) : v === 'none' ? t('genDemonNone') : cardName(v)}</option>`).join('')}</select></div>
       </div>
       <div class="gen-act">
         <button class="btn btn-hot" data-act="gen-roll">${t('genRoll')}</button>
         <button class="btn" data-act="gen-apply" ${P ? '' : 'disabled'}>${t('genApply')}</button>
       </div>
       ${P ? `<div class="gen-prev">
-        <p class="gen-steps">${P.steps.map(esc).join(' · ')}${P.branches ? ' · ' + esc(t('genSplit', { m: P.main, b: P.branches, l: P.len })) : ''}${P.demon ? ' · ' + esc(t('genDemonIs', { d: P.demon })) : ''}</p>
+        <p class="gen-steps">${P.steps.map(esc).join(' · ')}${P.branches ? ' · ' + esc(t('genSplit', { m: P.main, b: P.branches, l: P.len })) : ''}${P.demon ? ' · ' + esc(t('genDemonIs', { d: cardName(P.demon) })) : ''}</p>
         <ol class="gen-list">${P.floors.map((f, i) => (f.branch && (i === 0 || P.floors[i - 1].branch !== f.branch)
           ? `<li class="gsep">${esc(t('genBranchHead', { b: String.fromCharCode(65 + f.branch), f: f.from }))}</li>` : '') + floorLi(f)).join('')}</ol>
       </div>` : `<p class="gen-p muted">${t('genIntro')}</p>`}

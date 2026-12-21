@@ -1112,3 +1112,5 @@ body.player-window .wire-show { display: block; }
 .printbtn:not([hidden]) + .burger { margin-left: 0; }
 @media (max-width: 480px) { .printbtn span { display: none; } .printbtn { padding: 0 10px; } }
 @media (max-width: 800px) { .topbar:has(> .printbtn:not([hidden])) .brand { max-width: calc(100vw - 146px); } }
+/* value abbreviations: the full term shows as hover hint */
+abbr[title] { text-decoration: none; cursor: help; }

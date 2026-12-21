@@ -150,4 +150,13 @@
   .nmp text { font-family: "Helvetica Neue", Arial, sans-serif; fill: #000; }
   .nmp-no { font-size: 11px; font-weight: 700; }
   .nmp-l { font-size: 9px; font-weight: 400; }
+  /* glossary: always its own last page, so it can be left out once printed */
+  .ps abbr { text-decoration: none; }
+  .pn-gloss { break-before: page; page-break-before: always; }
+  .pn-gloss h2 { font: 700 13pt var(--head, Arial); letter-spacing: .06em; text-transform: uppercase; margin: 0 0 1mm; border-bottom: 1.4pt solid #000; padding-bottom: 1mm; }
+  .pn-gloss p { margin: 0 0 3mm; font-size: 8pt; color: #333; }
+  .pn-gloss table { border-collapse: collapse; width: 100%; max-width: 110mm; }
+  .pn-gloss th { text-align: left; font: 600 7pt var(--head, Arial); letter-spacing: .06em; text-transform: uppercase; border-bottom: 1.4pt solid #000; padding: 1mm 2mm; }
+  .pn-gloss td { border-bottom: .6pt solid #000; padding: 1.6mm 2mm; font-size: 10pt; }
+  .pn-gloss td:first-child { font: 700 11pt var(--head, Arial); width: 30mm; }
   }

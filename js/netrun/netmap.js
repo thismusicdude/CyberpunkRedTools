@@ -52,7 +52,7 @@ function boardMapNodes(L) {
   const shown = viewFloorId();
   return state.floors.map((f) => {
     const p = L.pos.get(f.id);
-    const names = f.cards.map((c) => (P && !c.revealed ? '?' : c.name));
+    const names = f.cards.map((c) => (P && !c.revealed ? '?' : cardName(c.name)));
     const cls = [state.runnerFloor === f.id ? 'runner' : '', f.id === shown ? 'sel' : '', nmLinking === f.id ? 'linking' : '',
       f.cards.length && f.cards.every((c) => c.revealed) ? 'open' : ''].join(' ');
     const off = !!nmLinking && (f.id === nmLinking || isBelow(nmLinking, f.id)); // a floor cannot hang on itself or on a floor above it
@@ -305,9 +305,9 @@ function previewMapNodes(P) {
   });
   const L = treeLayout(tree);
   const nodes = tree.map(({ id, f }) => ({ ...L.pos.get(id), id,
-    names: f.entries.map((e) => e.name + (e.dv ? ` DV${e.dv}` : '')), cls: f.lobby ? 'lobby' : '' }));
+    names: f.entries.map((e) => cardName(e.name) + (e.dv ? ` ${t('stDV')}${e.dv}` : '')), cls: f.lobby ? 'lobby' : '' }));
   // the demon sits with the Control Node
-  if (P.demon) { const cn = nodes.find((n) => n.names.some((x) => x.startsWith('Control Node'))); if (cn) cn.names.push(P.demon); }
+  if (P.demon) { const cn = nodes.find((n) => n.names.some((x) => x.startsWith(cardName('Control Node')))); if (cn) cn.names.push(cardName(P.demon)); }
   return nodes;
 }
 // put the map above the roll list of the preview

@@ -8,7 +8,7 @@
 'use strict';
 
 let termOpen = null; // { uid, edit }
-const termFile = (c) => c.name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '.dat';
+const termFile = (c) => cardFile(c.name) + '.dat';
 
 function termBox() {
   let m = $('#termView');
@@ -37,16 +37,16 @@ function termViewHTML(hit, P) {
   const lines = (P && !state.shareNotes ? '' : c.note || '').trim().split('\n').filter((l, i, a) => l.trim() || a.length > 1);
   let k = 0;
   const line = (cls, html) => `<div class="term-row ${cls}" style="--d:${k++}">${html}</div>`;
-  return `<div class="term-screen" role="dialog" aria-modal="true" aria-label="${esc(c.name)}">
+  return `<div class="term-screen" role="dialog" aria-modal="true" aria-label="${esc(cardName(c.name))}">
     <div class="term-bar"><span>NET//TERMINAL — ${esc(t('floorWord'))} ${esc(no)}</span>
       <button class="term-x" data-act="term-close" title="${esc(t('termClose'))}" aria-label="${esc(t('termClose'))}">✕</button></div>
     <div class="term-body">
       ${line('dim', `$ ssh netrunner@floor-${esc(no.toLowerCase())}`)}
       ${line('dim', esc(t('termConnected')))}
       ${line('', `$ stat ${esc(termFile(c))}`)}
-      ${line('kv', `<b>${esc(t('termType'))}</b><span>${esc(c.name.toUpperCase())}</span>`)}
+      ${line('kv', `<b>${esc(t('termType'))}</b><span>${esc(cardName(c.name).toUpperCase())}</span>`)}
       ${line('kv', `<b>${esc(t('floorWord'))}</b><span>${esc(no)}${f.label ? ` · ${esc(f.label)}` : ''}</span>`)}
-      ${line('kv', `<b>DV</b><span>${esc(dv)}</span>`)}
+      ${line('kv', `<b>${abbr('stDV')}</b><span>${esc(dv)}</span>`)}
       ${line('kv', `<b>${esc(t('termStatus'))}</b><span>${esc(status)}</span>`)}
       ${line('', `$ cat ${esc(termFile(c))}`)}
       ${lines.length ? lines.map((l) => line('data', esc(l) || '&nbsp;')).join('') : line('dim', esc(t('termEmpty')))}
@@ -58,7 +58,7 @@ function termViewHTML(hit, P) {
 /** GM: console editor for the note. */
 function termEditHTML(hit) {
   const { card: c, floor: f } = hit;
-  return `<div class="term-screen term-edit" role="dialog" aria-modal="true" aria-label="${esc(c.name)}">
+  return `<div class="term-screen term-edit" role="dialog" aria-modal="true" aria-label="${esc(cardName(c.name))}">
     <div class="term-bar"><span>$ nano ${esc(termFile(c))} — ${esc(t('floorWord'))} ${esc(floorNo(f.id))}</span>
       <button class="term-x" data-act="term-close" title="${esc(t('termCancel'))}" aria-label="${esc(t('termCancel'))}">✕</button></div>
     <textarea class="term-input" spellcheck="false" placeholder="${esc(t('termPh'))}">${esc(c.note || '')}</textarea>
@@ -90,7 +90,7 @@ function termSave() {
   if (!ta || !hit) return termClose();
   const v = ta.value.replace(/\s+$/, '');
   termClose();
-  if (v !== (hit.card.note || '')) mutate(() => { hit.card.note = v; }, t('logNote', { name: hit.card.name, n: floorNo(hit.floor.id) }));
+  if (v !== (hit.card.note || '')) mutate(() => { hit.card.note = v; }, t('logNote', { name: cardName(hit.card.name), n: floorNo(hit.floor.id) }));
 }
 
 Object.assign(A, {

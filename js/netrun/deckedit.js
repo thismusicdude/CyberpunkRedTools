@@ -73,12 +73,12 @@ function renderDeckEd(focus) {
     const count = (n) => E.programs.filter((x) => x === n).length;
     const over = E.programs.length > E.slots;
     const groups = GROUPS.filter((g) => g.kind === 'program').map((g) => {
-      const cards = programCards().filter((c) => c.group === g.id).sort((a, b) => a.name.localeCompare(b.name));
+      const cards = programCards().filter((c) => c.group === g.id).sort((a, b) => cardName(a.name).localeCompare(cardName(b.name)));
       if (!cards.length) return '';
-      return `<div class="de-group"><h4><i style="background:${g.bar}"></i>${esc(g.label)}</h4><div class="de-pool">${cards.map((c) => {
+      return `<div class="de-group"><h4><i style="background:${g.bar}"></i>${esc(grpLabel(g))}</h4><div class="de-pool">${cards.map((c) => {
         const n = count(c.name);
-        return `<button class="de-card ${n ? 'has' : ''}" data-act="de-add" data-name="${esc(c.name)}" title="${esc(t('deAddT', { name: c.name }))}">${n ? `<b class="de-n">${n}×</b>` : ''}
-          ${c.url ? `<img src="${c.url}" alt="" loading="lazy">` : ''}<span>${esc(c.name)}</span>${statLine(c.name)}</button>`;
+        return `<button class="de-card ${n ? 'has' : ''}" data-act="de-add" data-name="${esc(c.name)}" title="${esc(t('deAddT', { name: cardName(c.name) }))}">${n ? `<b class="de-n">${n}×</b>` : ''}
+          ${c.url ? `<img src="${c.url}" alt="" loading="lazy">` : ''}<span>${esc(cardName(c.name))}</span>${statLine(c.name)}</button>`;
       }).join('')}</div></div>`;
     }).join('');
     edit = `<div class="gen-opts">
@@ -87,7 +87,7 @@ function renderDeckEd(focus) {
         <div><span class="glbl">${esc(t('deSlots'))}</span><select data-de="slots">${DECK_SLOTS.map((n) => `<option value="${n}" ${E.slots === n ? 'selected' : ''}>${t('deSlotsOpt', { n })}</option>`).join('')}</select></div>
       </div>
       <div class="glbl">${esc(t('deChosen', { n: E.programs.length, s: E.slots }))}${over ? ` <span class="de-over">${esc(t('deOver'))}</span>` : ''}</div>
-      <div class="de-chosen">${E.programs.map((n, i) => `<button class="de-chip" data-act="de-rem" data-i="${i}" title="${esc(t('deRemT'))}">${esc(n)} <i>✕</i></button>`).join('') || `<span class="gen-p muted">${esc(t('deEmpty'))}</span>`}</div>
+      <div class="de-chosen">${E.programs.map((n, i) => `<button class="de-chip" data-act="de-rem" data-i="${i}" title="${esc(t('deRemT'))}">${esc(cardName(n))} <i>✕</i></button>`).join('') || `<span class="gen-p muted">${esc(t('deEmpty'))}</span>`}</div>
       <div class="glbl">${esc(t('dePool'))}</div>
       ${groups}
       <footer class="gen-act">

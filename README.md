@@ -186,7 +186,10 @@ A GM board for netruns, built around the official Netrunning Deck. **First start
   Cyberdeck, one row per card.
   The rules text is cut straight from your card images, with the empty white space trimmed away. The values sit in a
   plain table (from the card reading), with a dashed cell for the current REZ. Floor cards show their DV and your data
-  note.
+  note. The last page is a glossary of the value abbreviations, on a page of its own, so you can leave it out once
+  you have it.
+- On the German page the cards and values use the names of the German rulebook (Höllenhund, WAH/TEM/ANG/VER/ITG,
+  SG). Hover an abbreviation for a moment to see the full term, in either language.
 
 Card stats are read from your card images by OCR, see [How the book data is read](#how-the-book-data-is-read).
 

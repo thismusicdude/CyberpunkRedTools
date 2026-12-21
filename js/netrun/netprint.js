@@ -70,11 +70,11 @@ const prNames = () => [...new Set([...state.floors.flatMap((f) => f.cards.map((c
 /** Cut the parts of every card in the run (needs the images, so it runs before printing). */
 const prWarm = () => Promise.all(prNames().map(prCrops));
 
-/** The card's values as a table: the OCR values, REZ with a cell for the current value; unread values stay blank to fill in. */
+/** The card's values as a table: the OCR values, REZ (ITG) with a cell for the current value; unread values stay blank to fill in. */
 const PR_COLS = {
-  ice: [['per', 'PER'], ['spd', 'SPD'], ['atk', 'ATK'], ['def', 'DEF'], ['rez', 'REZ']],
-  program: [['atk', 'ATK'], ['def', 'DEF'], ['rez', 'REZ']],
-  demon: [['rez', 'REZ'], ['iface', 'Interface'], ['actions', 'Net Actions'], ['combat', 'Combat Number']],
+  ice: [['per', 'stPER'], ['spd', 'stSPD'], ['atk', 'stATK'], ['def', 'stDEF'], ['rez', 'stREZ']],
+  program: [['atk', 'stATK'], ['def', 'stDEF'], ['rez', 'stREZ']],
+  demon: [['rez', 'stREZ'], ['iface', 'stIface'], ['actions', 'stActions'], ['combat', 'stCombat']],
 };
 function prStatsHTML(c) {
   const i = info(c.name);
@@ -84,7 +84,7 @@ function prStatsHTML(c) {
   const val = (k) => (k === 'rez' ? c.rezMax ?? st.rez : st[k]);
   const cols = PR_COLS[lay];
   const now = c.rez != null && c.rez !== val('rez') ? c.rez : '';
-  return `<table class="pn-st"><thead><tr>${cols.map(([, l]) => `<th>${l}</th>`).join('')}<th class="pn-now">${t('prNow')}</th></tr></thead>
+  return `<table class="pn-st"><thead><tr>${cols.map(([, l]) => `<th>${abbr(l)}</th>`).join('')}<th class="pn-now">${t('prNow')}</th></tr></thead>
     <tbody><tr>${cols.map(([k]) => `<td>${val(k) ?? ''}</td>`).join('')}<td class="pn-now">${esc(now)}</td></tr></tbody></table>`;
 }
 function prCardHTML(c, prog) {
@@ -96,10 +96,10 @@ function prCardHTML(c, prog) {
     c.derezzed ? 'Derezzed' : '',
     prog && c.spent ? t('prSpent') : '',
   ].filter(Boolean);
-  const dv = i.kind === 'floor' ? `<p class="pn-dv">${c.dv ? `DV <b>${c.dv}</b>` : `DV <span class="ps-line"></span>`}</p>` : '';
+  const dv = i.kind === 'floor' ? `<p class="pn-dv">${c.dv ? `${abbr('stDV')} <b>${c.dv}</b>` : `${abbr('stDV')} <span class="ps-line"></span>`}</p>` : '';
   const note = i.kind === 'floor' && c.note?.trim() ? `<pre class="pn-note">${esc(c.note.trim())}</pre>` : '';
   return `<div class="pn-card pn-k-${i.kind}">
-    <div class="pn-meta"><b>${esc(c.name)}</b><small>${esc(g?.label || '')}</small>${flags.length ? `<em>${esc(flags.join(' · '))}</em>` : ''}${dv}</div>
+    <div class="pn-meta"><b>${esc(cardName(c.name))}</b><small>${esc(grpLabel(g))}</small>${flags.length ? `<em>${esc(flags.join(' · '))}</em>` : ''}${dv}</div>
     <div class="pn-desc">${cr.desc ? `<img src="${cr.desc}" alt="">` : note}</div>
     <div class="pn-stats">${prStatsHTML(c)}</div>
   </div>`;
@@ -134,6 +134,11 @@ function netMapPrintSVG(L) {
   return `<svg class="nmp" viewBox="-2 -2 ${W + 4} ${H + 4}" width="${W + 4}" height="${H + 4}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NET">
     <g class="nmp-links">${links}</g>${nodes.map(box).join('')}</svg>`;
 }
+/** Last page on its own: the value abbreviations written out (skip that page when it is printed already). */
+const PR_GLOSS = ['stPER', 'stSPD', 'stATK', 'stDEF', 'stREZ', 'stIF', 'stNA', 'stCN', 'stDV'];
+const netGlossHTML = () => `<section class="pn-gloss"><h2>${esc(t('prGloss'))}</h2><p>${esc(t('prGlossT'))}</p>
+  <table><thead><tr><th>${esc(t('prGlossAbbr'))}</th><th>${esc(t('prGlossTerm'))}</th></tr></thead>
+  <tbody>${PR_GLOSS.map((k) => `<tr><td>${esc(t(k))}</td><td>${esc(t(ABBR_FULL[k]))}</td></tr>`).join('')}</tbody></table></section>`;
 function netPrintHTML() {
   const L = netLayout();
   const floors = state.floors.slice().sort((a, b) => {
@@ -150,7 +155,7 @@ function netPrintHTML() {
   const map = netMapPrintSVG(L);
   return `<div class="ps-title"><h1>Netrun${state.runner ? ` · ${esc(state.runner)}` : ''}</h1>
       <small>${t('prMeta', { f: state.floors.length, t: state.turn })}</small></div>
-    ${map ? `<section class="pn-map">${map}</section>` : ''}${fl}${deckHTML}`;
+    ${map ? `<section class="pn-map">${map}</section>` : ''}${fl}${deckHTML}${netGlossHTML()}`;
 }
 function netPrintRender() {
   let el = document.getElementById('printSheet');

@@ -1126,5 +1126,19 @@ document.addEventListener('click', (e) => {
     try { await loadZip(cached); startApp(); return; }
     catch (e) { console.warn('Stored deck unreadable', e); await idbDel('zip'); }
   }
+  if (IS_PLAYER) return showStage();
   showGate();
 })();
+
+/** Player window without a deck: no NETRUN board, just the dark stage where
+    chats, pictures, QR codes and ads appear. Reloads once the GM loads a deck. */
+function showStage() {
+  $('#gate').hidden = true;
+  $('#app').hidden = true;
+  document.body.classList.add('player-view', 'player-window', 'stage');
+  document.title = t('titlePlayer');
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'netrun-gm:cached' && e.newValue) location.reload();
+    if (e.key === 'netrun-gm:lang' && e.newValue && e.newValue !== lang) { lang = e.newValue; applyI18n(); }
+  });
+}

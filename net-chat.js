@@ -7,12 +7,14 @@
    preview), or hides it. With chat-server.py running, phones in the
    same network follow chats by their four-digit codes (chat.html);
    where the GM allows it, players write back under a name they pick.
-   Loaded after app.js and uses its helpers ($, esc, uid, t, toast,
-   state, IS_PLAYER, A).
+   Runs on every page through gm-kit.js (GMK); on NETRUN it also
+   names crew replies after the Netrunner.
    ========================================================= */
 'use strict';
 
 (function () {
+  const { esc, uid, t, toast } = GMK;
+  const IS_PLAYER = GMK.player;
   const KEY = 'netrun-gm:chat:v1';
   const CREW = 'crew';
   const COLORS = ['#ff2a3d', '#19f0ff', '#f4e900', '#3dff9a', '#ff7ad9', '#ff9a3d', '#9a8cff', '#d9dde6'];
@@ -81,7 +83,8 @@
 
   /* ---------- lookups ---------- */
   const chatOf = (id) => C.chats.find((c) => c.id === id) || null;
-  const crewName = () => (typeof state !== 'undefined' && state.runner) || t('ncCrew');
+  // NETRUN's Netrunner name (app.js keeps it in `state`); other pages have no such name
+  const crewName = () => (typeof state !== 'undefined' && state && typeof state.runner === 'string' && state.runner) || t('ncCrew');
   const pic = (c) => c.src || (c.face && faces.get(c.face)?.src) || '';
   const V = ChatView.make({ C: () => C, pic, crew: crewName, t });
   const { contactOf, nameOf, mainOf, titleOf, av } = V;
@@ -183,7 +186,7 @@
     const link = qrLink();
     if (!link || !window.QR) { el?.remove(); return; }
     const ch = C.qr.ch && chatOf(C.qr.ch);
-    if (el && el.dataset.link === link && el.dataset.lang === lang) return;
+    if (el && el.dataset.link === link && el.dataset.lang === GMK.lang()) return;
     if (!el) {
       el = document.createElement('aside');
       el.id = 'ncQR';
@@ -191,7 +194,7 @@
       document.body.appendChild(el);
     }
     el.dataset.link = link;
-    el.dataset.lang = lang;
+    el.dataset.lang = GMK.lang();
     el.style.setProperty('--nc', ch?.color || COLORS[1]);
     let code = '';
     try { code = QR.svg(link); } catch { el.remove(); return; }
@@ -238,6 +241,7 @@
   }
   /** Take players' messages into their chats, each sender once as a phone sender. */
   function adopt(items) {
+    C = load(); // another open page may have taken some over already
     const have = new Set(C.chats.flatMap((c) => c.msgs.map((m) => m.id)));
     let n = 0, last = null;
     for (const it of items) {
@@ -645,7 +649,7 @@
   }
 
   /* ---------- hooks ---------- */
-  A['chat-open'] = () => open();
+  GMK.tool('chat', open);
   chan && (chan.onmessage = (e) => onPing(e.data));
   window.addEventListener('storage', (e) => {
     if (e.key === KEY) {

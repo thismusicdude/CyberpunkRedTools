@@ -76,7 +76,10 @@ If you choose to, the browser remembers it in IndexedDB, so you don't have to lo
 - **Player view** previews what the players see, in the GM window.
 - **Players ⧉** opens a second window for a projector or second screen. It syncs live. This needs "remember deck" to be on.
 - Undo (Ctrl/Cmd+Z), log, export/import of a run as JSON, "Reset run" (the layout is kept).
-- **Chat** (next to **Players ⧉**) opens the chat editor. Add senders (name, handle, and a colour or a face from the core
+- **GM tools on every page:** **Players ⧉**, **Chat** and **Pictures** are on every page (CHAR, NETRUN, SOLO, TERMS and the mode picker), in the
+  toolbar or, before a page has loaded its PDF or deck, in a small bar at the top right (`gm-kit.js`). The player window works without a deck: then it
+  shows a dark stage where chats, pictures, QR codes and ads appear, and it reloads by itself once the GM loads a deck.
+- **Chat** opens the chat editor. Add senders (name, handle, and a colour or a face from the core
   rulebook, once it was read in CHAR) and chats, each with its own colour. Each chat holds planned messages, and **▶ Send** sends one. You can also write live:
   Enter sends right away, **+ Plan** keeps the text for later. A message can come from any sender or from the crew (a reply). ↶ takes a message back.
   Only the GM decides what the player screen shows. **Show to players** puts one chat in the phone in the corner of the player screen,
@@ -99,7 +102,7 @@ If you choose to, the browser remembers it in IndexedDB, so you don't have to lo
     and the server accepts that only from the GitHub Pages copy, localhost or origins given with `--allow`.
   - When asked, allow incoming connections for Python (macOS, Windows firewall), because that is how phones in your Wi-Fi reach it.
     The server does not serve PDFs, ZIPs or hidden files.
-- **Pictures** (next to **Chat**) keeps a selection of pictures by URL, each with a title. **Show** puts one on the player screen, full size with its title
+- **Pictures** keeps a selection of pictures by URL, each with a title. **Show** puts one on the player screen, full size with its title
   above, until you hide it. Like the ad break, it shows in the player window only. You can edit a picture's title and URL, sort the selection, and see right away if a
   picture does not load. On https pages (GitHub Pages), use https links, because browsers often block http pictures there. The selection stays in this browser.
 - Easter egg, German core rulebook only: when the rulebook is read (in the NET architecture generator or in the character
@@ -302,7 +305,7 @@ python3 -m http.server 8000
 
 ## Host on GitHub Pages
 
-1. Create a repository and push all `.html`, `.css` and `.js` files (including `solo-stats.js`, `cg-faces.js`, `net-ads.js`, `net-chat.js`, `net-images.js`, `chat-view.js`, `chat.html`, `chat-phone.js`, `qr.js` and `check.css`), `lib/`, `.nojekyll` and `README.md`.
+1. Create a repository and push all `.html`, `.css` and `.js` files (including `solo-stats.js`, `cg-faces.js`, `net-ads.js`, `gm-kit.js`, `net-chat.js`, `net-images.js`, `chat-view.js`, `chat.html`, `chat-phone.js`, `qr.js` and `check.css`), `lib/`, `.nojekyll` and `README.md`.
    The `.gitignore` keeps ZIP, PDF and PNG files out of the repo.
 2. Under *Settings → Pages → Build and deployment* choose "Deploy from a branch", then `main` and `/ (root)`.
 3. After about a minute the site is live at `https://<user>.github.io/<repo>/`.

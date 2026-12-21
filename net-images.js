@@ -3,12 +3,13 @@
    The GM keeps a selection of pictures (URL + title) and shows one
    on the player screen until hiding it. Like the ad break, it shows
    in the player window only. Stored in this browser.
-   Loaded after app.js and uses its helpers ($, esc, uid, t, toast,
-   IS_PLAYER, A).
+   Runs on every page through gm-kit.js (GMK).
    ========================================================= */
 'use strict';
 
 (function () {
+  const { esc, uid, t, toast } = GMK;
+  const IS_PLAYER = GMK.player;
   const KEY = 'netrun-gm:images:v1';
   const blank = () => ({ list: [], shown: null });
   let S = load();
@@ -185,7 +186,7 @@
   }
 
   /* ---------- hooks ---------- */
-  A['img-open'] = () => open();
+  GMK.tool('img', open);
   window.addEventListener('storage', (e) => {
     if (e.key !== KEY) return;
     S = load();

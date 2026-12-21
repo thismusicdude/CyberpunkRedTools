@@ -1057,3 +1057,14 @@ body.player-window .img-show { display: grid; }
 .img-btns { display: flex; gap: 6px; align-items: center; }
 .img-btns .btn { flex: 1; }
 @media (max-width: 800px) { .img-add { grid-template-columns: 1fr; } }
+
+/* ---------- GM kit (gm-kit.js): tools on every page ---------- */
+.gmk-float { position: fixed; top: 12px; right: 12px; z-index: 60; display: flex; gap: 6px; padding: 6px; background: rgba(9,10,14,.9);
+  border: 1px solid var(--line-2); box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+.gmk-float[hidden] { display: none; }
+.gmk-toast { z-index: 210; }
+/* player window without a deck: an empty, dark stage */
+body.stage { overflow: hidden; }
+body.stage::after { content: "NETRUN//GM"; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 700 clamp(28px, 6vw, 72px) var(--head);
+  letter-spacing: .12em; color: rgba(255,255,255,.04); pointer-events: none; white-space: nowrap; }
+@media (max-width: 800px) { .gmk-float { top: auto; bottom: 12px; } }

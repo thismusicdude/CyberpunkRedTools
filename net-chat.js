@@ -17,7 +17,7 @@
   const COLORS = ['#ff2a3d', '#19f0ff', '#f4e900', '#3dff9a', '#ff7ad9', '#ff9a3d', '#9a8cff', '#d9dde6'];
   const chan = 'BroadcastChannel' in window ? new BroadcastChannel('netrun-chat') : null;
 
-  const blank = () => ({ contacts: [], chats: [], active: null });
+  const blank = () => ({ contacts: [], chats: [], active: null, qr: null }); // qr: { ch: chat id or '', base: phone address }
   let C = load();
   let faces = new Map(); // face id → picture (cut from the rulebook in CHAR//GEN)
   const E = { chat: null, from: null, av: null, pinged: 0 }; // GM editor
@@ -109,6 +109,7 @@
       P.queue.push({ ch: ch.id, id: m.id, from: m.from, len: m.text.length });
     });
     renderPhone();
+    renderQR();
     pump();
   }
   function pump() {
@@ -167,6 +168,36 @@
     const ol = el.querySelector('.nc-msgs');
     if (ol) ol.scrollTop = ol.scrollHeight;
     if (P.live) setTimeout(renderPhone, 3600);
+  }
+
+  /** QR code on the player screen: the phone address, with a chat's code if the GM chose one. */
+  const qrLink = () => {
+    if (!C.qr?.base) return '';
+    const ch = C.qr.ch && chatOf(C.qr.ch);
+    if (C.qr.ch && !ch) return '';
+    return ch ? `${C.qr.base}?c=${ch.code}` : C.qr.base;
+  };
+  function renderQR() {
+    let el = document.getElementById('ncQR');
+    const link = qrLink();
+    if (!link || !window.QR) { el?.remove(); return; }
+    const ch = C.qr.ch && chatOf(C.qr.ch);
+    if (el && el.dataset.link === link && el.dataset.lang === lang) return;
+    if (!el) {
+      el = document.createElement('aside');
+      el.id = 'ncQR';
+      el.className = 'nc-qr';
+      document.body.appendChild(el);
+    }
+    el.dataset.link = link;
+    el.dataset.lang = lang;
+    el.style.setProperty('--nc', ch?.color || COLORS[1]);
+    let code = '';
+    try { code = QR.svg(link); } catch { el.remove(); return; }
+    el.innerHTML = `<header><span class="nc-dot"></span>${esc(t(ch ? 'ncQrChat' : 'ncQrAll'))}</header>
+      <div class="nc-qr-img">${code}</div>
+      ${ch ? `<b class="nc-qr-name">${esc(titleOf(ch, true))}</b><span class="nc-qr-code">${esc(ch.code)}</span>` : `<p>${esc(t('ncQrAllHint'))}</p>`}
+      <small>${esc(link)}</small>`;
   }
 
   /* ---------- phones in the same network (chat-server.py) ---------- */
@@ -319,7 +350,8 @@
           <span class="nc-colors nc-chatcol" title="${esc(t('ncColor'))}">${COLORS.map((col) => `<button data-nc="chat-color" data-v="${col}" style="--c:${col}" class="${(ch.color || COLORS[0]) === col ? 'on' : ''}" aria-label="${esc(t('ncColor'))} ${col}"></button>`).join('')}</span>
           <span class="nc-code" title="${esc(t('ncCodeT'))}">${esc(t('ncCode'))} <b>${esc(ch.code)}</b>
             <button class="mini" data-nc="new-code" title="${esc(t('ncNewCodeT'))}">↻</button>
-            ${SRV ? `<button class="mini" data-nc="copy-link" title="${esc(t('ncCopyLinkT'))}">⧉</button>` : ''}</span>
+            ${SRV ? `<button class="mini" data-nc="copy-link" title="${esc(t('ncCopyLinkT'))}">⧉</button>
+              <button class="mini ${C.qr?.ch === ch.id ? 'on' : ''}" data-nc="qr-chat" title="${esc(t('ncQrChatT'))}">QR</button>` : ''}</span>
           <button class="btn ${ch.id === C.active ? 'on' : ''}" data-nc="show" title="${esc(t(ch.id === C.active ? 'ncHideT' : 'ncShowT'))}">${esc(t(ch.id === C.active ? 'ncShown' : 'ncShow'))}</button>
           <button class="link danger" data-nc="del-chat">${esc(t('ncDelChat'))}</button>
         </div>
@@ -348,9 +380,11 @@
       <footer class="nc-foot">
         <span class="nc-onair">${C.active && chatOf(C.active)
           ? `<i class="nc-live">◉</i> ${esc(t('ncOnAir', { name: titleOf(chatOf(C.active)) }))} <button class="btn" data-nc="hide-all">${esc(t('ncHideAll'))}</button>`
-          : `<span class="muted">${esc(t('ncOffAir'))}</span>`}</span>
+          : `<span class="muted">${esc(t('ncOffAir'))}</span>`}
+          ${C.qr ? `<span class="nc-qr-on">▣ ${esc(t('ncQrOn'))} <button class="link" data-nc="qr-off">${esc(t('ncQrOff'))}</button></span>` : ''}</span>
         <span class="nc-srv">${SRV
           ? `${esc(t('ncSrvOn'))} <button class="link nc-url" data-nc="copy-url" title="${esc(t('ncCopyT'))}">${esc(SRV.url)}</button>
+             <button class="mini ${C.qr && !C.qr.ch ? 'on' : ''}" data-nc="qr-all" title="${esc(t('ncQrAllT'))}">QR</button>
              ${BASE ? `<button class="link" data-nc="srv-off">${esc(t('ncSrvDisconnect'))}</button>` : ''}`
           : `<span class="muted" title="${esc(t('ncSrvHint'))}">${esc(t('ncSrvOff'))}</span>
              <input id="ncSrv" class="nc-srv-in" value="${esc(localStorage.getItem(SRV_KEY) || 'localhost:8000')}" spellcheck="false" aria-label="${esc(t('ncSrvOff'))}" title="${esc(t('ncSrvHint'))}">
@@ -416,8 +450,18 @@
         C.active = C.active === ch.id ? null : ch.id;
         toast(t(C.active ? 'ncShownToast' : 'ncHiddenToast', { name: titleOf(ch) }));
         break;
+      case 'qr-chat':
+        if (!ch || !SRV) return;
+        C.qr = C.qr?.ch === ch.id ? null : { ch: ch.id, base: SRV.url };
+        break;
+      case 'qr-all':
+        if (!SRV) return;
+        C.qr = C.qr && !C.qr.ch ? null : { ch: '', base: SRV.url };
+        break;
+      case 'qr-off': C.qr = null; break;
       case 'hide-all':
         C.active = null;
+        C.qr = null;
         toast(t('ncHiddenAll'));
         break;
       case 'new-code':
@@ -570,11 +614,11 @@
       C = load();
       sync();
       if (!IS_PLAYER && !document.getElementById('chatModal')?.hidden) renderEd();
-    } else if (e.key === 'netrun-gm:lang' || e.key === 'netrun-gm:state:v1') renderPhone();
+    } else if (e.key === 'netrun-gm:lang' || e.key === 'netrun-gm:state:v1') { renderPhone(); renderQR(); }
   });
   document.addEventListener('click', (e) => {
     if (!e.target.closest('[data-lang]')) return;
-    setTimeout(() => { renderPhone(); if (!document.getElementById('chatModal')?.hidden) renderEd(); }, 0);
+    setTimeout(() => { renderPhone(); renderQR(); if (!document.getElementById('chatModal')?.hidden) renderEd(); }, 0);
   });
 
   sync();

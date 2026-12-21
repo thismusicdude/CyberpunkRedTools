@@ -967,6 +967,22 @@ body.player-view .nc-phone { display: flex; }
 .nc-convs .nc-badge { margin: 0; background: var(--nc, var(--red)); color: #000; font-style: normal; font-weight: 700; padding: 1px 8px; }
 .nc-lost { margin: 0; padding: 6px 12px; background: rgba(244,233,0,.12); color: var(--yellow); font-size: 12px; }
 .nc-none { padding: 18px 14px; color: var(--muted); line-height: 1.5; margin: 0; list-style: none; }
+/* QR code on the player screen */
+.nc-qr { display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 84; width: min(380px, calc(100vw - 32px));
+  flex-direction: column; align-items: center; gap: 10px; padding: 0 0 16px; text-align: center; background: rgba(9,10,14,.97);
+  border: 1px solid var(--nc, var(--cyan)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--nc, #19f0ff) 30%, transparent), 0 20px 60px rgba(0,0,0,.75);
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px)); animation: nc-in .25s ease-out; }
+body.player-view .nc-qr { display: flex; }
+.nc-qr header { align-self: stretch; display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--nc, var(--cyan)); color: #000;
+  font: 700 14px var(--head); letter-spacing: .22em; text-transform: uppercase; }
+.nc-qr-img { width: min(280px, 70vw); padding: 0 16px; }
+.nc-qr-img svg { display: block; width: 100%; height: auto; }
+.nc-qr-name { font: 700 18px var(--head); letter-spacing: .08em; color: var(--yellow); text-transform: uppercase; padding: 0 14px; }
+.nc-qr-code { font: 700 34px var(--mono); letter-spacing: .3em; color: var(--green); margin-top: -6px; }
+.nc-qr p { margin: 0; padding: 0 18px; color: var(--text); line-height: 1.45; }
+.nc-qr small { color: var(--muted); font-size: 11px; word-break: break-all; padding: 0 14px; }
+.nc-qr-on { margin-left: 10px; color: var(--cyan); }
+.nc-code .mini.on, .nc-srv .mini.on { border-color: var(--cyan); color: #000; background: var(--cyan); }
 /* phone page (chat.html) */
 body.chat-page { min-height: 100dvh; }
 .chat-page .nc-phone { position: fixed; inset: 0; width: auto; max-height: none; clip-path: none; border: 0; animation: none;

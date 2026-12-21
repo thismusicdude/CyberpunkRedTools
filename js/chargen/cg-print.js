@@ -44,8 +44,9 @@ function printSheetHTML() {
   // stats, with the armor penalty in brackets
   const stats = STATS.map((s) => { const a = pen(s); return box(s, S.stats[s] ?? '–', a ? `(${(+S.stats[s] || 0) + a})` : ''); }).join('');
 
-  // skills: two narrow tables, all of them as on the sheet
-  const skills = sheetSkills();
+  // skills: two narrow tables; like the switch "gelernt" in the play view: only the learned ones, or every skill
+  // of the book (the unlearned in grey)
+  const skills = allSkillRows().filter((s) => !learnedOnly() || s.lvl > 0).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   const half = Math.ceil(skills.length / 2);
   const skTable = (list) => `<table class="ps-t ps-sk"><thead><tr><th>Fertigkeit</th><th>ATT</th><th class="n">St.</th><th class="n">Basis</th></tr></thead><tbody>
     ${list.map((s) => `<tr class="${s.lvl ? '' : 'z'}"><td>${esc(s.name)}</td><td>${esc(s.att)}</td><td class="n">${s.lvl}</td><td class="n"><b>${s.att ? (+S.stats[s.att] || 0) + s.lvl : '–'}</b></td></tr>`).join('')}</tbody></table>`;
@@ -94,6 +95,7 @@ function printSheetHTML() {
         ${list('Ausrüstung', gear, (x) => `${qty(x)}${esc(x.name)}`)}
         ${list('Programme', progs, (x) => `${qty(x)}${esc(x.name)}`)}
         ${list('Mode', items('mode'), (x) => `${qty(x)}${esc(x.name)}`)}
+        <div class="ps-fill" aria-hidden="true"><div>${'<div class="ps-line"></div>'.repeat(60)}</div></div>
       </section>
     </div>
     <section class="ps-sec ps-trauma"><h2>Traumaprobe &amp; Kritische Verletzungen</h2>

@@ -36,21 +36,6 @@ function netActHTML(where) {
     <button class="mini" data-act="na-reset" title="Zurücksetzen auf ${na.max} (neuer Zug)" aria-label="Zurücksetzen">↺</button></div>`;
 }
 
-/** The section in the play view's first column. */
-function ifaceHTML() {
-  if (!hasIface()) return '';
-  const d = ifaceData();
-  if (!d?.apps?.length) {
-    return `<section class="cgc pl-iface"><h3>Interface<small>Rang ${IFACE_RANK}</small></h3>
-      <p class="cgn warn">Die Interface-Apps fehlen in den gespeicherten Buchdaten. Bitte das Regelbuch neu scannen (Scan PDF).</p></section>`;
-  }
-  return `<section class="cgc pl-iface"><h3>Interface<small>Rang ${IFACE_RANK}</small></h3>
-    ${netActHTML('iface')}
-    ${appsHTML()}
-    <p class="cgn">${esc(d.rule || 'Interface + 1W10 gegen SG')}${d.except ? ` (außer ${esc(d.except)})` : ''}. Klick auf eine App zeigt die Beschreibung aus dem Buch${d.rulePage ? `, S. ${printed(d.rulePage)}` : ''}.</p>
-  </section>`;
-}
-
 /** Top of the Cyberdeck tab: NET actions and the Interface apps, where a Netrunner looks for them. */
 function netActDeckHTML() {
   if (!hasIface()) return '<p class="cgn">Interface-Apps (Hintertür, Kundschafter …) nutzt nur die Rollenfähigkeit Interface (Netrunner).</p>';
@@ -169,6 +154,12 @@ function cgTermAdapter() {
     nextTurn: () => {
       const p = PS();
       p.netTurn = (p.netTurn || 1) + 1;
+      deckProgs(d()).forEach((q) => { if (q.st === 'used') q.st = 'rez'; });
+      if (hasIface()) netAct().n = netAct().max;
+      pdone();
+    },
+    turnReset: () => {
+      PS().netTurn = 1;
       deckProgs(d()).forEach((q) => { if (q.st === 'used') q.st = 'rez'; });
       if (hasIface()) netAct().n = netAct().max;
       pdone();

@@ -448,8 +448,8 @@ table.skills tr[hidden] { display: none; }
 
 /* checks as a table */
 table.probes { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
-table.probes th:nth-child(2) { width: 38px; } table.probes th:nth-child(3) { width: 38px; } table.probes th:nth-child(4) { width: 42px; }
-table.probes th:nth-child(5) { width: 36px; } table.probes th:nth-child(6) { width: 52px; }
+table.probes col.c-att { width: 38px; } table.probes col.c-v { width: 38px; } table.probes col.c-l { width: 42px; }
+table.probes col.c-m { width: 36px; } table.probes col.c-t { width: 52px; }
 table.probes th.n { text-align: right; }
 table.probes td:first-child { overflow-wrap: anywhere; }
 table.probes th { text-align: left; color: var(--muted); font-weight: normal; font-size: 9px; letter-spacing: .06em; text-transform: uppercase; padding: 3px 6px; border-bottom: 1px solid var(--line-2); position: sticky; top: -12px; background: var(--bg); }
@@ -670,7 +670,7 @@ table.deck-tbl tr.k-hw td:first-child { border-left: 2px solid var(--yellow); }
 .iface-app { background: transparent; border: 1px solid var(--line-2); color: var(--text); font: 12px var(--head); letter-spacing: .04em; padding: 5px 9px; cursor: pointer; }
 .iface-app:hover, .iface-app:focus-visible { border-color: var(--cyan); color: var(--cyan); }
 .na-deck { display: flex; gap: 6px; align-items: center; margin-top: 8px; font-size: 11px; color: var(--muted); }
-@media print { .pl-iface, .pl-netact { display: none !important; } }
+@media print { .pl-netact { display: none !important; } }
 .dk-iface { margin-bottom: 10px; }
 
 
@@ -690,3 +690,35 @@ table.deck-tbl tr.k-hw td:first-child { border-left: 2px solid var(--yellow); }
 @media print { .pl-prot { display: none; } }
 /* NetMode: the same dice tool in the side panel */
 .dc-dice .pl-dice { margin: 0; padding: 10px 12px; }
+
+/* play: hit points with − / + beside the bar, and folding parts (damage & healing, death save) */
+.hp-line { display: flex; align-items: center; gap: 6px; }
+.hp-line .hpbar { flex: 1; }
+.hp-line .mini { width: 28px; height: 28px; font-size: 15px; padding: 0; }
+.pl-fold { border-top: 1px dashed var(--line); margin-top: 8px; }
+.pl-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 8px; padding: 7px 0 3px; font: 600 11px var(--head); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.pl-fold > summary::-webkit-details-marker { display: none; }
+.pl-fold > summary::before { content: "▸"; color: var(--cyan); }
+.pl-fold[open] > summary::before { content: "▾"; }
+.pl-fold > summary:hover { color: var(--cyan); }
+.pl-fold > summary small { margin-left: auto; font: 10px var(--mono); letter-spacing: 0; text-transform: none; }
+.pl-fold-b { padding: 4px 0 2px; display: flex; flex-direction: column; gap: 8px; }
+.pl-luck { margin-top: 10px; align-items: center; gap: 6px; }
+.pl-luck .lbl { font: 600 11px var(--head); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.pl-luck small { color: var(--muted); }
+@media print { .pl-fold > summary::before { display: none; } }
+
+/* play: name block in the hit points box; checks grouped as in the book */
+.pl-hp .pl-head { margin-bottom: 10px; }
+.pl-wound { flex: none; font: 600 10px var(--head); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.pl-wound.st-hurt { color: var(--yellow); } .pl-wound.st-dead { color: var(--red); }
+.pl-id .ministats { margin-top: 0; }
+.probes-head { margin-top: 8px; }
+.probes-head th { position: static; }
+.pr-grp { margin-top: 0; }
+.pr-grp > summary { padding: 6px 6px 4px; }
+.pr-grp .pl-fold-b { padding: 0; }
+table.probes tr.untrained td:first-child, table.probes tr.untrained td.tot b { opacity: .6; }
+.pl-probes h3 { align-items: center; }
+.pl-probes h3 .pr-learned { margin-left: 12px; font-size: 10px; letter-spacing: .08em; }
+.pl-probes h3 small { margin-left: auto; }

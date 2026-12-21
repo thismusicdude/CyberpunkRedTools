@@ -310,6 +310,7 @@
   }
   function jack(x, on) {
     if (AD.jacked() === on) return print(on ? 'Schon eingeklinkt.' : 'Nicht eingeklinkt.', 'dim');
+    if (on && AD.turnReset) { AD.turnReset(); print(`Neuer Netrun: Zug ${AD.turn()}, NET-Aktionen ${AD.na().n}/${AD.na().max}.`, 'hot'); } // jacking in starts the count anew
     if (!spend(x, 1, on ? 'einklinken' : 'ausklinken')) return;
     AD.jack(on);
     if (!on) handles().filter((p) => p.status === 'rez' || p.status === 'used').forEach((p) => AD.setStatus(p.id, 'row'));

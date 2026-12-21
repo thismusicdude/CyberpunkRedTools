@@ -966,7 +966,8 @@ function check(key) {
     title = `${statName(id)}-Probe`;
     parts = [stat(id)];
   } else {
-    const sk = S.skills.find((s) => s.name === id) || sheetSkills().find((s) => s.name === id);
+    // a skill of the book the character never learned: level 0
+    const sk = S.skills.find((s) => s.name === id) || sheetSkills().find((s) => s.name === id) || (attOf(id) ? { name: id, lvl: 0 } : null);
     const att = sk?.att || attOf(id)?.att;
     if (!sk || !att) return;
     title = `${baseName(id)}-Probe`;

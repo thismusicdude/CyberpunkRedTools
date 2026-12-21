@@ -128,7 +128,13 @@ lifepath tables and rule numbers from it, about 340 items in total, and stores o
   - After an attack, **D** rolls the damage.
 - **Spiel** (the play view) tracks HP, luck, money, ammunition and inventory. Penalties from armor, wounds and the
   situation are applied to every roll.
-- **Death saves and critical injuries** (*Traumaprobe*, *Kritische Verletzungen*) sit right below the HP. The rule and
+  - The first box holds name, picture and logo with the HP bar (− / + beside it). **Schaden, Heilen & Treffer** and the
+    death save fold out below it.
+  - Below: the stats with **Glück**, and **Mali & Modifikatoren** to fold out.
+  - **Proben** lists every skill of the book, grouped as on pages 82–84 (Aufmerksamkeitsgruppe, Körperbeherrschungsgruppe
+    …), each group folding out. Skills and groups are read from your PDF. Unlearned skills roll at level 0. The search
+    opens the groups with hits.
+- **Death saves and critical injuries** (*Traumaprobe*, *Kritische Verletzungen*) fold out in the HP box. The rule and
   both 2d6 injury tables are read from your rulebook:
   - **Würfeln** rolls the death save: 1d10 plus the penalty must stay under your BODY (KRA), a 10 always fails, and every
     save adds to the penalty. Back at 1 HP or more, the running penalty is gone.
@@ -139,7 +145,7 @@ lifepath tables and rule numbers from it, about 340 items in total, and stores o
 - Equip (⏻) a Cyberdeck and a **Cyberdeck** tab appears. Fill its slots with your programs. The deck also shows up in
   NETRUN//GM.
 - A Netrunner (role ability Interface) gets the Interface apps from the scanned book, at the top of the
-  **Cyberdeck** tab and in an **Interface** box in the first column. Click an app for its book description, then
+  **Cyberdeck** tab. Click an app for its book description, then
   **Würfeln** (Interface + 1W10) or **Beispiel** for the book's example. A **NET-Aktionen** counter (− / + / ↺) takes
   its maximum from the book's table. Apps whose book text names damage (Schocker: 1W6) also offer **Schaden**, in
   the popup and as a follow-up after the roll.

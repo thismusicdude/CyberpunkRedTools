@@ -127,6 +127,11 @@ function netTermAdapter() {
     jack: (on) => mutate(() => { state.netJack = on; }),
     turn: () => state.turn,
     nextTurn: () => A['next-turn'](),
+    turnReset: () => mutate(() => {
+      state.turn = 1;
+      state.programs.forEach((p) => { p.used = false; });
+      const na = netAct(); na.n = na.max;
+    }, 'Eingeklinkt: Zug 1'),
     netActs: () => iface().netActs || [],
     apps: () => iface().apps || [],
     iface,

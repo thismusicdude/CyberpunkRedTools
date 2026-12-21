@@ -887,16 +887,30 @@
     });
 
     // ----- skill → stat ("Konzentration ........ WIL")
+    // The skill list groups them (S. 82 ff.): a heading "…gruppe" above each run. The group names come from the
+    // chapter intro ("Aufmerksamkeitsgruppe: Wahrnehmen deiner Umgebung …"); each skill keeps its group and book order.
     const skillAtt = {};
+    const GROUPS = [...new Set([...flow.join(' ').matchAll(/\b([A-ZÄÖÜ][a-zäöüß]{3,}gruppe):/g)].map((m) => m[1]))];
+    const groupOf = (txt) => { const k = letters(txt); return k.endsWith('gruppe') ? GROUPS.find((g) => letters(g) === k) || null : null; };
+    let grp = null, ord = 0;
     for (const pg of pages) {
-      for (const l of lines(pg.items)) {
-        const dots = l.items.filter((i) => /\.{4,}/.test(i.s));
-        if (!dots.length) continue;
-        // skill names share the (bold) font of the dotted leader; descriptions do not
-        const fonts = new Set(dots.map((i) => i.f));
-        for (const seg of segments(l.items.filter((i) => fonts.has(i.f)))) {
-          const m = seg.match(/^([A-ZÄÖÜ][\p{L}/()\- ]{1,40}?)\s*(\(x2\))?\s*\.{3,}\s*(INT|REF|GES|TCH|COO|WIL|GLK|BEW|KRA|EMP)$/u);
-          if (m && !skillAtt[tidy(m[1])]) skillAtt[tidy(m[1])] = { att: m[3], x2: !!m[2] };
+      // read column by column (the list is set in two columns, by where each text starts)
+      const mid = (pg.width || 600) / 2;
+      for (const col of [pg.items.filter((i) => i.x < mid), pg.items.filter((i) => i.x >= mid)]) {
+        for (const l of lines(col)) {
+          // a heading: the items of one font on the line spell "…gruppe"
+          const byFont = new Map();
+          for (const i of l.items) byFont.set(i.f, (byFont.get(i.f) || '') + i.s);
+          const g = [...byFont.values()].map(groupOf).find(Boolean);
+          if (g) { grp = g; continue; }
+          const dots = l.items.filter((i) => /\.{4,}/.test(i.s));
+          if (!dots.length) continue;
+          // skill names share the (bold) font of the dotted leader; descriptions do not
+          const fonts = new Set(dots.map((i) => i.f));
+          for (const seg of segments(l.items.filter((i) => fonts.has(i.f)))) {
+            const m = seg.match(/^([A-ZÄÖÜ][\p{L}/()\- ]{1,40}?)\s*(\(x2\))?\s*\.{3,}\s*(INT|REF|GES|TCH|COO|WIL|GLK|BEW|KRA|EMP)$/u);
+            if (m && !skillAtt[tidy(m[1])]) skillAtt[tidy(m[1])] = { att: m[3], x2: !!m[2], group: grp, ord: ord++ };
+          }
         }
       }
     }
@@ -1309,5 +1323,5 @@
     return opts.map((o) => (o.endsWith('-') && suf ? o.slice(0, -1) + suf : o));
   }
 
-  root.CgParser = { parse, STATS, VERSION: 10, _critTable: critTable, _npcBlocks: npcBlocks, _npcTiers: npcTiers, _flowText: flowText, _priceTables: priceTables, _gridTables: gridTables, _fashionTable: fashionTable, _pageShapes: pageShapes, _diceTables: diceTables, _pageItems: pageItems, _headings: headings };
+  root.CgParser = { parse, STATS, VERSION: 11, _critTable: critTable, _npcBlocks: npcBlocks, _npcTiers: npcTiers, _flowText: flowText, _priceTables: priceTables, _gridTables: gridTables, _fashionTable: fashionTable, _pageShapes: pageShapes, _diceTables: diceTables, _pageItems: pageItems, _headings: headings };
 })(typeof window !== 'undefined' ? window : globalThis);

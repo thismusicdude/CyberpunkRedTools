@@ -40,6 +40,10 @@
 
   /* sections */
   .ps-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+  /* right column: writing lines fill the room down to the end of the skills (they never make the row taller) */
+  .ps-cols > .ps-sec:last-child { display: flex; flex-direction: column; }
+  .ps-fill { flex: 1; position: relative; min-height: 4.6mm; margin-top: 1mm; }
+  .ps-fill > div { position: absolute; inset: 0; overflow: hidden; }
   .ps-sec { break-inside: avoid; margin-bottom: 2mm; }
   .ps-sec h2 { font-size: 8.5pt; letter-spacing: .1em; border-bottom: .8pt solid #000; padding-bottom: .4mm; margin: 1.2mm 0 1mm; }
   .ps-sec h2:first-child { margin-top: 0; }
@@ -47,11 +51,11 @@
   .ps-t th { text-align: left; font-weight: 600; font-size: 6pt; text-transform: uppercase; letter-spacing: .06em; color: #444; border-bottom: .5pt solid #000; padding: .3mm .8mm; }
   .ps-t td { border-bottom: .3pt solid #ccc; padding: .35mm .8mm; vertical-align: top; }
   .ps-t .n { text-align: right; white-space: nowrap; }
-  .ps-t tr.z td { color: #777; }
+  .ps-t tr.z td, .ps-t tr.z td b { color: #9a9a9a; font-weight: normal; } /* skills not learned */
   .ps-t .ps-fill { min-width: 9mm; }
   .ps-off { color: #888; }
   .ps-sk2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5mm; }
-  .ps-sk td:first-child { max-width: 30mm; }
+  .ps-sk td:first-child { max-width: 30mm; overflow-wrap: break-word; hyphens: auto; }
   .ps-inl { margin: 0 0 .8mm; font-size: 7.5pt; }
   .ps-inl b { text-transform: uppercase; font-size: 6.5pt; letter-spacing: .06em; margin-right: 1mm; }
 

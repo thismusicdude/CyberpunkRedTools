@@ -387,10 +387,42 @@ function modsHTML() {
   const wound = w && (w.malus.all || Object.keys(w.malus.stats).length) ? `<li><b>${esc(w.name)}</b> ${esc(w.effect)}${w.page ? ` <small>S. ${printed(w.page)}</small>` : ''}</li>` : '';
   const cm = CgTrauma.mods(PS(), info()).list.map((c) => `<li><b>${esc(c.name)}</b> ${[c.all ? `${c.all} auf alle Aktionen` : '', ...Object.entries(c.stats).map(([k, v]) => `${k} ${v}`)].filter(Boolean).join(', ')}</li>`).join('');
   const sit = +(S.play.mod || 0);
-  return `<section class="cgc pl-mods"><h3>Mali &amp; Modifikatoren<small>${armor || wound || cm || sit ? 'fließen in alle Proben ein' : 'keine aktiv'}</small></h3>
+  return fold('mods', `Mali &amp; Modifikatoren<small>${armor || wound || cm || sit ? 'fließen in alle Proben ein' : 'keine aktiv'}</small>`, `<div class="pl-mods">
     <ul class="modlist">${armor}${wound}${cm}${!armor && !wound && !cm ? '<li class="muted">Keine Mali durch Panzerung oder Wunden.</li>' : ''}</ul>
     <div class="frow"><span class="lbl">Situation</span><button class="mini" data-act="sit" data-d="-1">−</button><b class="big ${sit < 0 ? 'neg' : sit > 0 ? 'pos' : ''}">${sit > 0 ? '+' : ''}${sit}</b><button class="mini" data-act="sit" data-d="1">+</button>
-      ${sit ? '<button class="link" data-act="sit-reset">zurücksetzen</button>' : ''}</div></section>`;
+      ${sit ? '<button class="link" data-act="sit-reset">zurücksetzen</button>' : ''}</div></div>`);
+}
+/* ---------------- checks: every skill of the book, in the book's skill groups (both read from the PDF) ---------------- */
+/** The character's skills plus every other skill of the book at level 0 (play view and print). */
+function allSkillRows() {
+  const own = sheetSkills();
+  const have = new Set(own.map((s) => attOf(s.name)).filter(Boolean));
+  return own.map((s) => ({ name: s.name, att: s.att, lvl: s.lvl, a: attOf(s.name) }))
+    .concat(Object.entries(DB.skillAtt || {}).filter(([, a]) => !have.has(a)).map(([name, a]) => ({ name, att: a.att, lvl: 0, a })));
+}
+function probesHTML() {
+  const rows = allSkillRows();
+  const groups = new Map();
+  for (const r of rows) {
+    const g = r.a?.group || 'Weitere Fertigkeiten';
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(r);
+  }
+  const ordOf = (list) => Math.min(...list.map((r) => r.a?.ord ?? 999));
+  const cols = '<colgroup><col><col class="c-att"><col class="c-v"><col class="c-l"><col class="c-m"><col class="c-t"></colgroup>';
+  const row = (s) => { const m = modSum(s.att); const v = +S.stats[s.att] || 0; return `<tr class="${s.lvl ? '' : 'untrained'}" data-act="quick-check" data-k="skill:${esc(s.name)}" data-q="${esc(letters(s.name + s.att))}" tabindex="0" title="Klick: ${esc(s.name)} würfeln (${esc(s.att)} + Stufe + 1W10${m ? ', Mali eingerechnet' : ''})${s.lvl ? '' : ' · nicht gelernt'}">
+    <td>${esc(s.name)}</td><td class="att">${esc(s.att)}</td><td class="n">${v}</td><td class="n">${s.lvl}</td><td class="n ${m < 0 ? 'bad' : m > 0 ? 'good' : 'zero'}">${m ? (m < 0 ? '−' : '+') + Math.abs(m) : '·'}</td><td class="n tot"><b>${v + s.lvl + m}</b></td></tr>`; };
+  const body = [...groups.entries()].sort((x, y) => ordOf(x[1]) - ordOf(y[1])).map(([g, list]) => {
+    list.sort((x, y) => (x.a?.ord ?? 999) - (y.a?.ord ?? 999) || x.name.localeCompare(y.name, 'de'));
+    const learned = list.filter((r) => r.lvl > 0).length;
+    return fold(`pg-${letters(g)}`, `${esc(g)}<small>${learned ? `${learned} gelernt · ` : ''}${list.length}</small>`,
+      `<table class="probes">${cols}<tbody>${list.map(row).join('')}</tbody></table>`, false, learned > 0, 'pr-grp');
+  }).join('');
+  return `<section class="cgc pl-probes"><h3>Proben<label class="toggle pr-learned" title="Nur gelernte Fertigkeiten zeigen"><input type="checkbox" id="probeLearned" ${learnedOnly() ? 'checked' : ''}><span>gelernt</span></label><small>Klick würfelt</small></h3>
+      <input class="field sm qsearch" type="search" id="probeQ" placeholder="Probe suchen …" value="${esc(PUI.q)}" aria-label="Proben durchsuchen">
+      <table class="probes probes-head">${cols}<thead><tr><th>Probe</th><th>ATT</th><th class="n">Wert</th><th class="n">Stufe</th><th class="n">Mod</th><th class="n">Gesamt</th></tr></thead></table>
+      <div id="probeList">${body}</div>
+      <p class="muted none" hidden>Keine Probe gefunden.</p></section>`;
 }
 /* ---------------- death saves & critical injuries (cg-trauma.js) ---------------- */
 function traumaHTML() {
@@ -403,9 +435,23 @@ function traumaHTML() {
       <button class="btn ${mortal ? 'btn-hot' : ''}" data-act="tr-save" title="${esc(R.text)}">Würfeln</button>
       ${T.pen || T.dead ? '<button class="link" data-act="tr-reset" title="Laufenden Malus und „tot“ zurücksetzen">zurücksetzen</button>' : ''}</div>
     ${T.dead ? '<p class="tr-dead">Traumaprobe gescheitert: tot.</p>' : mortal ? `<p class="cgn">Tödlich verwundet: zu Beginn jedes Zuges eine Traumaprobe. Jeder Treffer bringt eine Kritische Verletzung und +${R.hitStep} Malus.</p>` : ''}` : '';
-  return `<section class="cgc pl-trauma"><h3>Traumaprobe &amp; Kritische Verletzungen${R ? `<small>Regeln S. ${printed(R.page)}</small>` : ''}</h3>
-    ${head}${CgTrauma.html(PS(), I, { printed })}</section>`;
+  const hurt = (T.crits || []).length;
+  return fold('trauma', `Traumaprobe &amp; Kritische Verletzungen<small>${hurt ? `${hurt} Verletzung${hurt > 1 ? 'en' : ''}` : R ? `Regeln S. ${printed(R.page)}` : ''}</small>`,
+    `<div class="pl-trauma">${head}${CgTrauma.html(PS(), I, { printed })}</div>`, mortal || T.dead);
 }
+/* ---------------- folding parts of a block (open state kept in this browser) ---------------- */
+const LS_FOLD = 'netrun-cg:folds';
+const folds = (() => { try { return JSON.parse(localStorage.getItem(LS_FOLD)) || {}; } catch { return {}; } })();
+/** force: open regardless, e.g. the death save while mortally wounded. */
+/** force: open regardless; dflt: open until the user decides otherwise. */
+const fold = (key, head, body, force, dflt, cls = '') => `<details class="pl-fold ${cls}" data-fold="${key}" ${force || (key in folds ? folds[key] : dflt) ? 'open' : ''}><summary>${head}</summary><div class="pl-fold-b">${body}</div></details>`;
+// only a click on the heading counts (an automatic open, e.g. while mortally wounded, is not remembered)
+document.addEventListener('click', (e) => {
+  const d = e.target.closest?.('.pl-fold > summary')?.parentElement;
+  if (!d) return;
+  folds[d.dataset.fold] = !d.open; // read before the browser toggles it
+  try { localStorage.setItem(LS_FOLD, JSON.stringify(folds)); } catch { /* private mode */ }
+});
 function deathRoll() {
   const R = CgTrauma.rules(info());
   CgTrauma.roll(PS(), { info: info(), value: derived().death, title: `${S.handle || S.name || 'Charakter'}: Traumaprobe`, page: R && printed(R.page),
@@ -430,33 +476,29 @@ function renderPlay() {
   const r = role();
   const weapons = S.inv.filter((x) => x.cat === 'weapon' && x.eq);
   const armor = S.inv.filter((x) => x.cat === 'armor' && x.eq);
-  const skills = sheetSkills().filter((s) => s.lvl > 0);
 
+  // left column: hit points first, then name and stats, the checks right below them
   const status = `
-    <section class="cgc pl-id">
+    <section class="cgc pl-hp">
       <div class="pl-head">${S.pic ? picHTML('sm') : ''}
-        <div class="pl-name">${S.logo ? logoHTML('sm') : ''}<b>${esc(S.handle || S.name || 'Ohne Namen')}</b>${S.handle && S.name ? `<span>${esc(S.name)}</span>` : ''}<small>${esc(r.name)} · ${esc(r.ability || '')} 4</small></div></div>
-      <div class="ministats">${STATS.map(statChip).join('')}</div></section>
-    <section class="cgc"><h3>Trefferpunkte<small class="st-${state[0]}">${state[1]}</small></h3>
-      <div class="hpbar st-${state[0]}"><i style="width:${Math.max(0, Math.min(100, hp / max * 100))}%"></i><b>${hp} / ${max}</b></div>
-      <div class="frow"><button class="mini" data-act="hp" data-d="-1" title="1 TP Schaden">−1</button><button class="mini" data-act="hp" data-d="1" title="1 TP heilen">+1</button>
-        <input class="field sm" type="number" min="0" id="hpAmt" placeholder="Wert" aria-label="Wert">
-        <button class="btn" data-act="hp-dmg">Schaden</button><button class="btn" data-act="hp-heal">Heilen</button></div>
-      <div class="frow hit"><span>Treffer auf</span><select class="field sm" id="hitZone"><option>Körper</option><option>Kopf</option></select>
-        <button class="btn" data-act="hp-hit" title="Schaden minus SW der Panzerung an dieser Stelle; durchgehender Schaden am Kopf zählt doppelt; die Panzerung verliert 1 SW">Treffer einstecken</button></div>
-      <p class="cgn">Schwer verwundet unter ${Math.ceil(max / 2)} TP · Traumaprobe ${d.death}</p></section>
-    ${traumaHTML()}
-    <section class="cgc"><h3>Glück<small>${luckNow()} / ${luckMax()}</small></h3>
-      <div class="frow"><button class="mini" data-act="luck" data-d="-1">−</button><b class="big">${luckNow()}</b><button class="mini" data-act="luck" data-d="1">+</button>
-        <button class="link" data-act="luck-reset">Auffüllen (neue Sitzung)</button></div></section>
-    ${typeof ifaceHTML === 'function' ? ifaceHTML() : ''}
-    <section class="cgc"><h3>Proben<small>Klick würfelt</small></h3>
-      <input class="field sm qsearch" type="search" id="probeQ" placeholder="Probe suchen …" value="${esc(PUI.q)}" aria-label="Proben durchsuchen">
-      <table class="probes" id="probeList"><thead><tr><th>Probe</th><th>ATT</th><th class="n">Wert</th><th class="n">Stufe</th><th class="n">Mod</th><th class="n">Gesamt</th></tr></thead>
-        <tbody>${skills.map((s) => { const m = modSum(s.att); const v = +S.stats[s.att] || 0; return `<tr data-act="quick-check" data-k="skill:${esc(s.name)}" data-q="${esc(letters(s.name + s.att))}" tabindex="0" title="Klick: ${esc(s.name)} würfeln (${esc(s.att)} + Stufe + 1W10${m ? ', Mali eingerechnet' : ''})">
-          <td>${esc(s.name)}</td><td class="att">${esc(s.att)}</td><td class="n">${v}</td><td class="n">${s.lvl}</td><td class="n ${m < 0 ? 'bad' : m > 0 ? 'good' : 'zero'}">${m ? (m < 0 ? '−' : '+') + Math.abs(m) : '·'}</td><td class="n tot"><b>${v + s.lvl + m}</b></td></tr>`; }).join('')}</tbody></table>
-      <p class="muted none" hidden>Keine Probe gefunden.</p></section>
-    ${modsHTML()}`;
+        <div class="pl-name">${S.logo ? logoHTML('sm') : ''}<b>${esc(S.handle || S.name || 'Ohne Namen')}</b>${S.handle && S.name ? `<span>${esc(S.name)}</span>` : ''}<small>${esc(r.name)} · ${esc(r.ability || '')} 4</small></div>
+        <small class="pl-wound st-${state[0]}">${state[1]}</small></div>
+      <div class="hp-line"><button class="mini" data-act="hp" data-d="-1" title="1 TP Schaden" aria-label="1 TP Schaden">−</button>
+        <div class="hpbar st-${state[0]}" title="Trefferpunkte"><i style="width:${Math.max(0, Math.min(100, hp / max * 100))}%"></i><b>${hp} / ${max} TP</b></div>
+        <button class="mini" data-act="hp" data-d="1" title="1 TP heilen" aria-label="1 TP heilen">+</button></div>
+      <p class="cgn">Schwer verwundet unter ${Math.ceil(max / 2)} TP · Traumaprobe ${d.death}</p>
+      ${fold('hp', 'Schaden, Heilen &amp; Treffer', `
+        <div class="frow"><input class="field sm" type="number" min="0" id="hpAmt" placeholder="Wert" aria-label="Wert">
+          <button class="btn" data-act="hp-dmg">Schaden</button><button class="btn" data-act="hp-heal">Heilen</button></div>
+        <div class="frow hit"><span>Treffer auf</span><select class="field sm" id="hitZone"><option>Körper</option><option>Kopf</option></select>
+          <button class="btn" data-act="hp-hit" title="Schaden minus SW der Panzerung an dieser Stelle; durchgehender Schaden am Kopf zählt doppelt; die Panzerung verliert 1 SW">Treffer einstecken</button></div>`)}
+      ${traumaHTML()}</section>
+    <section class="cgc pl-id">
+      <div class="ministats">${STATS.map(statChip).join('')}</div>
+      <div class="frow pl-luck"><span class="lbl">Glück</span><button class="mini" data-act="luck" data-d="-1" aria-label="1 Glück ausgeben">−</button><b class="big">${luckNow()}</b><small>/ ${luckMax()}</small><button class="mini" data-act="luck" data-d="1" aria-label="1 Glück zurück">+</button>
+        <button class="link" data-act="luck-reset">Auffüllen (neue Sitzung)</button></div>
+      ${modsHTML()}</section>
+    ${probesHTML()}`;
 
   const wcard = (it) => {
     const b = weaponBase(it);
@@ -481,12 +523,12 @@ function renderPlay() {
       <div class="frow"><button class="mini" data-act="a-abl" data-id="${a.id}" title="Panzerung abtragen (−1 SW)">−1</button><button class="link" data-act="a-fix" data-id="${a.id}">Reparieren</button></div>` : '<span class="muted">keine Panzerung</span>'}</div>`;
   };
   const equipped = `
-    ${diceToolHTML()}
     <section class="cgc"><h3>Ausgerüstete Waffen<small>${weapons.length}</small></h3>
       ${weapons.map(wcard).join('') || '<p class="muted">Keine Waffe ausgerüstet. Im Inventar mit ⏻ ausrüsten.</p>'}</section>
     <section class="cgc"><h3>Panzerung</h3>
       <div class="acards">${SLOTS.map(acard).join('')}</div>
       ${armor.length > 3 ? '<p class="cgn">Pro Trefferzone zählt nur die Panzerung mit dem höchsten SW.</p>' : ''}</section>
+    ${diceToolHTML()}
     ${humHTML(true)}`;
 
   const shown = S.inv.filter((x) => PUI.filter === 'all' || invTab(x) === PUI.filter);
@@ -549,10 +591,21 @@ function renderPlay() {
   filterProbes();
 }
 const catDatalist = (id) => `<datalist id="${id}">${catalog().map((c) => `<option value="${esc(c.name)}">${esc(KIND_NAMES[c.kind] || catName(c.cat))}${c.price != null ? ' · ' + euro(c.price) : ''}${c.cat === 'cyber' && c.hl ? ` · −${c.hl} MEN` : ''}</option>`).join('')}</datalist>`;
+/** Switch "gelernt" beside the title: only learned skills (kept in this browser). */
+const LS_LEARNED = 'netrun-cg:probes-learned';
+const learnedOnly = () => { try { return localStorage.getItem(LS_LEARNED) !== '0'; } catch { return true; } }; // on by default
 function filterProbes() {
-  const q = letters(PUI.q);
+  const q = letters(PUI.q), lo = learnedOnly();
   let n = 0;
-  $$('#probeList tbody tr').forEach((b) => { const hit = !q || b.dataset.q.includes(q); b.hidden = !hit; n += hit; });
+  $$('#probeList .pr-grp').forEach((d) => {
+    if (d.dataset.was == null) d.dataset.was = d.open ? '1' : '';
+    let k = 0;
+    d.querySelectorAll('tbody tr').forEach((b) => { const hit = (!q || b.dataset.q.includes(q)) && !(lo && b.classList.contains('untrained')); b.hidden = !hit; k += hit; });
+    n += k;
+    d.hidden = (!!q || lo) && !k;
+    d.open = q ? k > 0 : !!d.dataset.was; // searching opens the groups with hits; clearing restores them
+    if (!q) delete d.dataset.was;
+  });
   const none = $('#probeList + .none');
   if (none) none.hidden = n > 0;
 }
@@ -881,6 +934,7 @@ document.addEventListener('change', (e) => {
 document.addEventListener('input', (e) => {
   if (e.target.dataset?.dice && S?.play) { PS().diceTool[e.target.dataset.dice] = e.target.value; save(); document.querySelectorAll(`[data-dice="${e.target.dataset.dice}"]`).forEach((i) => { if (i !== e.target) i.value = e.target.value; }); }
   if (e.target.id === 'probeQ') { PUI.q = e.target.value; filterProbes(); }
+  if (e.target.id === 'probeLearned') { try { localStorage.setItem(LS_LEARNED, e.target.checked ? '1' : '0'); } catch { /* private mode */ } filterProbes(); }
 });
 document.addEventListener('dblclick', (e) => {
   const el = e.target.closest('[data-item]');

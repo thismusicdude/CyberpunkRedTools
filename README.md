@@ -76,11 +76,22 @@ If you choose to, the browser remembers it in IndexedDB, so you don't have to lo
 - **Player view** previews what the players see, in the GM window.
 - **Players ⧉** opens a second window for a projector or second screen. It syncs live. This needs "remember deck" to be on.
 - Undo (Ctrl/Cmd+Z), log, export/import of a run as JSON, "Reset run" (the layout is kept).
+- **Chat** (next to **Players ⧉**) opens the chat editor. Add senders (name, handle, and a colour or a face from the core
+  rulebook, once it was read in CHAR) and chats, each with its own colour. Each chat holds planned messages, and **▶ Send** sends one. You can also write live:
+  Enter sends right away, **+ Plan** keeps the text for later. A message can come from any sender or from the crew (a reply). ↶ takes a message back.
+  Only the GM decides what the player screen shows. **Show to players** puts one chat in the phone in the corner of the player screen,
+  and **Hide all** takes it away. Players cannot switch chats. New messages arrive one by one with "… is typing", and while you type live they see that too.
+  Chats can be exported and imported as JSON, so you can prepare them before the session.
+- **Chats on phones (optional, local network only):** start `python3 chat-server.py` in this folder. It needs only the Python that ships with macOS and
+  most Linux systems, nothing to install. Open `http://localhost:8000/netrun.html` on the GM computer, because chats and decks are stored per address,
+  and you can move chats over with export/import. The chat editor then shows the address for phones, e.g. `http://192.168.0.12:8000/chat.html`.
+  Tick **On phones** for each chat the players may see. On a phone in the same Wi-Fi, open that address and pick a chat. Phones only read, and they get only the
+  sent messages of shared chats. On macOS, allow incoming connections for Python when asked, because that is how phones in your Wi-Fi reach it.
+  The server does not serve PDFs, ZIPs or hidden files.
 - Easter egg, German core rulebook only: when the rulebook is read (in the NET architecture generator or in the character
   generator), `cg-faces.js` cuts the 10 in-world adverts from fixed spots in the book. Afterwards the **System** menu offers
-  *Werbeunterbrechungen einschalten*. When this is on, an advert break appears now and then: on **Next turn** with a 20% chance, and otherwise every
-  4 to 9 minutes. It counts down for 6 s, and you can skip it after 3 s. The player window shows the same break. *Eject rulebook* in the generator
-  removes the adverts. With any other PDF, nothing appears.
+  *Werbung jetzt zeigen*. The ad break runs only in the player window. If none is open, a notice says so. It counts
+  down for 6 s, and you can skip it after 3 s. *Eject rulebook* in the generator removes the adverts. With any other PDF, nothing appears.
 
 ## Solo mode (`solo.html`)
 
@@ -277,7 +288,7 @@ python3 -m http.server 8000
 
 ## Host on GitHub Pages
 
-1. Create a repository and push all `.html`, `.css` and `.js` files (including `solo-stats.js`, `cg-faces.js`, `net-ads.js` and `check.css`), `lib/`, `.nojekyll` and `README.md`.
+1. Create a repository and push all `.html`, `.css` and `.js` files (including `solo-stats.js`, `cg-faces.js`, `net-ads.js`, `net-chat.js`, `chat-view.js`, `chat.html`, `chat-phone.js` and `check.css`), `lib/`, `.nojekyll` and `README.md`.
    The `.gitignore` keeps ZIP, PDF and PNG files out of the repo.
 2. Under *Settings → Pages → Build and deployment* choose "Deploy from a branch", then `main` and `/ (root)`.
 3. After about a minute the site is live at `https://<user>.github.io/<repo>/`.

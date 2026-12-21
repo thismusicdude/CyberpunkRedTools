@@ -3,8 +3,7 @@
    Uses the in-world adverts of the German core rulebook, cut out
    locally (cg-faces.js) when the rulebook PDF is read here or in
    CHAR//GEN. The System menu offers "Show ad now" once adverts are
-   there; the break runs in the player window (or, without one, in
-   the GM's player-view preview).
+   there; the break runs in the player window only.
    ========================================================= */
 'use strict';
 
@@ -117,12 +116,8 @@
     last = i;
     acked = false;
     chan?.postMessage({ ad: i });
-    // no player window answered: show it here (player-view preview)
-    setTimeout(() => {
-      if (acked) return toast(t('adsSent'));
-      toast(t('adsNoPlayer'));
-      show(i);
-    }, 450);
+    // only the player window shows it
+    setTimeout(() => toast(t(acked ? 'adsSent' : 'adsNoPlayer'), !acked), 450);
   }
 
   /* ---------- hooks ---------- */

@@ -60,6 +60,12 @@ Cyberpunk RED and keeps new material coming.
 
 The scan screens in the tools link to the same pages.
 
+> [!NOTE]
+> **Sorry, English players:** a lot of this only works with the **German core rulebook**, the translation published by
+> [Truant](https://www.truant.de/). CHAR//GEN, the NPC stats in SOLO//MODE, the faces and logos and the ad easter egg are
+> built for that edition, because it is the only one I own right now. Support for the English core rulebook will come
+> once I can buy it. Until then, NETRUN//GM (including the run generator), SOLO//MODE itself and TERMS//DB work fine in English.
+
 ---
 
 ## Quick start

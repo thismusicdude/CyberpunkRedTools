@@ -496,6 +496,9 @@ table.deck-tbl td small { display: block; color: var(--muted); font-size: 10px; 
 table.deck-tbl .n { text-align: right; width: 1%; white-space: nowrap; font-family: var(--head); }
 table.deck-tbl .rezc { display: inline-flex; gap: 4px; align-items: center; }
 table.deck-tbl td.dk-itg b.bad { color: var(--red); }
+table.deck-tbl input.dk-num { width: 3.6em; min-width: 46px; padding: 3px 2px; text-align: center; font: 600 14px var(--head); font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
+table.deck-tbl input.dk-num::-webkit-inner-spin-button, table.deck-tbl input.dk-num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+table.deck-tbl td.dk-itg input.dk-num + .rezc { margin-left: 6px; }
 table.deck-tbl tr.k-ice td:first-child { border-left: 2px solid var(--red); }
 table.deck-tbl tr.k-program td:first-child { border-left: 2px solid var(--cyan); }
 table.deck-tbl tr.k-hw td:first-child { border-left: 2px solid var(--yellow); }
@@ -674,7 +677,7 @@ table.deck-tbl tr.k-hw td:first-child { border-left: 2px solid var(--yellow); }
 .dk-iface { margin-bottom: 10px; }
 
 
-.pl-deck h3 .dk-term { margin-left: 10px; font-size: 11px; }
+.pl-deck h3 .dk-term, .pl-deck h3 .dk-print { margin-left: 10px; font-size: 11px; }
 .dk-st { font-style: normal; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; padding: 0 4px; border: 1px solid currentColor; color: var(--cyan); }
 .dk-st.st-used, .dk-st.st-spent { color: var(--yellow); }
 .dk-st.st-derez { color: var(--red); }

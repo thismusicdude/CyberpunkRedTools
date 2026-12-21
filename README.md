@@ -184,7 +184,12 @@ lifepath tables and rule numbers from it, about 340 items in total, and stores o
 - **→ Solo** hands the character to SOLO//MODE.
 - You can save several characters and export them as text or JSON.
 - **Drucken** (top bar, left of the menu) prints a compact A4 sheet, usually a single page: stats, skills, weapons, armor, gear, the death
-  save with the injuries so far, the lifepath and your notes. There are blank lines for HP, luck and money.
+  save with the injuries so far, the lifepath and your notes. There are blank lines for HP, luck and money, and the room left
+  at the bottom of the last page fills with writing lines.
+- **⎙ Drucken** in the Cyberdeck tab prints the deck for pen & paper. Page 1 has the slots, tick boxes for the NET actions of
+  12 turns, every Interface app and every NET action with the book's text and page. Then comes one card per program
+  (63 × 88 mm, nine per page, cut along the dashed lines): stats, Integrität and state as tick boxes, and the book's effect text.
+  Free spots on the last page get blank cards for later programs. Tick in pencil, then erase to use the sheet again.
 
 ---
 

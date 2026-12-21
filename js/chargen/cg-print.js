@@ -115,8 +115,30 @@ function printSheetHTML() {
 function renderPrintSheet() {
   if (!S || typeof DB === 'undefined' || !DB) return;
   let el = document.getElementById('printSheet');
-  if (!el) { el = document.createElement('div'); el.id = 'printSheet'; el.className = 'ps'; document.body.appendChild(el); }
+  if (!el) { el = document.createElement('div'); el.id = 'printSheet'; document.body.appendChild(el); }
+  el.className = 'ps';
   el.innerHTML = printSheetHTML();
+  fillLastPage(el);
+}
+/** Writing lines down to the end of the last page: lay out a hidden copy with the print rules, follow the page
+   breaks (sections are never split) and add as many lines as the room left on the last page holds. */
+function fillLastPage(el, top = 278, foot = 3) { // A4 297 mm minus the @page margins (9 + 10); foot: safety room
+  const m = document.createElement('div');
+  m.id = 'psMeasure'; m.className = el.className; m.innerHTML = el.innerHTML;
+  document.body.appendChild(m);
+  const mm = 96 / 25.4, page = top * mm;
+  let y = 0, prev = 0;
+  for (const c of m.children) {
+    const h = c.offsetHeight;
+    y += Math.max(0, c.offsetTop - prev); prev = c.offsetTop + h;
+    const end = (Math.floor(y / page) + 1) * page;
+    const whole = getComputedStyle(c).breakInside === 'avoid' || c.querySelector(':scope > .ps-sec');
+    if (whole && y + h > end && h <= page) y = end;
+    y += h;
+  }
+  m.remove();
+  const n = Math.floor(((page - (y % page)) / mm - foot) / 4.6);
+  if (n > 0) el.insertAdjacentHTML('beforeend', `<div class="ps-endlines" aria-hidden="true">${'<div class="ps-line"></div>'.repeat(n)}</div>`);
 }
 let cgPrintReady = false; // the print button built the sheet: beforeprint must not rebuild it
 async function cgPrint() {

@@ -108,12 +108,15 @@ function deckHTML(d) {
   }).join('');
   const stat = (v) => (v == null || v === '' ? '–' : v);
   const ab = (k) => `<abbr title="${DECK_ABBR[k]}">${k}</abbr>`;
+  // own programs (not from the book): their values are typed in here, as on the "?" cards of NETRUN//GM
+  const num = (p, k) => `<input class="field dk-num" type="number" inputmode="numeric" min="0" max="99" data-dkv="${k}" data-id="${p.id}" value="${p[k] ?? ''}" placeholder="–" aria-label="${DECK_ABBR[{ atk: 'ANG', def: 'VER', per: 'WAH', spd: 'TEM', rez: 'ITG' }[k]]}">`;
   const row = (p) => {
     const rez = p.rez != null && p.rez > 0;
+    const own = !p.ref && p.kind !== 'hw' && !L;
     return `<tr class="k-${p.kind}" data-item="name:gear:${esc(p.ref || p.name)}" title="Doppelklick: Beschreibung aus dem Buch">
       <td><b>${esc(p.name)}</b>${p.ref ? '' : ' <i class="own">eigen</i>'}${typeof progSt === 'function' && progSt(p) !== 'row' ? ` <i class="dk-st st-${progSt(p)}">${{ rez: 'aktiviert', used: 'benutzt', derez: 'desintegriert', spent: 'verbraucht' }[progSt(p)]}</i>` : ''}<small>${esc(p.kind === 'hw' ? 'Hardware' : p.cls || (p.kind === 'ice' ? 'Schwarzes ICE' : 'Programm'))}</small></td>
-      <td class="n" data-l="WAH/TEM" title="Wahrnehmung / Tempo">${p.kind === 'ice' ? `${stat(p.per)}/${stat(p.spd)}` : ''}</td><td class="n" data-l="ANG" title="Angriff">${p.kind === 'hw' ? '' : stat(p.atk)}</td><td class="n" data-l="VER" title="Verteidigung">${p.kind === 'hw' ? '' : stat(p.def)}</td>
-      <td class="n dk-itg" data-l="ITG" title="Integrität">${rez ? `<span class="rezc"><button class="mini" data-act="dk-rez" data-id="${p.id}" data-d="-1" title="1 Integrität verlieren">−</button><b class="${p.rezNow <= 0 ? 'bad' : ''}">${p.rezNow ?? p.rez}/${p.rez}</b><button class="mini" data-act="dk-rez" data-id="${p.id}" data-d="1" title="1 Integrität zurück">+</button></span>` : p.kind === 'hw' || !p.rez ? (p.kind === 'hw' ? '' : '–') : stat(p.rez)}</td>
+      <td class="n" data-l="WAH/TEM" title="Wahrnehmung / Tempo">${p.kind === 'ice' ? (own ? `${num(p, 'per')}/${num(p, 'spd')}` : `${stat(p.per)}/${stat(p.spd)}`) : ''}</td><td class="n" data-l="ANG" title="Angriff">${p.kind === 'hw' ? '' : own ? num(p, 'atk') : stat(p.atk)}</td><td class="n" data-l="VER" title="Verteidigung">${p.kind === 'hw' ? '' : own ? num(p, 'def') : stat(p.def)}</td>
+      <td class="n dk-itg" data-l="ITG" title="Integrität">${own ? num(p, 'rez') : ''}${rez ? `<span class="rezc"><button class="mini" data-act="dk-rez" data-id="${p.id}" data-d="-1" title="1 Integrität verlieren">−</button><b class="${p.rezNow <= 0 ? 'bad' : ''}">${p.rezNow ?? p.rez}/${p.rez}</b><button class="mini" data-act="dk-rez" data-id="${p.id}" data-d="1" title="1 Integrität zurück">+</button></span>` : p.kind === 'hw' || !p.rez ? (p.kind === 'hw' || own ? '' : '–') : stat(p.rez)}</td>
       <td class="n" data-l="Slots">${p.size || 1}</td>
       <td class="n del">${L ? '' : `<button class="mini" data-act="dk-del" data-id="${p.id}" title="Ausbauen (zurück ins Inventar)">×</button>`}</td></tr>`;
   };
@@ -132,7 +135,7 @@ function deckHTML(d) {
   }).join('') || '<p class="muted">Keine Programme oder Hardware im Inventar.</p>';
   const ownInv = invProgs().length;
   return `<section class="cgc pl-deck">
-    <h3>${esc(d.name)}<small>${used}/${sl.total} Slots belegt</small><button class="link dk-term" data-act="netmode" title="Das Cyberdeck im Vollbild: als Karten oder als Terminal">◈ NetMode</button></h3>
+    <h3>${esc(d.name)}<small>${used}/${sl.total} Slots belegt</small><button class="link dk-term" data-act="netmode" title="Das Cyberdeck im Vollbild: als Karten oder als Terminal">◈ NetMode</button><button class="link dk-print" data-act="dk-print" title="Cyberdeck drucken: Übersicht mit NET-Aktionen und Interface-Apps, dazu eine Karte je Programm zum Ausschneiden">⎙ Drucken</button></h3>
     ${typeof netActDeckHTML === 'function' ? netActDeckHTML() : ''}
     <div class="dslots" style="--n:${Math.max(sl.total, boxes.length)}">${strip}</div>
     <p class="cgn">${sl.base} Slots${sl.arm ? ' · +1 Cyberarm-Option' : ''}${sl.suit ? ' · +1 nur für Hardware (Bodyweight-Anzug)' : ''}. Schwarzes ICE belegt 2 Slots. Programme installieren und deinstallieren dauert laut Buch jeweils eine Stunde (Black ICE) bzw. ist außerhalb des Netruns zu erledigen.</p>
@@ -153,6 +156,67 @@ function deckHTML(d) {
   </section>`;
 }
 
+/* ---------------- print: overview page + one card per program (63 × 88 mm, nine on an A4 page) ----------------
+   For pen & paper: tick boxes for NET actions, Integrität and the program's state are marked in pencil, so the
+   sheet can be erased and used again. Every explanation is the book's own text (scanned PDF). */
+const bookOf = (p) => (p.ref ? deckCatalog().find((c) => c.name === p.ref) || catalog().find((c) => c.name === p.ref) : null);
+const pdBoxes = (n, cls = '') => Array.from({ length: n }, () => `<i class="pd-x ${cls}"></i>`).join('');
+const PD_ST = ['Aktiviert', 'Benutzt', 'Desintegriert']; // the book's words for a program's state
+function deckCardHTML(p) {
+  const c = p ? bookOf(p) : null;
+  const kind = !p ? '' : p.kind === 'hw' ? 'Hardware' : p.cls || (p.kind === 'ice' ? 'Schwarzes ICE' : 'Programm');
+  const box = (k, v) => `<div class="pd-v"><small><abbr>${k}</abbr></small><b>${v == null || v === '' ? '' : esc(v)}</b></div>`;
+  const stats = !p ? [box('WAH'), box('TEM'), box('ANG'), box('VER')]
+    : p.kind === 'hw' ? [] : [...(p.kind === 'ice' ? [box('WAH', p.per), box('TEM', p.spd)] : []), box('ANG', p.atk ?? '–'), box('VER', p.def ?? '–')];
+  const rez = p ? +p.rez || 0 : 0;
+  const desc = c?.desc || '';
+  return `<div class="pd-card k-${p?.kind || 'blank'}">
+    <div class="pd-top"><b class="pd-name">${p ? esc(p.name) : '<span class="ps-line"></span>'}</b><small>${esc(kind)}${p ? ` · ${p.size || 1} Slot${(p.size || 1) > 1 ? 's' : ''}` : ''}</small></div>
+    ${stats.length ? `<div class="pd-stats">${stats.join('')}</div>` : ''}
+    ${p?.kind === 'hw' ? '' : `<div class="pd-itg"><small><abbr>ITG</abbr></small>${rez ? `<span>${pdBoxes(rez)}</span><b>${rez}</b>` : p?.ref ? '<b>–</b>' : '<em class="pd-wl"></em>'}</div>
+    <div class="pd-st">${PD_ST.map((t) => `<span><i class="pd-x"></i>${t}</span>`).join('')}</div>`}
+    <div class="pd-desc ${desc.length > 950 ? 'long' : ''}">${desc ? `<p>${esc(desc)}</p>` : '<div class="ps-line"></div>'.repeat(14)}</div>
+    <div class="pd-foot">${c?.descPage || c?.page ? `Seite ${printed(c.descPage || c.page)}` : ''}${c?.price != null ? `<span>${c.price} Euro</span>` : ''}</div>
+  </div>`;
+}
+function deckPrintHTML(d) {
+  const sl = deckSlots(d), progs = deckProgs(d), used = deckUsed(d);
+  const who = S.handle || S.name || 'Netrunner';
+  const I = hasIface() ? ifaceData() : null;
+  const max = I ? netActionsFor(IFACE_RANK) : null;
+  const slots = Array.from({ length: Math.max(sl.total, used) }, (_, i) => `<span><small>${i + 1}</small></span>`).join('');
+  const names = [];
+  for (const p of progs) for (let k = 0; k < (+p.size || 1); k++) names.push(k ? '↳' : p.name);
+  const strip = slots.replace(/<span><small>(\d+)<\/small><\/span>/g, (m, n) => `<span><small>${n}</small>${esc(names[n - 1] || '')}</span>`);
+  const turns = max ? `<section class="ps-sec pd-na"><h2>NET-Aktionen pro Zug<small>Interface-Rang ${IFACE_RANK}: ${max} NET-Aktionen${I.actionsPage ? ` · Seite ${printed(I.actionsPage)}` : ''}</small></h2>
+      <div class="pd-turns">${Array.from({ length: 12 }, (_, i) => `<div><small>${i + 1}</small>${pdBoxes(max)}</div>`).join('')}</div>
+      <table class="ps-t pd-rank"><tr>${(I.actions || []).map((r) => `<td>Interface-Rang ${r.from}${r.to && r.to !== r.from ? `–${r.to}` : ''}: <b>${r.n}</b></td>`).join('')}</tr></table>
+    </section>` : '';
+  const actList = (h, list) => (list.length ? `<section class="ps-sec pd-acts"><h2>${h}</h2>
+      <dl>${list.map((a) => `<div><dt>${esc(a.term)}${a.page ? `<small>Seite ${printed(a.page)}</small>` : ''}</dt><dd>${esc(a.desc)}</dd></div>`).join('')}</dl></section>` : '');
+  const acts = I?.netActs?.length ? actList('Liste der NET-Aktionen', I.netActs.filter((a) => a.cost)) + actList('Was ist keine NET-Aktion?', I.netActs.filter((a) => !a.cost)) : '';
+  const apps = I?.apps?.length ? `<section class="ps-sec pd-apps"><h2>Interface-Apps<small>${esc(I.rule || '')}${I.rulePage ? ` · Seite ${printed(I.rulePage)}` : ''}</small></h2>
+      <dl>${I.apps.map((a) => `<div><dt>${esc(a.name)}${a.page ? `<small>Seite ${printed(a.page)}</small>` : ''}</dt><dd>${esc(a.desc || a.short || '')}</dd></div>`).join('')}</dl></section>` : '';
+  const free = Math.max(0, (9 - (progs.length % 9)) % 9) || (progs.length ? 0 : 9);
+  return `<div class="pd-page">
+    <header class="ps-head"><div class="ps-id"><h1>${esc(d.name)}</h1><p>${esc(who)}${I ? ` · Interface-Rang ${IFACE_RANK}` : ''} · ${used}/${sl.total} Slots</p></div><div class="ps-brand">Cyberpunk Red<br>Cyberdeck</div></header>
+    <section class="ps-sec pd-slots"><h2>Slots<small>${sl.base}${sl.arm ? ' +1 Cyberarm-Option' : ''}${sl.suit ? ' +1 Bodyweight-Anzug' : ''}</small></h2><div class="pd-strip" style="--n:${Math.max(sl.total, used)}">${strip}</div></section>
+    ${turns}${apps}${acts}
+    <section class="pd-notes"><h2>Notizen</h2><div class="ps-fill" aria-hidden="true"><div>${'<div class="ps-line"></div>'.repeat(60)}</div></div></section>
+  </div>
+  <div class="pd-cards">${progs.map(deckCardHTML).join('')}${Array.from({ length: free }, () => deckCardHTML(null)).join('')}</div>`;
+}
+async function deckPrint() {
+  const d = deckOf();
+  if (!d) return;
+  let el = document.getElementById('printSheet');
+  if (!el) { el = document.createElement('div'); el.id = 'printSheet'; document.body.appendChild(el); }
+  el.className = 'ps ps-deck';
+  el.innerHTML = deckPrintHTML(d);
+  cgPrintReady = true;
+  window.print();
+}
+
 /* ---------------- actions ---------------- */
 const deckOf = () => S.inv.find((x) => isDeck(x) && x.eq);
 function deckInstall(p, msg) {
@@ -164,6 +228,7 @@ function deckInstall(p, msg) {
 }
 ['dk-inv', 'dk-del', 'dk-own'].forEach((a) => LOCKED_ACTS.add(a));
 Object.assign(A, {
+  'dk-print': () => deckPrint(),
   'dk-shop': () => {
     PUI.pane = 'inv';
     PUI.filter = 'prog';
@@ -179,7 +244,8 @@ Object.assign(A, {
     if (!deckFits(d, progSize(c), c.kind === 'hardware')) return toast('Nicht genug freie Slots.', true);
     x.qty -= 1;
     if (x.qty <= 0) S.inv = S.inv.filter((y) => y !== x);
-    const p = c.own ? { id: uid(), name: x.name, kind: x.prog, size: x.prog === 'ice' ? 2 : 1, own: true } : progFrom(c, x.name);
+    const p = c.own ? { id: uid(), name: x.name, kind: x.prog, size: x.prog === 'ice' ? 2 : 1, own: true, ...(x.progVals || {}) } : progFrom(c, x.name);
+    if (c.own && p.rez != null) p.rezNow = p.rez;
     p.name = x.name;
     deckInstall(p, `${x.name} aus dem Inventar installiert.`);
   },
@@ -193,7 +259,11 @@ Object.assign(A, {
     else {
       const it = itemFrom(p.name, 'gear', 1);
       it.name = p.name;
-      if (!p.ref) { it.src = 'own'; it.prog = p.kind; it.note = OWN_KIND[p.kind] || ''; }
+      if (!p.ref) {
+        it.src = 'own'; it.prog = p.kind; it.note = OWN_KIND[p.kind] || '';
+        const v = Object.fromEntries(DK_VALS.filter((k) => p[k] != null).map((k) => [k, p[k]]));
+        if (Object.keys(v).length) it.progVals = v;
+      }
       S.inv.push(it);
     }
     deckSync();
@@ -216,6 +286,20 @@ Object.assign(A, {
     pdone(p.rezNow === 0 ? `${p.name} ist desintegriert.` : '');
   },
   'dk-heal': () => { deckProgs(deckOf()).forEach((p) => { if (p.rez != null) p.rezNow = p.rez; }); pdone('Alle Programme wieder voll integriert.'); },
+});
+const DK_VALS = ['per', 'spd', 'atk', 'def', 'rez'];
+/** Values of an own program, typed into the deck table. Integrität: the current value follows the new maximum. */
+document.addEventListener('change', (e) => {
+  const f = e.target.closest?.('[data-dkv]');
+  if (!f || lockedPlay()) return;
+  const p = deckProgs(deckOf() || {}).find((q) => q.id === f.dataset.id);
+  if (!p || p.ref) return;
+  const k = f.dataset.dkv, old = p[k];
+  const v = f.value.trim() === '' ? null : Math.max(0, Math.min(99, Math.round(+f.value) || 0));
+  if (v == null) delete p[k]; else p[k] = v;
+  if (k === 'rez') { if (v == null) delete p.rezNow; else p.rezNow = p.rezNow == null ? v : Math.min(p.rezNow + Math.max(0, v - (old ?? 0)), v); }
+  deckSync();
+  pdone();
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.id === 'dkName') { e.preventDefault(); A['dk-own'](); }

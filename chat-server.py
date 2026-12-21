@@ -93,9 +93,11 @@ class Handler(SimpleHTTPRequestHandler):
             except ValueError:
                 seen = -1
             with lock:
-                if view(store['data'], code) is None:
-                    time.sleep(0.4)  # slows down guessing codes
-                    return self.send_json(404, {'error': 'unknown code'})
+                known = view(store['data'], code) is not None
+            if not known:
+                time.sleep(0.4)  # slows down guessing codes
+                return self.send_json(404, {'error': 'unknown code'})
+            with lock:
                 lock.wait_for(lambda: store['v'] != seen, timeout=25)
                 v, data = store['v'], view(store['data'], code)
             if data is None:

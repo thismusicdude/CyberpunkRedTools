@@ -93,7 +93,7 @@ function prCardHTML(c, prog) {
   const cr = prCache.get(c.name) || {};
   const flags = [
     !prog && !c.revealed ? t('prHidden') : '',
-    c.derezzed ? 'Derezzed' : '',
+    c.derezzed ? t('prDerez') : '',
     prog && c.spent ? t('prSpent') : '',
   ].filter(Boolean);
   const dv = i.kind === 'floor' ? `<p class="pn-dv">${c.dv ? `${abbr('stDV')} <b>${c.dv}</b>` : `${abbr('stDV')} <span class="ps-line"></span>`}</p>` : '';

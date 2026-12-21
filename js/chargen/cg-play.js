@@ -481,6 +481,7 @@ function renderPlay() {
       <div class="frow"><button class="mini" data-act="a-abl" data-id="${a.id}" title="Panzerung abtragen (−1 SW)">−1</button><button class="link" data-act="a-fix" data-id="${a.id}">Reparieren</button></div>` : '<span class="muted">keine Panzerung</span>'}</div>`;
   };
   const equipped = `
+    ${diceToolHTML()}
     <section class="cgc"><h3>Ausgerüstete Waffen<small>${weapons.length}</small></h3>
       ${weapons.map(wcard).join('') || '<p class="muted">Keine Waffe ausgerüstet. Im Inventar mit ⏻ ausrüsten.</p>'}</section>
     <section class="cgc"><h3>Panzerung</h3>
@@ -801,6 +802,16 @@ Object.assign(A, {
       note: 'Der gewürfelte Wert ersetzt den festen Wert aus der Tabelle.', onResult: (v) => { it.hl = v; it.hlRolled = true; pdone(); } });
   },
   'quick-check': (el) => check(el.dataset.k),
+  'dice-set': (el) => { Object.assign(PS().diceTool, { n: +el.dataset.n, s: +el.dataset.s }); save(); syncDice(); },
+  'prot-clear': () => { PS().prot = []; ROLL_NEXT.clear(); save(); renderProt(); },
+  'roll-next': (el) => { const n = ROLL_NEXT.get(+el.dataset.t); if (n) { ROLL_NEXT.delete(+el.dataset.t); n.run(); renderProt(); } },
+  'dice-roll': () => {
+    const d = PS().diceTool;
+    const n = Math.max(1, Math.min(20, Math.round(+d.n) || 1)), sd = Math.max(2, Math.min(100, Math.round(+d.s) || 10)), plus = Math.max(-50, Math.min(50, Math.round(+d.plus) || 0));
+    Object.assign(d, { n, s: sd, plus });
+    save();
+    rollDice(n, sd, plus);
+  },
   'w-attack': (el) => attack(inv(el.dataset.id)),
   'w-dmg': (el) => damageRoll(inv(el.dataset.id)),
   'w-reload': (el) => { const it = inv(el.dataset.id); if ((+it.loaded || 0) >= (+it.mag || 0) && !S.inv.some((a) => a.cat === 'ammo')) return toast('Magazin ist voll.'); openReload(it); },
@@ -868,6 +879,7 @@ document.addEventListener('change', (e) => {
   pdone();
 });
 document.addEventListener('input', (e) => {
+  if (e.target.dataset?.dice && S?.play) { PS().diceTool[e.target.dataset.dice] = e.target.value; save(); document.querySelectorAll(`[data-dice="${e.target.dataset.dice}"]`).forEach((i) => { if (i !== e.target) i.value = e.target.value; }); }
   if (e.target.id === 'probeQ') { PUI.q = e.target.value; filterProbes(); }
 });
 document.addEventListener('dblclick', (e) => {
@@ -882,4 +894,50 @@ document.addEventListener('keydown', (e) => {
   if (e.target.matches?.('#probeList tr[data-act]')) { e.preventDefault(); return e.target.click(); }
   if (e.target.id === 'addName' || e.target.id === 'addQty') { e.preventDefault(); addItem(false); }
   if (e.target.id === 'humAmt' || e.target.id === 'humNote') e.preventDefault();
+  if (e.target.dataset?.dice) { e.preventDefault(); A['dice-roll'](); }
 });
+
+/* ---------------- protocol (as in SOLO//MODE): rolls and NetMode actions; under the dice tool, also in NetMode ---------------- */
+const ROLL_NEXT = new Map(); // follow-up rolls (e.g. damage after an attack), this session only
+function protAdd(kind, title, text, next) {
+  const p = PS();
+  const at = Date.now() + Math.random(); // unique key for a follow-up
+  p.prot = [{ at, kind, title, text }, ...(p.prot || [])].slice(0, 200);
+  if (next) ROLL_NEXT.set(at, next);
+  save();
+  renderProt();
+}
+function protHTML() {
+  const list = PS().prot || [];
+  const fmt = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
+  return `<div class="prot-head"><h4>Protokoll</h4>${list.length ? '<button class="link" data-act="prot-clear">Leeren</button>' : ''}</div>
+    <ol class="slog prot">${list.map((e) => `<li class="lk-${esc(e.kind)}"><time>${fmt.format(e.at)}</time><b>${esc(e.title)}</b><span>${esc(e.text)}${ROLL_NEXT.has(e.at) ? ` <button class="mini" data-act="roll-next" data-t="${e.at}">${esc(ROLL_NEXT.get(e.at).label)}</button>` : ''}</span></li>`).join('') || '<li class="muted">Noch keine Einträge.</li>'}</ol>`;
+}
+function renderProt() { const h = protHTML(); document.querySelectorAll('.pl-prot').forEach((el) => { el.innerHTML = h; }); }
+document.addEventListener('cg-roll', (e) => {
+  const r = e.detail;
+  if (!S) return;
+  protAdd(r.cls === 'bad' ? 'combat' : 'dice', r.title, `${r.formula} → ${r.res}`, r.next);
+});
+
+/** The dice tool (XWX + bonus, quick buttons, protocol below): play view and NetMode show the same one. */
+function diceToolHTML() {
+  const dt = PS().diceTool || (PS().diceTool = { n: 1, s: 10, plus: 0 });
+  return `    <section class="cgc pl-dice"><h3>Würfel<small>XWX + Bonus</small></h3>
+      <div class="frow dice-tool">
+        <input class="field sm" type="number" min="1" max="20" value="${dt.n}" data-dice="n" aria-label="Anzahl Würfel">
+        <span class="dw">W</span>
+        <input class="field sm" type="number" min="2" max="100" value="${dt.s}" data-dice="s" aria-label="Seiten">
+        <span class="dw">+</span>
+        <input class="field sm" type="number" min="-50" max="50" value="${dt.plus}" data-dice="plus" aria-label="Bonus" title="Bonus (negativ: Malus)">
+        <button class="btn btn-hot" data-act="dice-roll">Würfeln</button>
+      </div>
+      <div class="dice-quick">${[[1, 10], [1, 6], [2, 6], [3, 6], [4, 6], [5, 6], [6, 6]].map(([n, s]) => `<button class="mini" data-act="dice-set" data-n="${n}" data-s="${s}">${n}W${s}</button>`).join('')}</div>
+      <div class="pl-prot">${protHTML()}</div></section>`;
+}
+/** Roll XWY+Z with the dice animation (or only into the roll log). onLog: also show it elsewhere, e.g. NetMode. */
+function rollDice(n, s, plus, onLog) {
+  n = Math.max(1, Math.min(50, Math.round(+n) || 1)); s = Math.max(2, Math.min(1000, Math.round(+s) || 10)); plus = Math.max(-999, Math.min(999, Math.round(+plus) || 0));
+  CgCheck.run({ title: `${n}W${s}${plus ? (plus < 0 ? ` − ${-plus}` : ` + ${plus}`) : ''}`, dice: { n, s, plus }, label: 'ERGEBNIS', unit: '', onLog });
+}
+const syncDice = () => { const d = PS().diceTool; document.querySelectorAll('[data-dice]').forEach((i) => { if (i !== document.activeElement) i.value = d[i.dataset.dice]; }); };

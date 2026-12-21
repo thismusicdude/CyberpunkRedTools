@@ -393,6 +393,7 @@ const A = {
   'next-turn': () => mutate(() => {
     state.turn++;
     state.programs.forEach((p) => { p.used = false; });
+    const na = netAct(); na.n = na.max; // a new turn brings the NET actions back
   }, () => t('logTurn', { n: state.turn })),
   'reveal-all': () => mutate(() => state.floors.forEach((f) => f.cards.forEach((c) => (c.revealed = true))), t('logRevealAll')),
   'hide-all': () => mutate(() => state.floors.forEach((f) => f.cards.forEach((c) => (c.revealed = false))), t('logHideAll')),
@@ -761,6 +762,8 @@ function render() {
   renderFloors();
   renderPrograms();
   renderLog();
+  window.renderTerm?.();
+  window.DeckTerm?.render(); // the terminal (if open) follows every change
 }
 
 function renderLibrary() {
@@ -839,7 +842,7 @@ function archCardHTML(c, P) {
   const cls = [!c.revealed && !P ? 'gm-hidden' : '', c.derezzed ? 'derezzed' : ''].join(' ');
   let stamp = '';
   if (!hiddenForPlayer) {
-    if (c.derezzed) stamp = '<span class="stamp red">DEREZZED</span>';
+    if (c.derezzed) stamp = `<span class="stamp red">${t('stampDerez')}</span>`;
     else if (c.interacted) stamp = `<span class="stamp green">${esc(actLabel(c.name).toUpperCase())}</span>`;
   }
   const dvVisible = isFloor && c.dv && (!P || state.shareDV) && !hiddenForPlayer;
@@ -900,7 +903,7 @@ function setProgStatus(p, s) {
 
 /** NET actions left this turn: the GM counts them down, the players see them when shared. */
 function netAct() {
-  const na = (state.netAct = Object.assign({ n: 3, max: 3 }, state.netAct || {}));
+  const na = (state.netAct ||= { n: 3, max: 3 });
   na.max = Math.max(1, Math.min(9, +na.max || 3));
   na.n = Math.max(0, Math.min(na.max, Number.isFinite(+na.n) ? +na.n : na.max));
   return na;
@@ -933,7 +936,7 @@ function renderPrograms() {
     const side = p.used || p.spent;
     const src = p.spent ? deck.back : p.own ? OWN_CARD : i.url;
     let stamp = '';
-    if (p.derezzed) stamp = '<span class="stamp red">DEREZZED</span>';
+    if (p.derezzed) stamp = `<span class="stamp red">${t('stampDerez')}</span>`;
     else if (p.spent) stamp = `<span class="stamp yellow">${t('stampSpent')}</span>`;
     else if (p.used) stamp = `<span class="stamp yellow">${t('stampUsed')}</span>`;
     const st = progStatus(p);
@@ -960,7 +963,7 @@ function renderPrograms() {
 
 function renderLog() {
   if (IS_PLAYER) return;
-  $('#logList').innerHTML = state.log.slice(0, 80).map((l) => `<li><time>${esc(l.t)}</time>${esc(l.msg)}</li>`).join('');
+  $('#logList').innerHTML = state.log.slice(0, 80).map((l) => `<li><time>${esc(l.t)}</time><span>${esc(l.msg)}</span></li>`).join('');
 }
 
 /* =========================================================

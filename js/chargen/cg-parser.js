@@ -1006,6 +1006,54 @@
 
   /** Netrunner role ability "Interface": NET actions per turn, the roll and the Interface Apps
       (name and short text from the role ability table, rules text and example from the Netruns chapter). */
+  /** Small-caps heading as the PDF gives it ("e in -/ a usklinken", "p ro G ramm aktivieren / D eaktivieren") → words. */
+  function capsWords(s) {
+    const words = [];
+    let glue = false;
+    for (const tk of s.trim().split(/\s+/)) {
+      const single = /^\p{L}$/u.test(tk);
+      const upper = single && /\p{Lu}/u.test(tk);
+      if (words.length && (glue || (upper && /\p{L}$/u.test(words[words.length - 1])))) words[words.length - 1] += tk;
+      else words.push(tk);
+      glue = single;
+    }
+    const txt = words.join(' ').toLowerCase().replace(/\s*-\/\s*/g, '-/').replace(/\s*\/\s*/g, '/').replace(/\s+-\s+/g, '-').replace(/\bnet-/g, 'NET-');
+    const cap = (txt.charAt(0).toUpperCase() + txt.slice(1)).replace(/(\p{L})-\s+(\p{L})/gu, '$1-$2');
+    // compound nouns: "Interface-app" → "Interface-App", "NET-architektur" → "NET-Architektur"
+    return cap.replace(/(?<=(?:^|\s)\p{Lu}[\p{L}]*-)\p{Ll}/gu, (c) => c.toUpperCase());
+  }
+  /** The book's list of NET actions after the Interface table: ▶ entries in two groups,
+      first those that take a NET action, then those that do not. IDs by position: na.1 …, frei.1 … */
+  function netActList(all, from, clean, pageOf) {
+    const seg = all.slice(from, from + 9000);
+    const out = [];
+    const re = /▶\s*/g;
+    let m, group = 0, n = 0, lastEnd = -1;
+    const starts = [];
+    while ((m = re.exec(seg))) starts.push(m.index + m[0].length);
+    for (let k = 0; k < starts.length; k++) {
+      const st = starts[k];
+      if (lastEnd >= 0) {
+        const gap = seg.slice(lastEnd, st - 1).trim();
+        if (gap.length > 400) break;              // far away: the list is over (Interface apps follow later)
+        if (gap.length > 2) { group++; n = 0; }   // a heading between entries starts the second group
+        if (group > 1) break;
+      }
+      let rest = seg.slice(st, k + 1 < starts.length ? starts[k + 1] - 1 : st + 1500);
+      const di = rest.search(/(?<=\s)\p{Lu}\p{Ll}+(?=\s)/u); // description: first normal word in capitals
+      if (di < 0) break;
+      const head = rest.slice(0, di);
+      let desc = rest.slice(di);
+      const cut = desc.search(/(?<=[.!?])\s+\p{L} \p{L}/u); // drop-cap heading after the entry
+      const end = cut > 0 ? cut : desc.length;
+      lastEnd = st + di + end;
+      desc = desc.slice(0, end).replace(/\s*▶\s*$/, '');
+      n++;
+      out.push({ id: `${group ? 'frei' : 'na'}.${n}`, term: capsWords(head), desc: clean(desc), cost: group ? 0 : 1, page: pageOf(seg.slice(st, st + 60)) });
+    }
+    return out.length >= 2 ? out : [];
+  }
+
   function interfaceApps(flow, all) {
     const out = { apps: [] };
     const pageOf = (snip) => flow.findIndex((t) => t.includes(snip.slice(0, 60))) + 1 || null;
@@ -1049,6 +1097,11 @@
     };
     const clean = (s) => mend(tidy(s.replace(/\s\d{1,3}(?: \d)? NETRUNS(?=\s)/g, ' ')))
       .replace(/(\p{Lu})- (\p{Lu})/gu, '$1-$2').replace(/„ /g, '„').replace(/ “/g, '“').replace(/\bSG (\d+) (Virus)\b/g, 'SG-$1-$2');
+    // the same table stands twice (role chapter and NET chapter): the list of NET actions follows the second one
+    for (const m of all.matchAll(/Interface-Rang\s+((?:\d+(?:\s?-\s?\d+)?\s+){2,8}?)NET-Aktionen\s+((?:\d+\s*){2,8})/g)) {
+      const list = netActList(all, m.index + m[0].length, clean, pageOf);
+      if (list.filter((x) => x.cost).length >= 3 && list.some((x) => !x.cost) && list.every((x) => x.desc.length < 900)) { out.netActs = list; break; }
+    }
     for (const { name, short: s } of short) {
       const re = new RegExp(`▶\\s*${smallCaps(name)}\\s`, 'gu');
       let m, hit = null;
@@ -1256,5 +1309,5 @@
     return opts.map((o) => (o.endsWith('-') && suf ? o.slice(0, -1) + suf : o));
   }
 
-  root.CgParser = { parse, STATS, VERSION: 9, _critTable: critTable, _npcBlocks: npcBlocks, _npcTiers: npcTiers, _flowText: flowText, _priceTables: priceTables, _gridTables: gridTables, _fashionTable: fashionTable, _pageShapes: pageShapes, _diceTables: diceTables, _pageItems: pageItems, _headings: headings };
+  root.CgParser = { parse, STATS, VERSION: 10, _critTable: critTable, _npcBlocks: npcBlocks, _npcTiers: npcTiers, _flowText: flowText, _priceTables: priceTables, _gridTables: gridTables, _fashionTable: fashionTable, _pageShapes: pageShapes, _diceTables: diceTables, _pageItems: pageItems, _headings: headings };
 })(typeof window !== 'undefined' ? window : globalThis);

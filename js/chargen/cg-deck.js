@@ -78,6 +78,7 @@ function deckSync() {
   const who = S.handle || S.name || 'Netrunner';
   const entry = {
     id: 'cg-' + S.id, name: `${who} · ${d.name}`, runner: who, slots: deckSlots(d).total, from: 'chargen',
+    iface: typeof hasIface === 'function' && hasIface() ? IFACE_RANK : undefined,
     netActions: typeof netActionsFor === 'function' && typeof hasIface === 'function' && hasIface() ? netActionsFor(IFACE_RANK) || undefined : undefined,
     programs: deckProgs(d).map((p) => NETRUN_CARDS[letters(p.ref || p.name)]).filter(Boolean),
     // programs without a card in the Netrunning Deck (own ones, hardware): NETRUN shows them as a ? card
@@ -110,7 +111,7 @@ function deckHTML(d) {
   const row = (p) => {
     const rez = p.rez != null && p.rez > 0;
     return `<tr class="k-${p.kind}" data-item="name:gear:${esc(p.ref || p.name)}" title="Doppelklick: Beschreibung aus dem Buch">
-      <td><b>${esc(p.name)}</b>${p.ref ? '' : ' <i class="own">eigen</i>'}<small>${esc(p.kind === 'hw' ? 'Hardware' : p.cls || (p.kind === 'ice' ? 'Schwarzes ICE' : 'Programm'))}</small></td>
+      <td><b>${esc(p.name)}</b>${p.ref ? '' : ' <i class="own">eigen</i>'}${typeof progSt === 'function' && progSt(p) !== 'row' ? ` <i class="dk-st st-${progSt(p)}">${{ rez: 'aktiviert', used: 'benutzt', derez: 'desintegriert', spent: 'verbraucht' }[progSt(p)]}</i>` : ''}<small>${esc(p.kind === 'hw' ? 'Hardware' : p.cls || (p.kind === 'ice' ? 'Schwarzes ICE' : 'Programm'))}</small></td>
       <td class="n" data-l="WAH/TEM" title="Wahrnehmung / Tempo">${p.kind === 'ice' ? `${stat(p.per)}/${stat(p.spd)}` : ''}</td><td class="n" data-l="ANG" title="Angriff">${p.kind === 'hw' ? '' : stat(p.atk)}</td><td class="n" data-l="VER" title="Verteidigung">${p.kind === 'hw' ? '' : stat(p.def)}</td>
       <td class="n dk-itg" data-l="ITG" title="Integrität">${rez ? `<span class="rezc"><button class="mini" data-act="dk-rez" data-id="${p.id}" data-d="-1" title="1 Integrität verlieren">−</button><b class="${p.rezNow <= 0 ? 'bad' : ''}">${p.rezNow ?? p.rez}/${p.rez}</b><button class="mini" data-act="dk-rez" data-id="${p.id}" data-d="1" title="1 Integrität zurück">+</button></span>` : p.kind === 'hw' || !p.rez ? (p.kind === 'hw' ? '' : '–') : stat(p.rez)}</td>
       <td class="n" data-l="Slots">${p.size || 1}</td>
@@ -131,7 +132,7 @@ function deckHTML(d) {
   }).join('') || '<p class="muted">Keine Programme oder Hardware im Inventar.</p>';
   const ownInv = invProgs().length;
   return `<section class="cgc pl-deck">
-    <h3>${esc(d.name)}<small>${used}/${sl.total} Slots belegt</small></h3>
+    <h3>${esc(d.name)}<small>${used}/${sl.total} Slots belegt</small><button class="link dk-term" data-act="netmode" title="Das Cyberdeck im Vollbild: als Karten oder als Terminal">◈ NetMode</button></h3>
     ${typeof netActDeckHTML === 'function' ? netActDeckHTML() : ''}
     <div class="dslots" style="--n:${Math.max(sl.total, boxes.length)}">${strip}</div>
     <p class="cgn">${sl.base} Slots${sl.arm ? ' · +1 Cyberarm-Option' : ''}${sl.suit ? ' · +1 nur für Hardware (Bodyweight-Anzug)' : ''}. Schwarzes ICE belegt 2 Slots. Programme installieren und deinstallieren dauert laut Buch jeweils eine Stunde (Black ICE) bzw. ist außerhalb des Netruns zu erledigen.</p>

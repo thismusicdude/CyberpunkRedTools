@@ -17,7 +17,7 @@ function netActionsFor(rank) {
 function netAct() {
   const p = PS();
   const max = netActionsFor(IFACE_RANK);
-  const na = (p.netAct = Object.assign({ n: max ?? 0, max: max ?? 0 }, p.netAct || {}));
+  const na = (p.netAct ||= { n: max ?? 0, max: max ?? 0 }); // same object every time: callers change it in place
   if (max != null && na.max !== max) { na.n = Math.min(na.n, max) + Math.max(0, max - na.max); na.max = max; }
   na.n = Math.max(0, Math.min(na.max, +na.n || 0));
   return na;
@@ -46,7 +46,7 @@ function ifaceHTML() {
   }
   return `<section class="cgc pl-iface"><h3>Interface<small>Rang ${IFACE_RANK}</small></h3>
     ${netActHTML('iface')}
-    ${appsHTML('iface')}
+    ${appsHTML()}
     <p class="cgn">${esc(d.rule || 'Interface + 1W10 gegen SG')}${d.except ? ` (außer ${esc(d.except)})` : ''}. Klick auf eine App zeigt die Beschreibung aus dem Buch${d.rulePage ? `, S. ${printed(d.rulePage)}` : ''}.</p>
   </section>`;
 }
@@ -56,145 +56,26 @@ function netActDeckHTML() {
   if (!hasIface()) return '<p class="cgn">Interface-Apps (Hintertür, Kundschafter …) nutzt nur die Rollenfähigkeit Interface (Netrunner).</p>';
   const d = ifaceData();
   if (!d?.apps?.length) return '<p class="cgn warn">Die Interface-Apps fehlen in den gespeicherten Buchdaten. Bitte das Regelbuch neu scannen (Scan PDF).</p>';
-  return `<div class="dk-iface">${netActHTML('deck')}${appsHTML('deck')}</div>`;
+  return `<div class="dk-iface">${netActHTML('deck')}${appsHTML()}</div>`;
 }
 
-/* ---------- apps: buttons, or a green console with slash commands ---------- */
-const conMode = () => !!PS().ifaceCon;
-/** Title "Interface-Apps": a click switches between buttons and console. */
-function appsHTML(where) {
+/** The apps as buttons; the full terminal (DECK//TERM) has them as commands too. */
+function appsHTML() {
   const d = ifaceData();
-  const con = conMode();
-  const head = `<h4 class="dpool-h if-head"><button class="if-mode" data-act="iface-mode" title="Umschalten: ${con ? 'Knöpfe' : 'Konsole mit /Befehlen'}" aria-pressed="${con}">Interface-Apps <span>${con ? '▸ Konsole' : '▸ Knöpfe'}</span></button><small>Interface ${IFACE_RANK} + 1W10</small></h4>`;
-  if (!con) return `${head}<div class="iface-apps">${d.apps.map((a, i) => `<button class="iface-app" data-act="iface-app" data-i="${i}" title="${esc(a.short || '')}">${esc(a.name)}</button>`).join('')}</div>`;
-  return `${head}<div class="if-term" data-where="${where}">
-    <div class="if-log" aria-live="polite">${CON.log.map(conLine).join('')}</div>
-    <div class="if-in"><span class="if-ps">netrun@deck:~$</span><input class="if-cmd" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="/hilfe" aria-label="Befehl für die Interface-Apps" aria-autocomplete="list">
-      <ul class="if-sug" role="listbox" hidden></ul></div></div>`;
+  return `<h4 class="dpool-h">Interface-Apps<small>Interface ${IFACE_RANK} + 1W10</small></h4>
+    <div class="iface-apps">${d.apps.map((a, i) => `<button class="iface-app" data-act="iface-app" data-i="${i}" title="${esc(a.short || '')}">${esc(a.name)}</button>`).join('')}</div>`;
 }
-
-/** Console state lives only in this tab: log lines, history, suggestions. */
-const CON = { log: [{ c: 'dim', t: 'Interface-Konsole. /hilfe zeigt die Befehle, Tab vervollständigt.' }], hist: [], hi: -1, sel: -1 };
-const conLine = (l) => `<div class="if-l ${l.c || ''}">${esc(l.t)}</div>`;
-function conPrint(lines, c = '') {
-  for (const t of [].concat(lines)) CON.log.push({ c, t });
-  if (CON.log.length > 200) CON.log.splice(0, CON.log.length - 200);
-  $$('.if-log').forEach((el) => { el.innerHTML = CON.log.map(conLine).join(''); el.scrollTop = el.scrollHeight; });
-}
-const fold = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
-const appSlug = (a) => '/' + a.name.toLowerCase().replace(/\s+/g, '-');
-
-/** Every command the console knows, for completion and help. */
-function conCommands() {
-  const out = [];
-  (ifaceData()?.apps || []).forEach((a, i) => {
-    const s = appSlug(a);
-    out.push({ cmd: s, help: `würfeln: Interface + 1W10 (${a.short || a.name})`, run: () => rollApp(a, true) });
-    out.push({ cmd: `${s} info`, help: 'Beschreibung aus dem Buch', run: () => conText(a, false) });
-    out.push({ cmd: `${s} beispiel`, help: 'Beispiel aus dem Buch', run: () => conText(a, true) });
-    const dm = appDmg(a);
-    if (dm) out.push({ cmd: `${s} schaden`, help: `Schaden auswürfeln (${dm.n}W${dm.s})`, run: () => dmgApp(a, true) });
-  });
-  out.push({ cmd: '/na', help: 'NET-Aktionen anzeigen', run: () => conNa(0) });
-  out.push({ cmd: '/na -', help: 'eine NET-Aktion verbrauchen', run: () => conNa(-1) });
-  out.push({ cmd: '/na +', help: 'eine NET-Aktion zurückgeben', run: () => conNa(1) });
-  out.push({ cmd: '/na reset', help: 'NET-Aktionen auf den Höchstwert', run: () => conNa('reset') });
-  out.push({ cmd: '/hilfe', help: 'alle Befehle', run: () => conPrint(conCommands().map((c) => `${c.cmd.padEnd(22)} ${c.help}`), 'dim') });
-  out.push({ cmd: '/clear', help: 'Konsole leeren', run: () => { CON.log = []; conPrint([]); } });
-  return out;
-}
-function conText(a, ex) {
-  const t = ex ? a.example : a.desc;
-  conPrint(`${a.name} · ${ex ? 'Beispiel' : 'Beschreibung'}${a.page ? ` · S. ${printed(a.page)}` : ''}`, 'hot');
-  conPrint(t || (ex ? 'Kein Beispiel im Buch gefunden.' : 'Keine Beschreibung gefunden.'));
-}
-function conNa(d) {
-  const na = netAct();
-  if (d === 'reset') na.n = na.max; else na.n = Math.max(0, Math.min(na.max, na.n + d));
-  if (d !== 0) pdone();
-  conPrint(`NET-Aktionen ${na.n}/${na.max}`, na.n ? 'hot' : 'bad');
-}
-function conMatches(q) {
-  const f = fold(q.trim());
-  if (!f) return [];
-  const all = conCommands();
-  const key = f.startsWith('/') ? f : '/' + f;
-  return all.filter((c) => fold(c.cmd).startsWith(key) || fold(c.cmd).includes(key.slice(1))).slice(0, 8);
-}
-function conSuggest(input) {
-  const ul = input.parentElement.querySelector('.if-sug');
-  const list = conMatches(input.value);
-  CON.sel = list.length ? 0 : -1;
-  CON.list = list;
-  ul.hidden = !list.length || list.length === 1 && fold(list[0].cmd) === fold(input.value.trim());
-  ul.innerHTML = list.map((c, i) => `<li role="option" data-i="${i}" class="${i === CON.sel ? 'on' : ''}" aria-selected="${i === CON.sel}"><b>${esc(c.cmd)}</b><small>${esc(c.help)}</small></li>`).join('');
-}
-function conPick(input, i) {
-  const c = CON.list?.[i];
-  if (!c) return;
-  input.value = c.cmd + ' ';
-  conSuggest(input);
-  input.focus();
-}
-function conRun(input) {
-  const raw = input.value.trim();
-  if (!raw) return;
-  const where = input.closest('.if-term')?.dataset.where;
-  CON.hist.unshift(raw); CON.hi = -1;
-  input.value = '';
-  conPrint(`$ ${raw}`, 'cmd');
-  const f = fold(raw.startsWith('/') ? raw : '/' + raw).replace(/\s+/g, ' ');
-  const all = conCommands();
-  const hit = all.find((c) => fold(c.cmd) === f) || (conMatches(raw).length === 1 ? conMatches(raw)[0] : null);
-  if (!hit) conPrint(`Unbekannter Befehl: ${raw}. /hilfe zeigt alle Befehle.`, 'bad');
-  else hit.run();
-  conSuggest(input);
-  // a re-render (counter) rebuilt the console: keep typing where you were
-  const again = $(`.if-term[data-where="${where}"] .if-cmd`);
-  if (again && again !== document.activeElement) again.focus({ preventScroll: true });
-}
-document.addEventListener('input', (e) => { if (e.target.matches?.('.if-cmd')) conSuggest(e.target); });
-document.addEventListener('keydown', (e) => {
-  const input = e.target;
-  if (!input.matches?.('.if-cmd')) return;
-  const ul = input.parentElement.querySelector('.if-sug');
-  const open = !ul.hidden && CON.list?.length;
-  const mark = () => ul.querySelectorAll('li').forEach((li, i) => { li.classList.toggle('on', i === CON.sel); li.setAttribute('aria-selected', i === CON.sel); });
-  if (e.key === 'Tab' && open) { e.preventDefault(); conPick(input, Math.max(0, CON.sel)); }
-  else if (e.key === 'ArrowDown' && open) { e.preventDefault(); CON.sel = (CON.sel + 1) % CON.list.length; mark(); }
-  else if (e.key === 'ArrowUp' && open) { e.preventDefault(); CON.sel = (CON.sel - 1 + CON.list.length) % CON.list.length; mark(); }
-  else if (e.key === 'ArrowUp' && CON.hist.length) { e.preventDefault(); CON.hi = Math.min(CON.hist.length - 1, CON.hi + 1); input.value = CON.hist[CON.hi]; }
-  else if (e.key === 'ArrowDown' && CON.hi >= 0) { e.preventDefault(); CON.hi--; input.value = CON.hi >= 0 ? CON.hist[CON.hi] : ''; }
-  else if (e.key === 'Escape') { ul.hidden = true; }
-  else if (e.key === 'Enter') {
-    e.preventDefault();
-    e.stopImmediatePropagation(); // the dice overlay opens during this key press: it must not take the Enter as "again"
-
-    const exact = conCommands().some((c) => fold(c.cmd) === fold(input.value.trim()));
-    if (open && !exact && CON.sel >= 0) input.value = CON.list[CON.sel].cmd;
-    ul.hidden = true;
-    conRun(input);
-  }
-});
-document.addEventListener('mousedown', (e) => {
-  const li = e.target.closest?.('.if-sug li');
-  if (!li) return;
-  e.preventDefault();
-  conPick(li.closest('.if-in').querySelector('.if-cmd'), +li.dataset.i);
-});
-document.addEventListener('focusout', (e) => { if (e.target.matches?.('.if-cmd')) setTimeout(() => { const ul = e.target.parentElement?.querySelector('.if-sug'); if (ul && document.activeElement !== e.target) ul.hidden = true; }, 120); });
 
 /** Damage dice an app names in its book text ("1W6 Schaden"), e.g. Schocker. */
 function appDmg(a) {
   const m = String(a?.desc || '').match(/(\d+)\s?W\s?(\d+)\s+Schaden/);
   return m ? { n: +m[1], s: +m[2] } : null;
 }
-function dmgApp(a, toCon) {
+function dmgApp(a, onLog) {
   const dm = appDmg(a);
   if (!dm) return;
   const why = (String(a.desc).match(/[^.]*\d+\s?W\s?\d+\s+Schaden[^.]*\./) || [''])[0].trim();
-  CgCheck.run({ title: `Schaden: ${a.name}`, dice: dm, note: why, page: a.page ? printed(a.page) : undefined,
-    onResult: toCon ? (v) => conPrint(`${a.name}: ${v} Schaden (${dm.n}W${dm.s})`, 'hot') : undefined });
+  CgCheck.run({ title: `Schaden: ${a.name}`, dice: dm, note: why, page: a.page ? printed(a.page) : undefined, onLog });
 }
 
 function openApp(i, showEx = false) {
@@ -215,12 +96,13 @@ function openApp(i, showEx = false) {
   });
 }
 
-function rollApp(a, toCon) {
+/** onLog: also show the roll elsewhere, e.g. the NetMode log. */
+function rollApp(a, onLog) {
   const d = ifaceData();
   const dm = appDmg(a);
   CgCheck.run({
-    next: dm ? { label: `Schaden würfeln (${dm.n}W${dm.s})`, key: 'd', run: () => dmgApp(a, toCon) } : null,
-    onResult: toCon ? (v) => conPrint(`${a.name}: ${v} (Interface ${IFACE_RANK} + 1W10)`, 'hot') : undefined,
+    onLog,
+    next: dm ? { label: `Schaden würfeln (${dm.n}W${dm.s})`, key: 'd', run: () => dmgApp(a, onLog) } : null,
     title: `Interface: ${a.name}`,
     parts: [{ label: 'Interface (Rollenfähigkeit)', short: 'Rang', value: IFACE_RANK }],
     crit: info().crit,
@@ -233,5 +115,140 @@ Object.assign(A, {
   na: (el) => { const na = netAct(); na.n = Math.max(0, Math.min(na.max, na.n + +el.dataset.d)); pdone(); },
   'na-reset': () => { const na = netAct(); na.n = na.max; pdone(); },
   'iface-app': (el) => openApp(+el.dataset.i),
-  'iface-mode': () => { PS().ifaceCon = !conMode(); pdone(); if (conMode()) $('.pl-deck .if-cmd, .if-cmd')?.focus({ preventScroll: true }); },
+});
+
+/* ---------- DECK//TERM: the Cyberdeck in a full-screen terminal ---------- */
+/** Program status in CHAR//GEN, as at the NETRUN table: inaktiv, aktiviert, benutzt, desintegriert, verbraucht. */
+const progSt = (p) => p.st || ((p.rez > 0 && (p.rezNow ?? p.rez) <= 0) ? 'derez' : 'row');
+function cgTermAdapter() {
+  const d = () => deckOf();
+  const find = (id) => deckProgs(d()).find((q) => q.id === id);
+  const locked = () => { if (lockedPlay()) { DeckTerm.print('Der Charakter ist gesperrt: Slots sind schreibgeschützt.', 'bad'); return true; } return false; };
+  return {
+    title: 'CHAR//GEN',
+    who: () => S.handle || S.name || 'Netrunner',
+    ready: () => !!d(),
+    missing: 'Kein Cyberdeck ausgerüstet.',
+    programs: () => (d() ? deckProgs(d()) : []).map((p) => ({
+      id: p.id, name: p.name, kind: p.kind, cls: p.kind === 'hw' ? 'Hardware' : p.cls || (p.kind === 'ice' ? 'Schwarzes ICE' : p.ref ? 'Programm' : 'Eigenes Programm'),
+      status: progSt(p), rez: p.rez > 0 ? p.rezNow ?? p.rez : null, rezMax: p.kind === 'hw' ? 0 : +p.rez || 0,
+      stats: { atk: p.atk, def: p.def, per: p.per, spd: p.spd } })),
+    setStatus: (id, s) => {
+      const p = find(id); if (!p) return;
+      if (progSt(p) === 'derez' && s !== 'derez' && p.rez > 0 && !p.rezNow) p.rezNow = p.rez; // back up: full ITG again
+      if (s === 'derez' && p.rez > 0) p.rezNow = 0;
+      p.st = s; pdone();
+    },
+    rez: (id, v, abs) => {
+      const p = find(id); if (!p || !(p.rez > 0)) return;
+      p.rezNow = Math.max(0, Math.min(p.rez, abs ? v : (p.rezNow ?? p.rez) + v));
+      if (p.rezNow === 0) p.st = 'derez'; else if (p.st === 'derez') p.st = 'row';
+      pdone();
+    },
+    // Interface apps roll with the CHAR//GEN dice animation (or only into the logs, when it is off)
+    rollApp: (a, onLog) => rollApp(a, onLog),
+    rollDmg: (a, onLog) => dmgApp(a, onLog),
+    rollDice: (n, s, plus, onLog) => rollDice(n, s, plus, onLog),
+    diceHTML: () => diceToolHTML(), // dice tool with the protocol below it
+    protocol: (c, text) => protAdd(c === 'bad' ? 'combat' : 'net', 'NetMode', text),
+    removeWord: 'ausbauen', removeHelp: 'ausbauen (zurück ins Inventar)', removeDone: 'ausgebaut, liegt im Inventar.',
+    remove: (id) => { if (locked()) return false; A['dk-del']({ dataset: { id } }); },
+    avail: () => (d() ? invProgs().map(({ x, c }) => ({ id: x.id, name: x.name, hint: `${progSize(c)} Slot${progSize(c) > 1 ? 's' : ''} · ${x.qty}× im Inventar` })) : []),
+    install: (id) => {
+      if (locked()) return false;
+      const x = inv(id), c = x && progOfItem(x);
+      if (!c || !deckFits(d(), progSize(c), c.kind === 'hardware')) { DeckTerm.print('Nicht genug freie Slots.', 'bad'); return false; }
+      A['dk-inv']({ dataset: { id } });
+    },
+    heal: () => { deckProgs(d()).forEach((p) => { if (p.rez > 0) { p.rezNow = p.rez; if (p.st === 'derez') p.st = 'row'; } }); pdone(); },
+    na: () => (hasIface() ? netAct() : { n: 0, max: 0 }),
+    naSet: (n) => { netAct().n = n; pdone(); },
+    floor: () => ({ name: PS().netFloor || '' }),
+    floorSet: (name) => { PS().netFloor = name; pdone(); },
+    turn: () => PS().netTurn || 1,
+    nextTurn: () => {
+      const p = PS();
+      p.netTurn = (p.netTurn || 1) + 1;
+      deckProgs(d()).forEach((q) => { if (q.st === 'used') q.st = 'rez'; });
+      if (hasIface()) netAct().n = netAct().max;
+      pdone();
+    },
+    netActs: () => ifaceData()?.netActs || [],
+    jacked: () => !!PS().netJack,
+    jack: (on) => { PS().netJack = on; pdone(); },
+    apps: () => (hasIface() ? ifaceData()?.apps || [] : []),
+    iface: () => ifaceData() || {},
+    rank: () => IFACE_RANK,
+    crit: () => info().crit,
+    page: (n) => printed(n),
+  };
+}
+/* ---------- NetMode: cards (when NETRUN's card deck is saved in this browser) or terminal ---------- */
+const LS_NETMODE = 'netrun-cg:netmode'; // '' ask · 'cards' · 'terminal'
+let CG_CARDS = null; // card name (normalised) → image URL, from NETRUN's saved ZIP
+function gmDb() {
+  return new Promise((ok, no) => {
+    const r = indexedDB.open('netrun-gm', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('deck');
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => no(r.error);
+  });
+}
+async function savedZip() {
+  try {
+    const db = await gmDb();
+    return await new Promise((ok) => { const q = db.transaction('deck').objectStore('deck').get('zip'); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); });
+  } catch { return null; }
+}
+async function cgCards() {
+  if (CG_CARDS) return CG_CARDS;
+  const buf = await savedZip();
+  if (!buf || typeof JSZip === 'undefined') return null;
+  try {
+    const zip = await JSZip.loadAsync(buf);
+    const map = new Map();
+    for (const f of Object.values(zip.files)) {
+      if (f.dir || f.name.includes('__MACOSX') || !/\.(png|jpe?g|webp)$/i.test(f.name)) continue;
+      const base = f.name.split('/').pop().replace(/\.[^.]+$/, '');
+      map.set(cardKey(base), URL.createObjectURL(await f.async('blob')));
+    }
+    CG_CARDS = map.size ? map : null;
+  } catch { CG_CARDS = null; }
+  return CG_CARDS;
+}
+function cardFor(id) {
+  const p = deckProgs(deckOf()).find((q) => q.id === id);
+  const en = p && NETRUN_CARDS[letters(p.ref || p.name)];
+  return (en && CG_CARDS?.get(cardKey(en))) || null; // own programs: the red pixel "?"
+}
+async function openNetMode(force) {
+  if (!deckOf()) return toast('Erst ein Cyberdeck ausrüsten.', true);
+  const cards = await cgCards();
+  const ad = { ...cgTermAdapter(), cardUrl: (p) => cardFor(p.id), hasCards: () => !!CG_CARDS };
+  if (!cards) return DeckTerm.open(ad);
+  const pref = force || localStorage.getItem(LS_NETMODE);
+  if (pref === 'cards') return DeckTerm.open(ad, { mode: 'cards' });
+  if (pref === 'terminal') return DeckTerm.open(ad);
+  const go = (m) => { if ($('#nmRemember')?.checked) { localStorage.setItem(LS_NETMODE, m); netModeLabel(); } closeModal(); openNetMode(m); };
+  modal('NetMode', `<p class="cgm-sub">Die Karten aus NETRUN//GM liegen in diesem Browser.</p>
+    <div class="cgm-desc">Karten oder Terminal?</div>
+    <label class="chk"><input type="checkbox" id="nmRemember"> merken (im Menü „System“ wieder änderbar)</label>`,
+  '<button class="btn" data-m="term">⌨ Terminal</button><button class="btn btn-hot" data-m="cards">▦ Karten</button>',
+  { cards: () => go('cards'), term: () => go('terminal') });
+}
+/** System menu: NetMode style, cycling ask → cards → terminal. */
+function netModeLabel() {
+  const b = $('#netmodeStyle');
+  if (b) b.textContent = `NetMode: ${{ cards: 'Karten', terminal: 'Terminal' }[localStorage.getItem(LS_NETMODE)] || 'jedes Mal fragen'}`;
+}
+netModeLabel();
+Object.assign(A, {
+  netmode: () => openNetMode(),
+  'netmode-style': () => {
+    const cur = localStorage.getItem(LS_NETMODE) || '';
+    const next = { '': 'cards', cards: 'terminal', terminal: '' }[cur] ?? '';
+    if (next) localStorage.setItem(LS_NETMODE, next); else localStorage.removeItem(LS_NETMODE);
+    netModeLabel();
+    toast(`NetMode: ${{ cards: 'Karten', terminal: 'Terminal' }[next] || 'jedes Mal fragen'}${next === 'cards' ? ' (wenn die Karten aus NETRUN im Browser liegen)' : ''}`);
+  },
 });

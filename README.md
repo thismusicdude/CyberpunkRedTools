@@ -143,10 +143,32 @@ lifepath tables and rule numbers from it, about 340 items in total, and stores o
   **Würfeln** (Interface + 1W10) or **Beispiel** for the book's example. A **NET-Aktionen** counter (− / + / ↺) takes
   its maximum from the book's table. Apps whose book text names damage (Schocker: 1W6) also offer **Schaden**, in
   the popup and as a follow-up after the roll.
-  - Click the title **Interface-Apps** to switch the buttons for a green console: type `/` commands with
-    autocomplete (Tab or ↑/↓, Enter runs), e.g. `/hintertür`, `/kundschafter info`, `/abgang beispiel`,
-    `/schocker schaden`, `/na -`, `/na reset`, `/hilfe`. ↑ recalls earlier commands. Click the title again for the
-    buttons.
+- **◈ NetMode** (Cyberdeck tab) opens the Cyberdeck full screen. Without a card set it opens the terminal at once.
+  With the NETRUN card ZIP saved in this browser, it asks **Karten oder Terminal?**, with a **merken** box to keep the
+  choice. The menu entry **NetMode:** switches between ask, cards and terminal later.
+  - **Terminal (DECK//TERM):** a green terminal. NET actions, connection, the floor you are on, the turn and every
+    program with its status stay in view. Commands work like a Linux shell, with no slash, with autocomplete (Tab, or
+    Tab on an empty prompt for every command; ↑/↓ for history): `einklinken`, `ausklinken`,
+    `prog Schwert aktivieren`, `prog Panzer itg -`, `kundschafter`, `schocker schaden`, `ebene Lobby` (remembers the
+    floor's name), `bewegen …`, `zug`, `installieren …`, `status`, `ls`, `2w6+5`, `hilfe` / `help`, `clear`, `exit`. Interface apps roll with
+    the dice animation (when it is on).
+  - **Cards:** the program cards laid out like the NETRUN Cyberdeck, with the same status menu (Program Row, Aktiviert,
+    Benutzt, Desintegriert, Verbraucht), stamps, turned cards and ITG tracker. Program Row ↔ Aktiviert costs the NET
+    action; the other states are only noted, as in NETRUN. Plus app buttons, the NET-action counter, the connection
+    (einklinken/ausklinken), a field for the floor's name, next turn and a log. Click a card to zoom in.
+    **⌨ Terminal** switches to the terminal, and `karten` switches back. The side panel has the dice tool with the
+    Protokoll below it.
+  - In both, every action that is a NET action takes one off the counter, and is refused when none are left. Which
+    actions those are comes from the book's list of NET actions: the scan numbers them (na.1 …, frei.1 …), NetMode
+    maps those IDs and checks that the book still holds the same entry under each one (`aktionen` shows the check).
+    Command words come from the book too.
+- **Würfel** (play view, above the weapons, and in NetMode's side panel): any XWX roll plus a bonus field (negative
+  for a penalty), with quick buttons (1W10, 1W6, 2W6 …). **Würfeln** or Enter rolls with the dice animation. The
+  **Protokoll** below (about five entries tall, the same look as in SOLO//MODE and NETRUN//GM) lists every roll
+  (checks, attacks, damage, apps) and the NetMode actions, with follow-up rolls such as damage.
+  - **System → Würfelanimation** switches the animation off: rolls then go straight to the Protokoll. The same switch
+    is in SOLO//MODE; the setting holds for both.
+  - In the terminal: `2w6+5`, `1w10`, `w6-1`, also `würfeln 2w6+5` or `roll 1d10`. Works in NETRUN's terminal too.
 - Own programs and hardware travel to NETRUN//GM with the deck. Older scans lack the apps: scan the PDF again.
 - **Bilder** holds a profile picture and a corp or gang logo:
   - faces cut from the rulebook,
@@ -193,6 +215,11 @@ A GM board for netruns, built around the official Netrunning Deck. **First start
 - **NET actions** in the Cyberdeck header: count down with −, give back with +, ↺ resets, the small field sets the
   maximum (a deck from CHAR//GEN brings its own). **Show NET actions** puts the counter in the player view as well.
   Counters never print.
+- **Terminal mode** (switch in the menu, `> deck//term_`): the Cyberdeck panel shows DECK//TERM instead of the cards,
+  with the same commands as in CHAR//GEN. It needs the German core rulebook: `scan` reads the PDF right there (it
+  stays in this browser). Drag the bar on top of the terminal to make it taller or shorter, like the NET map
+  (double-click resets). The players' view and window show the same terminal, read-only.
+  `cat 02` (or `cat 02.dat`, any ending) prints the public notes of floor 02: the shared notes of its revealed cards.
 - Programs without a card in the deck (own programs, hardware from CHAR//GEN) show as a red pixel **?** card. Their
   values (ATK, DEF, for Black ICE also PER and SPD, and REZ) are edited right under the card.
 - **Player view** previews what players see, and **Players ⧉** opens it as a second window for a projector or TV.

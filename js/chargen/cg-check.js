@@ -120,11 +120,63 @@
   }
   const dots = (label, value, w = 34) => `${label} ${'.'.repeat(Math.max(2, w - label.length - String(value).length))} ${value}`;
 
+  /* ---------- the rolls: worked out once, then shown animated or only logged ---------- */
+  const LS_ANIM = 'netrun-cg:diceanim';
+  let quietOk = false; // only a page with a roll log (CHAR//GEN) may switch the animation off
+  const animOn = () => { if (!quietOk) return true; try { return localStorage.getItem(LS_ANIM) !== 'off'; } catch { return true; } };
+  function setAnim(on) { try { if (on) localStorage.removeItem(LS_ANIM); else localStorage.setItem(LS_ANIM, 'off'); } catch { /* private mode */ } }
+
+  function calcCheck(o) {
+    const hi = o.crit?.hi?.face ?? 10, lo = o.crit?.lo?.face ?? 1;
+    const d1 = rnd(10);
+    const d2 = d1 === hi || d1 === lo ? rnd(10) : null;
+    const base = o.parts.reduce((a, p) => a + (+p.value || 0), 0);
+    const total = base + d1 + (d1 === hi ? d2 : d1 === lo ? -d2 : 0);
+    const good = d2 != null && d1 === hi;
+    const c = d2 == null ? null : good ? o.crit?.hi : o.crit?.lo;
+    const critName = d2 == null ? '' : c?.name || (good ? 'Kritischer Erfolg' : 'Kritischer Fehlschlag');
+    const best = (o.dv || []).filter((d) => total > d.dv).pop() || null;
+    const formula = `${o.parts.map((p, i) => `${i ? (p.value < 0 ? ' − ' : ' + ') : ''}${p.short || p.label} ${i && p.value < 0 ? -p.value : p.value}`).join('')} + W10 ${d1}${d2 != null ? (good ? ` + ${d2}` : ` − ${d2}`) : ''}`;
+    const out = `${o.title}: ${total}${critName ? ` – ${critName}` : ''}${best ? ` – übertrifft SG ${best.dv} (${best.name})` : (o.dv || []).length ? ' – unter jedem Schwierigkeitsgrad' : ''}${o.note ? ` · ${o.note}` : ''}${o.page ? ` · Regeln S. ${o.page}` : ''}`;
+    const res = `${total}${critName ? ` – ${critName}` : ''}${best ? ` – übertrifft SG ${best.dv} (${best.name})` : (o.dv || []).length ? ' – unter jedem SG' : ''}`;
+    return { kind: 'check', hi, lo, d1, d2, base, total, good, c, critName, formula, out, res, cls: d2 == null ? '' : good ? 'hot' : 'bad' };
+  }
+  function calcDamage(o) {
+    const { n, s } = o.dice;
+    const dice = o.roll ? o.roll(() => rnd(s)) : Array.from({ length: n }, () => rnd(s)); // o.roll: own dice, e.g. reroll an injury already taken
+    const sum = dice.reduce((a, d) => a + d, 0);
+    const div = o.dice.div || 0;
+    const plus = Math.round(+o.dice.plus || 0); // bonus (or malus) on top, e.g. the dice tool
+    const total = (div ? (o.dice.up === false ? Math.floor : Math.ceil)(sum / div) : sum) + plus;
+    const pl = plus ? ` ${plus < 0 ? '−' : '+'} ${Math.abs(plus)}` : '';
+    const label = o.label || 'SCHADEN', unit = o.unit ?? 'Schaden';
+    const ci = o.critInjury;
+    const hits = ci ? dice.filter((d) => d === ci.face).length : 0;
+    const crit = !!ci && hits >= ci.count;
+    const vd = o.verdict?.(total, dice) || null; // what the roll means, e.g. a death save passed or failed
+    const formula = `${n}W${s}: ${dice.join(' + ')}${div ? ` = ${sum}, ÷ ${div} ${o.dice.up === false ? 'abgerundet' : 'aufgerundet'}` : ''}${pl ? `${pl} Bonus` : ''}`;
+    const out = `${o.title}: ${total}${unit ? ' ' + unit : ''}${crit ? ` – ${ci.name}` : ''}${vd ? ` – ${vd.head}` : ''}${o.note ? ` · ${o.note}` : ''}${o.page ? ` · Regeln S. ${o.page}` : ''}`;
+    const res = `${total}${unit ? ' ' + unit : ''}${crit ? ` – ${ci.name}` : ''}${vd ? ` – ${vd.head}` : ''}`;
+    return { kind: 'dice', n, s, dice, sum, div, pl, total, label, unit, ci, hits, crit, vd, formula, out, res, cls: vd ? (vd.ok ? 'hot' : 'bad') : crit ? 'hot' : '' };
+  }
+  /** Every roll goes to the roll log (event 'cg-roll'), and to o.onLog, e.g. the NetMode log. */
+  function record(o, r) {
+    const e = { t: Date.now(), title: o.title, total: r.total, formula: r.formula, res: r.res, text: r.out, cls: r.cls, next: o.next || null };
+    try { o.onLog?.(e); } catch (err) { console.warn(err); }
+    document.dispatchEvent(new CustomEvent('cg-roll', { detail: e }));
+  }
+
   /* ---------- the check ---------- */
   async function run(o) {
     if (!o) return;
-    if (!el) build();
     last = o;
+    if (!animOn()) { // animation off: the roll only shows up in the log
+      const r = o.dice ? calcDamage(o) : calcCheck(o);
+      record(o, r);
+      o.onResult?.(r.total, r.dice);
+      return r;
+    }
+    if (!el) build();
     const my = ++token;
     fast = matchMedia('(prefers-reduced-motion: reduce)').matches;
     busy = true;
@@ -148,12 +200,8 @@
     startRain();
     if (o.dice) return damage(o, my);
 
-    const hi = o.crit?.hi?.face ?? 10, lo = o.crit?.lo?.face ?? 1;
-    const d1 = rnd(10);
-    const d2 = d1 === hi || d1 === lo ? rnd(10) : null;
-    const base = o.parts.reduce((a, p) => a + (+p.value || 0), 0);
-    const total = base + d1 + (d1 === hi ? d2 : d1 === lo ? -d2 : 0);
-
+    const r = calcCheck(o);
+    const { d1, d2, base, total } = r;
     try {
       await type(`> jack-in ${hex(4)}:${hex(4)} … verbunden`, 'dim', my);
       await type(`> ziel: ${o.title}`, 'hot', my);
@@ -164,10 +212,9 @@
       await decrypt(q('.ck-die b'), d1, 750, my, true);
       q('.ck-term').classList.remove('spin');
       if (d2 != null) {
-        const good = d1 === hi;
-        const c = good ? o.crit?.hi : o.crit?.lo;
+        const good = r.good, c = r.c;
         q('.ck-term').classList.add(good ? 'crit-hi' : 'crit-lo');
-        await type(`> !! ${(c?.name || (good ? 'Kritischer Erfolg' : 'Kritischer Fehlschlag')).toUpperCase()} !! zweiter W10 ${good ? 'addiert' : 'abgezogen'}`, good ? 'hot' : 'bad', my);
+        await type(`> !! ${r.critName.toUpperCase()} !! zweiter W10 ${good ? 'addiert' : 'abgezogen'}`, good ? 'hot' : 'bad', my);
         const box = q('.ck-crit');
         box.hidden = false;
         box.className = `ck-crit ${good ? 'hi' : 'lo'}`;
@@ -176,16 +223,14 @@
         await decrypt(q('.ck-die2 b'), (good ? '+' : '−') + d2, 650, my, true);
       }
       await type(`> summe ${'.'.repeat(28)} ${total}`, 'hot', my);
-      q('.ck-formula').textContent = `${o.parts.map((p, i) => `${i ? (p.value < 0 ? ' − ' : ' + ') : ''}${p.short || p.label} ${i && p.value < 0 ? -p.value : p.value}`).join('')} + W10 ${d1}${d2 != null ? (d1 === hi ? ` + ${d2}` : ` − ${d2}`) : ''}`;
+      q('.ck-formula').textContent = r.formula;
       await decrypt(q('.ck-total b'), total, 500, my, true);
       q('.ck-term').classList.add('done');
 
       // difficulty ladder: a check succeeds when it beats the value
       const ol = q('.ck-dv');
-      let best = null;
       for (const d of o.dv || []) {
         const ok = total > d.dv;
-        if (ok) best = d;
         const li = document.createElement('li');
         li.className = ok ? 'ok' : 'no';
         li.title = d.desc || '';
@@ -193,7 +238,8 @@
         ol.appendChild(li);
         await sleep(70, my);
       }
-      q('.ck-out').textContent = `${o.title}: ${total}${best ? ` – übertrifft SG ${best.dv} (${best.name})` : (o.dv || []).length ? ' – unter jedem Schwierigkeitsgrad' : ''}${o.note ? ` · ${o.note}` : ''}${o.page ? ` · Regeln S. ${o.page}` : ''}`;
+      q('.ck-out').textContent = r.out;
+      record(o, r);
       o.onResult?.(total);
     } catch (e) {
       if (e !== STOP) throw e;
@@ -203,21 +249,14 @@
   }
   /** Damage roll: n dice, critical injury when enough of them show the given face. */
   async function damage(o, my) {
-    const { n, s } = o.dice;
-    const dice = o.roll ? o.roll(() => rnd(s)) : Array.from({ length: n }, () => rnd(s)); // o.roll: own dice, e.g. reroll an injury already taken
-    const sum = dice.reduce((a, d) => a + d, 0);
-    const div = o.dice.div || 0;
-    const total = div ? (o.dice.up === false ? Math.floor : Math.ceil)(sum / div) : sum;
-    const label = o.label || 'SCHADEN', unit = o.unit ?? 'Schaden';
-    const ci = o.critInjury;
-    const hits = ci ? dice.filter((d) => d === ci.face).length : 0;
-    const crit = ci && hits >= ci.count;
+    const r = calcDamage(o);
+    const { n, s, dice, div, pl, total, label, ci, hits, crit, vd } = r;
     q('.ck-dice').innerHTML = dice.map(() => `<div class="ck-die sm"><small>W${s}</small><b>?</b></div>`).join('');
     q('.ck-dice').classList.add('many');
     try {
       await type(`> jack-in ${hex(4)}:${hex(4)} … verbunden`, 'dim', my);
       await type(`> ziel: ${o.title}`, 'hot', my);
-      await type(`> lade würfel ${'.'.repeat(22)} ${n}W${s}${div ? '/' + div : ''}`, '', my);
+      await type(`> lade würfel ${'.'.repeat(22)} ${n}W${s}${div ? '/' + div : ''}${pl.replace(/ /g, '')}`, '', my);
       await type('> entschlüssle …', 'dim', my);
       q('.ck-term').classList.add('spin');
       const boxes = [...el.querySelectorAll('.ck-dice b')];
@@ -234,11 +273,9 @@
       }
       await type(`> ${label.toLowerCase()} ${'.'.repeat(Math.max(2, 33 - label.length))} ${total}`, 'hot', my);
       q('.ck-total small').textContent = label;
-      q('.ck-formula').textContent = `${n}W${s}: ${dice.join(' + ')}${div ? ` = ${sum}, ÷ ${div} ${o.dice.up === false ? 'abgerundet' : 'aufgerundet'}` : ''}`;
+      q('.ck-formula').textContent = r.formula;
       await decrypt(q('.ck-total b'), total, 450, my, true);
       q('.ck-term').classList.add('done');
-      // o.verdict: what the roll means, e.g. a death save passed or failed, or the injury rolled
-      const vd = o.verdict?.(total, dice);
       if (vd) {
         q('.ck-term').classList.add(vd.ok ? 'crit-hi' : 'crit-lo');
         await type(`> ${vd.head.toLowerCase()}`, vd.ok ? 'hot' : 'bad', my);
@@ -247,7 +284,8 @@
         box.className = `ck-crit ${vd.ok ? 'hi' : 'lo'}`;
         box.innerHTML = `<b>${esc(vd.head)}</b>${vd.text ? ` <span>${esc(vd.text)}</span>` : ''}`;
       }
-      q('.ck-out').textContent = `${o.title}: ${total}${unit ? ' ' + unit : ''}${crit ? ` – ${ci.name}` : ''}${vd ? ` – ${vd.head}` : ''}${o.note ? ` · ${o.note}` : ''}${o.page ? ` · Regeln S. ${o.page}` : ''}`;
+      q('.ck-out').textContent = r.out;
+      record(o, r);
       o.onResult?.(total, dice);
     } catch (e) {
       if (e !== STOP) throw e;
@@ -268,5 +306,14 @@
     cancelAnimationFrame(raf);
     if (el) el.hidden = true;
   }
-  root.CgCheck = { run, close };
+  /** A page with a switch #diceAnimToggle (System menu) can turn the animation off; it logs its rolls itself. */
+  function wireToggle() {
+    const tg = document.getElementById('diceAnimToggle');
+    if (!tg) return;
+    quietOk = true;
+    tg.checked = animOn();
+    tg.addEventListener('change', () => { setAnim(tg.checked); document.dispatchEvent(new CustomEvent('cg-anim', { detail: tg.checked })); });
+  }
+  if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireToggle); else wireToggle(); }
+  root.CgCheck = { run, close, animOn, setAnim };
 })(typeof window !== 'undefined' ? window : globalThis);

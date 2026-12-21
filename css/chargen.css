@@ -418,7 +418,7 @@ table.skills tr[hidden] { display: none; }
 .pk-p { color: var(--yellow); text-align: right; font-size: 11px; }
 
 /* ---------- modal: item details, reload ---------- */
-.cgm { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(3,4,6,.78); animation: ck-in .15s ease-out; }
+.cgm { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; background: rgba(3,4,6,.78); animation: ck-in .15s ease-out; }
 .cgm[hidden] { display: none; }
 .cgm-box { width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 32px); overflow: auto; background: rgba(9,11,16,.98); border: 1px solid var(--cyan);
   box-shadow: 0 0 40px rgba(25,240,255,.15); display: grid; gap: 10px; padding: 0 0 14px; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
@@ -673,28 +673,20 @@ table.deck-tbl tr.k-hw td:first-child { border-left: 2px solid var(--yellow); }
 @media print { .pl-iface, .pl-netact { display: none !important; } }
 .dk-iface { margin-bottom: 10px; }
 
-/* Interface apps as a green console (switch by clicking the title) */
-.if-head { display: flex; align-items: baseline; }
-.if-mode { background: none; border: 0; padding: 0; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
-.if-mode span { font-size: 9px; color: var(--muted); margin-left: 4px; }
-.if-mode:hover, .if-mode:focus-visible { color: var(--cyan); outline: none; }
-.if-term { --g: #3dff9a; margin-top: 8px; background: #010603; border: 1px solid rgba(61,255,154,.45); color: var(--g);
-  box-shadow: 0 0 14px rgba(61,255,154,.15), inset 0 0 30px rgba(61,255,154,.06); font: 12px/1.5 var(--mono, monospace);
-  text-shadow: 0 0 5px rgba(61,255,154,.6); background-image: repeating-linear-gradient(0deg, rgba(61,255,154,.045) 0 1px, transparent 1px 3px); }
-.if-log { max-height: 220px; min-height: 70px; overflow-y: auto; padding: 8px 10px 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.if-l.dim { color: rgba(61,255,154,.55); text-shadow: none; }
-.if-l.cmd { color: rgba(61,255,154,.75); }
-.if-l.hot { color: #b6ffd8; }
-.if-l.bad { color: #ff5a6a; text-shadow: 0 0 5px rgba(255,90,106,.5); }
-.if-in { position: relative; display: flex; align-items: center; gap: 8px; padding: 6px 10px 8px; border-top: 1px dashed rgba(61,255,154,.25); }
-.if-ps { color: rgba(61,255,154,.7); white-space: nowrap; }
-.if-cmd { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: var(--g); font: inherit; text-shadow: inherit; caret-color: var(--g); }
-.if-cmd::placeholder { color: rgba(61,255,154,.35); }
-.if-sug { position: absolute; left: 8px; right: 8px; bottom: 100%; margin: 0 0 2px; padding: 3px 0; list-style: none; z-index: 5;
-  background: #020a05; border: 1px solid rgba(61,255,154,.55); box-shadow: 0 0 16px rgba(61,255,154,.2); max-height: 230px; overflow-y: auto; }
-.if-sug[hidden] { display: none; }
-.if-sug li { display: flex; gap: 10px; align-items: baseline; padding: 2px 8px; cursor: pointer; }
-.if-sug li b { font-weight: normal; white-space: nowrap; }
-.if-sug li small { color: rgba(61,255,154,.55); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: none; }
-.if-sug li.on, .if-sug li:hover { background: rgba(61,255,154,.16); }
-@media print { .if-term { display: none !important; } }
+
+.pl-deck h3 .dk-term { margin-left: 10px; font-size: 11px; }
+.dk-st { font-style: normal; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; padding: 0 4px; border: 1px solid currentColor; color: var(--cyan); }
+.dk-st.st-used, .dk-st.st-spent { color: var(--yellow); }
+.dk-st.st-derez { color: var(--red); }
+/* dice tool (play view, above the weapons) */
+.dice-tool { align-items: center; gap: 6px; flex-wrap: wrap; }
+.dice-tool .field { width: 4.4em; min-width: 3.4em; padding-left: 4px; padding-right: 4px; text-align: center; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
+.dice-tool .field::-webkit-outer-spin-button, .dice-tool .field::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.dice-tool .field::-webkit-calendar-picker-indicator { display: none !important; }
+.dice-tool .dw { font: 600 14px var(--head); color: var(--muted); }
+.dice-quick { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.dice-quick .mini { padding: 2px 7px; }
+
+@media print { .pl-prot { display: none; } }
+/* NetMode: the same dice tool in the side panel */
+.dc-dice .pl-dice { margin: 0; padding: 10px 12px; }

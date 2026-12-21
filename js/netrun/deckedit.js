@@ -35,6 +35,7 @@ function loadPreset(id) {
     state.programs = d.programs.map((n) => (deck.cards.has(n) || !deck.cards.size ? newProgram(n) : newOwnProgram(n)))
       .concat((d.custom || []).map(newOwnProgram));
     if (d.runner) state.runner = d.runner;
+    if (+d.iface > 0) state.ifaceRank = +d.iface;
     if (+d.netActions > 0) state.netAct = { n: +d.netActions, max: +d.netActions };
   }, t('logDeckLoaded', { name: d.name || t('deckUnnamed'), n: d.programs.length + (d.custom?.length || 0) }));
   renderQuick();

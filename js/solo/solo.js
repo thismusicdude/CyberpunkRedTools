@@ -261,7 +261,7 @@ async function idbClear() {
 let pdfjsP = null;
 function loadPdfJs() {
   if (!pdfjsP) {
-    pdfjsP = import('./lib/pdf.min.mjs').then((m) => {
+    pdfjsP = import(new URL('lib/pdf.min.mjs', location.href).href).then((m) => {
       m.GlobalWorkerOptions.workerSrc = new URL('lib/pdf.worker.min.mjs', location.href).href;
       return m;
     });

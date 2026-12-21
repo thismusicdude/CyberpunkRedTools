@@ -1,348 +1,436 @@
-# Cyberpunk RED Tools
+<p align="center">
+  <img src="docs/banner.svg" alt="CYBERPUNK RED TOOLS: no data shipped, everything is read from your own files" width="100%">
+</p>
 
-`index.html` is the start page: pick CHAR//GEN (`chargen.html`), NETRUN//GM (`netrun.html`), SOLO//MODE (`solo.html`) or TERMS//DB (`terms.html`).
+<p align="center">
+  <b>Browser tools for running and playing <i>Cyberpunk RED</i>: character generator, Netrunning GM board, solo play, term list and live GM tools for the table.</b><br>
+  <a href="https://thismusicdude.github.io/CyberpunkRedTools/">▶ Open the tools</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#tutorials">Tutorials</a> ·
+  <a href="#sys--setup">Setup</a> ·
+  <a href="#legal">Legal</a>
+</p>
 
-## NETRUN//GM
+> [!IMPORTANT]
+> **Unofficial fan project.** This is not made, endorsed or checked by R. Talsorian Games or CD Projekt Red.
+> Cyberpunk RED and the Netrunning Deck are © R. Talsorian Games, Inc.
+>
+> **Bought files only.** This repository ships **no rules text, tables, card images or card text**. Every tool scans
+> the data **from your own, purchased copy** of the rulebook PDF or the card ZIP, **locally in your browser**. Nothing
+> leaves your computer. Only the parsed tables are kept in your browser, never the PDF itself.
+> **You must buy every file before you scan it.** See [Buy the books first](#buy-the-books-first).
 
-A browser-based GM tool for netruns in *Cyberpunk RED*, built around the official Netrunning Deck user's guide.
+---
 
-**No card images are included.** On first visit the page asks for your own copy of
-`Netrunning_Deck_v2_Individual_PNGs.zip`. The ZIP is only read locally in your browser and is never uploaded.
-If you choose to, the browser remembers it in IndexedDB, so you don't have to load it again every time.
+## Contents
 
-## Features
+- [Buy the books first](#buy-the-books-first)
+- [Quick start](#quick-start)
+- [Tutorials](#tutorials)
+  - [Start page](#start-page)
+  - [CHAR//GEN: character generator](#chargen-character-generator)
+  - [NETRUN//GM: Netrunning board](#netrungm-netrunning-board)
+  - [SOLO//MODE: solo play](#solomode-solo-play)
+  - [TERMS//DB: term list](#termsdb-term-list)
+  - [GM//TOOLS: player screen, chat, pictures, wireframes](#gmtools-player-screen-chat-pictures-wireframes)
+  - [PHONE//CHAT: chats on the players' phones](#phonechat-chats-on-the-players-phones)
+- [Tips](#tips)
+- [How the book data is read](#how-the-book-data-is-read)
+- [SYS//SETUP: run it yourself](#sys--setup)
+- [License](#license) · [Legal](#legal)
 
-**NET Architecture**
-- Create, reorder and name floors. Floor 1 sits at the bottom, nearest the Netrunner, like on the table.
-- Put cards on a floor by drag & drop (the possible targets are outlined while you drag) or by clicking (the card goes
-  to the selected floor, and the floor lights up briefly). Demons go on top of the Control Node.
-  On a phone, tapping a card opens a dialog with the card and its targets: the Cyberdeck for Programs, otherwise
-  every floor (with its card count) or a new floor.
-- Cards start face-down. You still see them (marked HIDDEN), while players only see the card back.
-- ◉ reveals one card. ◉ on a floor (Pathfinder) reveals the whole floor.
-- ⟲ Derez turns Black ICE or Demons upside down. This happens automatically at 0 REZ.
-- ⤾ Backdoor, Download or Control turns Floor cards sideways.
-- Each Floor card has a DV marker (DV6/8/10/12) that sits on the printed box, plus its data (passwords, file contents …)
-  in a small green console under the card. The console shows only the first line, with **+N** when there are more lines.
-  Clicking it opens a console editor for the GM. Save with Ctrl/Cmd+S, cancel with Esc.
-  **Share notes** also shows the console of revealed cards in the player view. Tapping it there opens the console full
-  screen with everything the players may know about the card: type, floor, DV (if DVs are shared), status and all of the
-  data. It updates live when the GM changes something.
-- A REZ tracker shows current and max REZ. Max REZ is read from the card via OCR (see below). You can also enter it yourself. Your entry takes precedence and is remembered per card type.
-- Each card shows its stats underneath (PER, SPD, ATK, DEF, or Interface, NET Actions, Combat Number).
-- ▶ marks the floor the Netrunner is currently on.
-- The board shows one floor at a time: the one picked on the NET map. ▲/▼ buttons on the floor jump to the floors
-  above and below it.
-- The **NET map** (next to the floor, above it on a phone) shows the whole architecture as a graph and is where you
-  edit it. The main line is the left column (floor 1 at the bottom). Each branch has its own column (B1, B2 …), linked
-  to the floor it splits off from. Branches can split off any floor, including other branches. Runner, selected floor and
-  revealed floors are marked.
-- Map tools for the selected floor are icon buttons. Hover over one to see what it does; **?** opens a short help.
-  - **+↑** and **+↓** insert a floor above or below.
-  - **⑂** starts a branch at this floor.
-  - **⤴** hangs the floor, with everything above it, on another floor: click the target on the map. You can also drag one
-    node onto another.
-  - **★** swaps a branch with the through path.
-  - **✕** deletes the floor. The floors above it move down.
-- Double-click a node to move the Netrunner there.
-- Drag the map's background to pan it. The mouse wheel zooms towards the pointer; double-click the background to go
-  back to 100 %. The zoom level is remembered.
-- Drag the bar between the floor and the map to resize them. Double-click the bar to reset.
-- Library cards and cards on the board can be dragged onto a map node to place them on that floor.
+---
 
-**Run generator (core rulebook)**
-- **Generate** rolls a complete NET architecture with the core rulebook procedure: 3d6 floors (or a fixed number), branches on d10 ≥ 7, the first two floors on the lobby table, all others on the 3d6 table of the chosen difficulty (basic/standard/uncommon/advanced). Duplicate passwords and programs are rerolled, and control nodes can get a demon.
-- The preview shows every roll and warns when more cards are needed than the deck has. **Apply** creates the floors with DV markers and the branches on the NET map. The preview shows the same graph above the roll list.
-- The tables are not part of the tool. The first time, load your core rulebook PDF (English or German); only the two roll tables are stored, not the PDF.
-- **System → Eject core rulebook** (or the link in the generator dialog) deletes the stored tables again.
+## Buy the books first
 
-**Cyberdeck (Program Row)**
-- All Programs stand side by side at the same height, in columns of equal width. The status dropdown under each card
-  sets what it is doing, and a coloured line on top of the column shows it:
-  - ▽ Program Row: installed, not active.
-  - ▲ Rezzed: active (cyan).
-  - ⤾ Used: used this turn, the card turns sideways (yellow). **Next turn** sets it back to Rezzed.
-  - ⟲ Derezzed: upside down, REZ goes to 0 (red). Back to Rezzed fills REZ up again.
-  - ◐ Spent: once per netrun, sideways and face-down.
-- ✕ means destroyed: the card goes back to the deck.
-- **Decks** opens the deck editor: save Program sets per Netrunner (name, Netrunner, 5/7/9 slots), built from the
-  Program cards of the deck (no copy limit). **From Program Row** saves the current row as a set.
-- The **Load deck …** quick select in the Cyberdeck panel puts a saved set into the Program Row in one click (after
-  asking, if the row is not empty) and sets the Netrunner's name. Saved decks stay in this browser.
+> [!CAUTION]
+> **The files must be bought.** Scan only PDFs and ZIPs you have purchased yourself. Copies from anywhere else are not
+> allowed: don't share your files, and don't ask others for theirs.
 
-**Other**
-- The interface is available in German and English. Use the **DE | EN** switch at the top right or in the upload dialog. By default it follows the browser language. A link with `?lang=en` or `?lang=de` forces a language.
-- There is no card limit: any card can be added as often as you like. The library shows how many times a card is in play.
-- **Player view** previews what the players see, in the GM window.
-- **Players ⧉** opens a second window for a projector or second screen. It syncs live. This needs "remember deck" to be on.
-- Undo (Ctrl/Cmd+Z), log, export/import of a run as JSON, "Reset run" (the layout is kept).
-- **GM tools on every page:** **Players ⧉**, **Chat**, **Pictures** and **Wireframe** are on every page (CHAR, NETRUN, SOLO, TERMS and the mode picker), in the
-  toolbar or, before a page has loaded its PDF or deck, in a small bar at the top right (`gm-kit.js`). The player window works without a deck: then it
-  shows a dark stage where chats, pictures, QR codes and ads appear, and it reloads by itself once the GM loads a deck.
-- **Chat** opens the chat editor. Add senders (name, handle, and a colour or a face from the core
-  rulebook, once it was read in CHAR) and chats, each with its own colour. Each chat holds planned messages, and **▶ Send** sends one. You can also write live:
-  Enter sends right away, **+ Plan** keeps the text for later. A message can come from any sender or from the crew (a reply). ↶ takes a message back.
-  Only the GM decides what the player screen shows. **Show to players** puts one chat in the phone in the corner of the player screen,
-  and **Hide all** takes it away. Players cannot switch chats. New messages arrive one by one with "… is typing", and while you type live they see that too.
-  Chats can be exported and imported as JSON, so you can prepare them before the session.
-- **Chats on phones (optional, local network only):** start `python3 chat-server.py` in this folder (on Windows `py chat-server.py`) on the GM
-  computer. It needs only Python, nothing to install. The chats never leave your network: GitHub Pages only delivers the page, and the chats
-  go straight from your browser to this server and from there to the phones in your Wi-Fi.
-  - GM: open NETRUN//GM on the same computer, either the GitHub Pages copy or `http://localhost:8000/netrun.html`. In the chat editor, connect to
-    `localhost:8000`. An https page may only reach a local server through `localhost`, so the server has to run on the GM's computer. Chrome may ask
-    whether the page may reach devices on your network; allow it.
-  - Every chat has a four-digit **phone code** in its header. ↻ gives a new one and locks out the old, ⧉ copies a link with the code, and **QR** shows a QR
-    code with this chat on the player screen. The **QR** button next to the phone address shows one without a code, so every player types their own.
-    The QR codes are made locally (`qr.js`).
-  - Players scan the QR code or open the address on a phone in the same Wi-Fi, e.g. `http://192.168.0.12:8000/chat.html`. They pick a name and add chats by
-    their codes. A phone can follow several chats, with an unread count for each, and sees only the chats of its codes and only sent messages.
-  - **Phones write** (per chat, off by default): players may write in that chat under their name. Their messages show up at once on all phones
-    with that code. The GM page takes them into the chat (the senders appear with a *Phone* tag), and from there they reach the player screen.
-    The server refuses writing in chats where it is off, limits the length and slows down rapid sending. Everything else only the GM computer changes,
-    and the server accepts that only from the GitHub Pages copy, localhost or origins given with `--allow`.
-  - When asked, allow incoming connections for Python (macOS, Windows firewall), because that is how phones in your Wi-Fi reach it.
-    The server does not serve PDFs, ZIPs or hidden files.
-- **Wireframe** shows buildings or your own 3D models as a red, glowing wireframe on the player screen, with a scanner frame and the title
-  (player window only). **+ Building** generates one from a seed: skyscraper with setbacks, arcology with skybridges, round tower, industrial plant
-  or city block, with adjustable floors and footprint. The same seed always gives the same building, and 🎲 rolls a new one. **+ OBJ/STL** loads a Wavefront
-  `.obj` or an `.stl` file (binary or ASCII; STL is turned from Z-up to Y-up so it stands) and keeps the edges that shape the model, leaving out the diagonals between faces in one plane. The model spins, or you drag the preview
-  to turn it, and the player screen follows. It is drawn by hand on a canvas, with no 3D library (`net-wire.js`). Generated buildings keep only their
-  settings, and imported models stay in this browser (IndexedDB).
-- **Pictures** keeps a selection of pictures by URL, each with a title. **Show** puts one on the player screen, full size with its title
-  above, until you hide it. Like the ad break, it shows in the player window only. You can edit a picture's title and URL, sort the selection, and see right away if a
-  picture does not load. On https pages (GitHub Pages), use https links, because browsers often block http pictures there. The selection stays in this browser.
-- Easter egg, German core rulebook only: when the rulebook is read (in the NET architecture generator or in the character
-  generator), `cg-faces.js` cuts the 10 in-world adverts from fixed spots in the book. Afterwards the **System** menu offers
-  *Werbung jetzt zeigen*. The ad break runs only in the player window. If none is open, a notice says so. It counts
-  down for 6 s, and you can skip it after 3 s. *Eject rulebook* in the generator removes the adverts. With any other PDF, nothing appears.
+These tools exist because R. Talsorian Games makes a great game. **Supporting the authors is mandatory for this
+community.** If you use the tools, you own the books. Every purchase pays the people who write, draw and design
+Cyberpunk RED and keeps new material coming.
 
-## Solo mode (`solo.html`)
+| Product | Used by | Buy it on DriveThruRPG |
+|---|---|---|
+| **Cyberpunk RED** core rulebook, German (*Grundregelwerk*) | CHAR//GEN, SOLO NPCs, run generator, faces, ad easter egg | [Cyberpunk RED (deutsch)](https://www.drivethrurpg.com/de/product/378722/cyberpunk-red) |
+| **Cyberpunk RED** core rulebook, English | run generator | [Cyberpunk RED (English)](https://www.drivethrurpg.com/de/product/333585/cyberpunk-red) |
+| **Netrunning Deck** | NETRUN//GM | [Netrunning Deck](https://www.drivethrurpg.com/de/product/372730/netrunning-deck) |
+| **Single Player Mode** | SOLO//MODE | [Single Player Mode](https://www.drivethrurpg.com/de/product/535790/single-player-mode) |
 
-A second tool for solo play with *Single Player Mode*. Switch between the tools with **NETRUN | SOLO** at the top left.
-Again, no book content is included: on first open the page asks for your own `Single_Player_Mode.pdf`. The app reads
-the PDF's text layer with [pdf.js](https://mozilla.github.io/pdf.js/) in the browser, rebuilds the tables from the text
-positions (multi-column lists, ranges like `1–5`, dice from `1d6` to `1d100`, `2d6`, `2d10`, tables continued across
-pages) and checks that every die result maps to exactly one entry. With the v1.0 PDF, 83 tables are read completely,
-plus the oracle and morale matrices. The interface is available in German and English. Table entries come from the
-PDF in English; with the German interface, single words are translated (see below), longer entries stay in English.
+The scan screens in the tools link to the same pages.
 
-- **Oracle**: closed question with five probabilities (ranges from the PDF), open question with verb · noun · adjective, dice (`XdY+Z`) and a d10 check with critical success and failure.
-- **Mission**: five-step mission builder (who's hiring, mission type, focus, payment, twist), one step per row with text fields that grow with long results; focus entries can be edited. A **briefing** on top sums up the whole job at a glance. Category tables are chained, e.g. *People of Night City → Street/Combat Zone → Edgerunner*.
-- **Beat chart**: hook, then a d6 (odd cliffhanger, even development), climax and resolution, with notes and a cycle counter. Plus random encounters by area and time of day.
-- **Combat**: quick & dirty combat in numbered steps. **Who fights**: load characters (crew), saved NPCs or core
-  rulebook templates (opposition), or add free entries; weapon, attack base, speedware and bullet dodging are filled in,
-  and each combatant shows how many attacks it gets and why (crew 1, Mook 1 … Boss 4, +1 hardened, speedware, tactics).
-  **Tactics**, then **roll attacks** (base + 1d10 with the wound penalty, a natural 1 costs the next attack; or roll
-  yourself). The **result** compares highest to highest and explains every pair; a hit can roll the attacker's weapon
-  damage, which goes through the defender's body armor (SP, ablated by 1) and comes off the linked HP. Morale roll from
-  the PDF table.
-- **Checks**: series for netruns (floors → 3/5/7 checks, floor count can be taken from the netrunning tool), investigations and social challenges. The majority decides, Black ICE hits are counted.
-- **Clocks**: d6 pools with triggers. 1s are removed, optionally 6s too; ±1 d6 and a note when several 1s empty the pool at once.
-- **NPCs**: quick NPC (look, occupation, quirk, name, handle, mood) or NPC by role, saved with notes.
-  **Stats & attacks** come from the NPC section of your German core rulebook (*Wichte und Schläger*, 10 NPCs from
-  Mook to Boss): pick a threat level and roll a template, or choose one. **Roll all** rolls the stats too, and
-  **NPC by role** picks the matching template when there is one (e.g. Netrunner). Each NPC shows its stats, HP with
-  wound state, armor SP, weapons with skill base and damage, skill bases, cyberware and gear. Double-click a stat,
-  skill, weapon or damage value to roll it in the same terminal overlay as in CHAR//GEN (attack, then **D** for
-  damage; death save with its growing penalty). **+ Opposition** puts the NPC into the quick & dirty combat with its
-  best attack base. If the core rulebook was already loaded in CHAR//GEN, its data is used; otherwise the NPC tab
-  asks for the PDF once and stores the parsed data for both tools.
-- **Characters**: **→ Solo** in CHAR//GEN hands the current character over (stats, armor penalties, skills,
-  weapons, HP, luck, humanity). The **Characters** tab shows it as a stat block with the same double-click rolls,
-  tracks HP, luck and armor SP, and **+ Crew** adds it to the quick & dirty combat. Handing a character over again
-  updates it and keeps the tracked HP.
-- **Tables**: search and roll on every table found, with page numbers and links into chained tables.
-- Log of every roll, session export/import as JSON, log as text.
+---
 
-### German translation of the word lists
+## Quick start
 
-With the German interface, solo mode shows translations next to the English original, e.g. "bestechen (Bribe)":
+1. Open **<https://thismusicdude.github.io/CyberpunkRedTools/>** in a current Chrome, Edge, Firefox or Safari.
+2. Pick a tool on the start page.
+3. The first time, the tool asks you to **scan your PDF** (or the card ZIP). Drop in the file you bought. It is scanned on your computer and never leaves it.
+4. Tick *remember* if offered, and you won't be asked again in this browser.
 
-- **Verbs, nouns, adjectives, NPC moods and relationships** are looked up at runtime in the open dictionary
-  [Wiktionary](https://en.wiktionary.org/) (content under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)),
-  matching the part of speech. Participles such as *Chromed* or *Flickering* are built from the base form via the German
-  Wiktionary. A short correction list catches cases where the first dictionary sense misses the street meaning.
-- **Rule terms** (roles, Black ICE, fashion styles, fashionware, Night City slang) come from a fixed glossary using the
-  names of the official German core rulebook. There is no fan translation list for Cyberpunk RED.
-- Only the single words from the tables are sent to Wiktionary, once (about 20 requests); results are cached in
-  `localStorage`. Turn it off under **System → Deutsche Übersetzung** (the menu item only appears in the German interface). **Eject PDF** clears this cache too.
+| Tool | What you scan (bought from DriveThruRPG) | Language |
+|---|---|---|
+| **CHAR//GEN** | German core rulebook PDF (*Cyberpunk RED Grundregelwerk*) | German only |
+| **NETRUN//GM** | `Netrunning_Deck_v2_Individual_PNGs.zip` (card images) | DE / EN |
+| ↳ run generator | core rulebook PDF, English or German (only the two roll tables are kept) | DE / EN |
+| **SOLO//MODE** | `Single_Player_Mode.pdf` (NPC stats: German core rulebook, optional) | DE / EN |
+| **TERMS//DB** | nothing | DE / EN |
+| **GM//TOOLS** | nothing (faces and the ad easter egg need the German core rulebook) | DE / EN |
 
-## Character generator (`chargen.html`)
+---
 
-A third tool that rolls complete characters with the core rulebook's character creation rules. It is **German only**:
-it reads the German edition of the core rulebook, and its interface is German. Switch tools with **CHAR | NETRUN | SOLO | TERMS**
-at the top left, or with the tiles on the start screens.
+## Tutorials
 
-**Pictures (optional):** a foldable *Bilder* section above the stats holds a profile picture and a corp or gang logo; the profile picture also shows in the play view. Each box opens a picker. When the
-PDF is read, `cg-faces.js` cuts the faces out of the book: 56 spots picked by hand in the German core rulebook
-(21 portraits such as the role portraits and the "faces" of the corporations, and 35 faces from illustrations). Only
-page numbers and coordinates are in the code. For another edition it falls back to finding the square portraits by
-their size. Only the small cut-outs are stored in the browser, never the PDF.
-The 12 corporate logos (Arasaka … Zhirafa) are taken from the pictures embedded in the PDF at hand-picked spots, so no
-page text comes along; a plain background is made transparent and the logo gets a white outline, so dark logos show
-on the dark interface. The book has no gang logos. Your own picture works too: a profile picture is cropped to a square,
-a logo keeps its shape and gets the same background removal and outline. If the rulebook was loaded before this feature, the picker can
-read the PDF again for the faces only.
+<img src="docs/h-start.svg" alt="START//PAGE" width="100%">
 
-On first open the page asks for your own German core rulebook PDF. `cg-parser.js` rebuilds the following from the
-PDF's text layer:
+### Start page
 
-- the 10 roles with their tagline, role ability and ability description, and the Streetrat stat templates
-  (10 rows per role),
-- the Streetrat skill lists, weapons and armor, gear and fashion, and cyberware (including the humanity loss),
-- the general lifepath (cultural origin with languages, personality, clothing, hair, affectations, motivations, family,
-  childhood, crisis, friends, enemies with revenge, tragic love affairs, life goals),
-- the role-based lifepaths, including either/or choices ("Mit Partner oder Alleine", "Land-, Luft- oder Seenomaden")
-  and the tables that only apply to one of the options,
-- which stat each skill uses, plus every skill's description,
-- the names and descriptions of the three creation methods and of the ten stats,
-- the difficulty values (Einfach 9 … Legendär 29) with their descriptions, and the critical success and critical
-  failure rules,
-- the rule numbers (stat points and limits, skill points and limits, the basic skills, starting money, fashion budget,
-  extra cash) and the page numbers of the price lists.
+<img src="docs/img/start.png" alt="Start page with the four tools" width="100%">
 
-Only these parsed tables and texts are stored in IndexedDB, not the PDF. **System → Grundregelwerk auswerfen** deletes
-them again. The PDF's personalized footer is ignored by the parser. The page keeps only a fallback for the method names
-and rule numbers, used if the text cannot be found in the PDF.
+The start page (`index.html`) is the mode picker. Click a tile to open a tool. **DE | EN** switches the language for every
+tool. The GM buttons at the top right (**Players ⧉ · Chat · Pictures · Wireframe**) are on every page, see
+[GM//TOOLS](#gmtools-player-screen-chat-pictures-wireframes).
 
-Features:
-- A start screen offers four ways: **Komplett generieren** rolls a whole character at once, and **Straßenkind**,
-  **Edgerunner** and **Komplettpaket** open a guided assistant.
-- The assistant leads through role, lifepath, role lifepath, stats, skills, gear and identity. The steps are listed on
-  the left, the choices sit in the middle as tiles, and the right column shows the book's description of whatever the
-  pointer is over (role, stat, skill, table) and a live summary of the character.
-  - Stats: **Straßenkind** picks or rolls a template row, **Edgerunner** picks or rolls a value per stat,
-    **Komplettpaket** spends the stat points with + and −.
-  - Skills: the template list, the role's skills (Edgerunner), or any skill of the book (Komplettpaket, basic skills at
-    their minimum). (x2) skills cost double; open points are shown.
-  - Gear: the template with its alternatives, or for Komplettpaket a shopping list with budget bars for money and fashion.
-    Name and price come from the price lists in the book; the role template can be added as a starting point.
-- The character sheet shows derived values (HP, Seriously Wounded threshold, Death Save, Humanity after cyberware,
-  current EMP), skills with their stat and base value, and the native language at 4 from the cultural origin.
-- The template gear is split into weapons and armor, gear, fashion and cyberware. Fashion is recognized by the clothing
-  styles of the book's lifepath table.
-- The lifepath is shown in tabs (origin, motivation, family, relationships, goals, role) as readable text. Each entry can
-  be rerolled, or clicked to pick another row. Friends, enemies and love affairs roll their count (1d10 − 7) and can be
-  added or removed by hand.
-- Double-click a skill or a stat (on the sheet or in the assistant) to roll a check: stat + skill level + 1d10, or
-  stat + 1d10 for a plain stat. A terminal overlay "decrypts" the roll, applies critical success (a second 1d10 is
-  added) or critical failure (a second 1d10 is subtracted), and lights up every difficulty value the result beats.
-  Space rolls again, Esc closes, a click skips the animation. With reduced motion turned on, the animation is skipped.
-- The parser reads the book's price tables by their cell colors (red header, alternating tinted and white rows, row
-  borders), so every row stays one item, and it joins each item with its description ("▶ Name ◀ Preis: …" blocks and
-  "Name:" paragraphs) and its book pages. About 340 items: weapons, armor, ammunition, cyberware, gear, programs,
-  drugs, vehicles and the fashion price matrix (style × garment).
-- Double-click any item (sheet, play view, shopping list, picker) for a detail view: stats, description from the book,
-  printed page numbers, and the options to edit it or put it on the shopping list.
-- Gear bought in the assistant (Komplettpaket, or **Zusätzlich kaufen** with the extra cash for the other methods)
-  goes into the play inventory. Search the catalog by name and category, or enter your own items. Programs, Black
-  ICE and Cyberdeck hardware have their own **Programme** tab; the book templates' "Programm: " prefix is dropped
-  from the name.
-- Humanity loss is calculated from the cyberware tables (fixed value or the rolled dice, **W** rolls it), plus
-  therapy and other changes in a ledger. A view shows Humanity, current EMP and every implant's loss.
-- **Spiel** (play view): HP, luck, money, ammunition, inventory and checks. A search filters the checks. Penalties are
-  parsed and applied to every roll: armor penalties per stat, the wound states from the book (Seriously Wounded −2,
-  Mortally Wounded −4) and situational modifiers. After an attack roll, **Schaden würfeln** (D) rolls the damage.
-  Reloading opens a dialog: choose the ammunition type from the book's list or type your own, and the source in the
-  inventory.
-- Equip (⏻) a Cyberdeck in the inventory and a **Cyberdeck** tab appears next to **Inventar**. It shows the deck's
-  slots (5/7/9 from the book, +1 for the Cyberarm option, +1 hardware-only slot for a Bodyweight suit) and fills them
-  with the programs, Black ICE (2 slots) and hardware the character owns: everything available comes from the
-  inventory (buy it there, or add your own program, Black ICE or hardware). Each program shows
-  ANG/VER/ITG (WAH/TEM for Black ICE) with an integrity counter; removing one puts it back into the inventory.
-  The deck is also saved for NETRUN//GM and shows up there under **Load deck …**.
-- Own lifepath answers, in the sheet and in the assistant: every question that can be rolled also offers **Eigene
-  Antwort** (last entry of the list, the last tile in the assistant, **✎ Eigene** for choices). This includes every
-  column of *Motivationen und Beziehungen* and every line of a friend, enemy or lover. Picking or rolling a book answer
-  replaces it again. Friends, enemies and lovers also get a name and a notepad (rerolling the table keeps the named
-  ones). The **Eigenes** tab holds free entries (topic and text). All of it is saved with the character, exported and
-  locked with **Sperren**.
-- The **Lebensweg** tab next to **Inventar** shows everything chosen in the creator, read-only: name, role and role
-  ability, method, every lifepath table with its extra columns and page, the role's own tables and the notes.
-- Double-click a program or Black ICE (inventory, deck, detail view) to see its card from the Netrunning Deck next to
-  the book values, if the deck ZIP is remembered in NETRUN//GM (same browser). A click on the card enlarges it.
-- Eurobucks sit at the top of the inventory: a click opens a dialog for amount and purpose, income or expense, and
-  the list of bookings (each can be undone). Checks are a table (stat, level, modifiers, total); a click rolls.
-- **Sperren** locks the character: the build and the inventory definitions cannot change, while HP, luck, money,
-  ammunition, equipment and checks still work in the play view.
-- After an update of the parser the page asks to load the PDF again once (the stored data has a version number).
-- **→ Solo** hands the character over to SOLO//MODE (see there).
-- **Alles würfeln**, **Neuer Charakter**, **Assistent** (edit the current character step by step), save several
-  characters in the browser, export as text or JSON, import JSON, and print (all lifepath tabs, black on white).
+---
 
-## Terms (`terms.html`)
+<img src="docs/h-char.svg" alt="CHAR//GEN" width="100%">
 
-A searchable list of Cyberpunk RED terms in German and English: stats, skills, roles and role abilities, rules and
-combat, weapons and armor, netrunning (Interface abilities, program stats, classes), the Netrunning Deck's programs,
-Black ICE and Demons, and Night City vocabulary. The German names follow the German core rulebook, the English names
-the English core rulebook and the deck's cards. Only names are listed, no rules text. The search ignores case and
-accents (`ueberreden` finds *Überreden*), a click copies a term, `?q=` in the link fills the search, and you can add
-your own terms (stored in this browser only).
+### CHAR//GEN: character generator
 
-## Card types and stats via OCR
+Rolls or builds complete characters with the core rulebook's creation rules. **German only:** it reads the German
+edition of the core rulebook, and its interface is German.
 
-The site contains no card stats. It only holds a list of the deck's card names with their type (Booster, Defender,
-Attacker, Black ICE, Demon, floor card), so the type is known as soon as the ZIP is loaded. For cards that are not in
-this list, the name is the file name and the type is read from the type line printed on the card. The stats come from
-your card images, read with
-[Tesseract.js](https://github.com/naptha/tesseract.js). This runs in the browser and takes a few seconds. Because the card layout
-is fixed, only the number boxes are cropped and read in several passes. A value only counts once two passes agree.
-With the original deck, all 30 cards are read without errors. The result is stored in the browser. To read them again, use
-**System → Re-read card stats (OCR)**. On first use Tesseract.js downloads about 5 MB from jsDelivr once. Without internet
-you can still enter values by hand.
+**First start:** scan your German core rulebook PDF. The tool rebuilds roles, stat templates, skills, gear, cyberware,
+lifepath tables and rule numbers from it, about 340 items in total, and stores only those tables.
 
-## Mobile
+**Make a character**
 
-Below 800 px width every tool uses the same layout: the toolbar folds into a burger menu (☰) at the top right, and the
-columns are reached through a bar at the bottom: NETRUN *Cards · NET · Cyberdeck*, SOLO *Oracle · Tools · Log*,
-CHAR//GEN (play view) *Charakter · Kampf · Inventar*. TERMS has one column and only the burger menu. The links
-CHAR · NETRUN · SOLO · TERMS move into the burger menu as its first row. `mobile.js` does this for NETRUN, SOLO and
-TERMS (in CHAR//GEN only the links); the desktop layout is unchanged.
-On a phone the NETRUN Program Row is a two-column grid of cards, and CHAR//GEN shows installed programs as cards.
+1. Pick a way on the start screen:
+   - **Komplett generieren** rolls a whole character in one go.
+   - **Straßenkind**, **Edgerunner** or **Komplettpaket** opens the guided assistant.
+2. The assistant goes step by step: role → lifepath → role lifepath → stats → skills → gear → identity.
+   - The steps are on the left and your choices in the middle as tiles.
+   - The right column shows the book's text for whatever your pointer is on, plus a live summary.
+3. Every lifepath answer can be rerolled, picked from the list, or replaced with **Eigene Antwort** (your own text).
 
-## Run locally
+**Play with it**
 
-Any static server works. Solo mode and the character generator do not work over `file://`, because pdf.js is loaded as a module.
+- **Double-click** a stat or skill to roll it: stat + skill + 1d10, with critical success and failure. The terminal overlay
+  shows which difficulty values you beat.
+  - **Space** rolls again, **Esc** closes it.
+  - After an attack, **D** rolls the damage.
+- **Spiel** (the play view) tracks HP, luck, money, ammunition and inventory. Penalties from armor, wounds and the
+  situation are applied to every roll.
+- **Double-click** any item to see its book stats and description.
+- Equip (⏻) a Cyberdeck and a **Cyberdeck** tab appears. Fill its slots with your programs. The deck also shows up in
+  NETRUN//GM.
+- **Bilder** holds a profile picture and a corp or gang logo:
+  - faces cut from the rulebook,
+  - the 12 corporate logos (made transparent, with an outline),
+  - or your own image.
+- **Sperren** locks the build. HP, money and rolls keep working.
+- **→ Solo** hands the character to SOLO//MODE.
+- You can save several characters, export them as text or JSON, and print them.
+
+---
+
+<img src="docs/h-netrun.svg" alt="NETRUN//GM" width="100%">
+
+### NETRUN//GM: Netrunning board
+
+A GM board for netruns, built around the official Netrunning Deck. **First start:** scan your own
+`Netrunning_Deck_v2_Individual_PNGs.zip`. With *remember deck* on, it stays in this browser (IndexedDB).
+
+**Build the NET architecture**
+
+1. Drag cards from the library onto a floor, or click a card to put it on the selected floor. Floor 1 is at the bottom,
+   nearest the Netrunner.
+2. The **NET map** shows the whole architecture as a graph and is where you edit it.
+   - **+↑ / +↓** insert a floor above or below.
+   - **⑂** starts a branch, and **⤴** moves a floor with everything above it.
+   - **★** swaps a branch with the through path, and **✕** deletes a floor.
+   - Double-click a node to move the Netrunner there.
+3. Or let the **Generate** button roll a whole run with the core rulebook procedure:
+   - 3d6 floors, branches, lobby and difficulty tables, demons on control nodes.
+   - The preview shows every roll, and **Apply** builds it.
+
+**Run it**
+
+- Cards start face-down: you see them marked HIDDEN, players see the card back.
+  - **◉** reveals one card. **◉** on a floor (Pathfinder) reveals the whole floor.
+  - **⟲ Derez** flips Black ICE and Demons; this happens on its own at 0 REZ.
+  - **⤾** turns Floor cards sideways (Backdoor, Download, Control).
+- REZ trackers, DV markers and a small green console per card hold passwords and file contents. **Share notes** shows
+  revealed consoles to the players.
+- **Cyberdeck (Program Row):** set each program to installed, Rezzed, Used, Derezzed or Spent. **Next turn** resets Used.
+  **Decks** saves program sets per Netrunner, and **Load deck …** puts one in the row.
+- **Player view** previews what players see, and **Players ⧉** opens it as a second window for a projector or TV.
+- **Ctrl/Cmd+Z** undoes. A log, JSON export and import, and **Reset run** are also there.
+
+Card stats are read from your card images by OCR, see [How the book data is read](#how-the-book-data-is-read).
+
+---
+
+<img src="docs/h-solo.svg" alt="SOLO//MODE" width="100%">
+
+### SOLO//MODE: solo play
+
+Play without a GM, using R. Talsorian's *Single Player Mode*. **First start:** scan your own `Single_Player_Mode.pdf`.
+The tool rebuilds its 83 tables, the oracle and the morale matrices from it.
+
+| Tab | What you do there |
+|---|---|
+| **Oracle** | Ask yes/no questions with five odds, get verb · noun · adjective prompts, roll any dice (`2d6+1`). |
+| **Mission** | Build a job in five steps (who's hiring, type, focus, payment, twist). A briefing sums it up. |
+| **Beat chart** | Hook → d6 developments and cliffhangers → climax → resolution, with random encounters. |
+| **Combat** | Quick & dirty combat. Add your crew and opposition, pick tactics, roll attacks. The result explains every hit, with damage through armor. |
+| **Checks** | Check series for netruns, investigations and social challenges. |
+| **Clocks** | d6 pools with triggers. |
+| **NPCs** | Quick NPCs or NPCs by role. Stats and attacks come from the German core rulebook (optional). |
+| **Characters** | Characters sent from CHAR//GEN, with HP, luck and armor tracking and double-click rolls. |
+| **Tables** | Search and roll on every table, with page numbers. |
+
+With the German interface, single words from the tables get a German translation next to them, from
+[Wiktionary](https://en.wiktionary.org/). You can turn this off under **System → Deutsche Übersetzung**.
+
+---
+
+<img src="docs/h-terms.svg" alt="TERMS//DB" width="100%">
+
+### TERMS//DB: term list
+
+Look up Cyberpunk RED terms in German ↔ English: stats, skills, roles, combat, netrunning, programs, Black ICE and Night
+City slang. It holds only names, no rules text.
+
+- Type to search. Case and accents don't matter, so `ueberreden` finds *Überreden*.
+- Filter by category, and click a term to copy it.
+- `terms.html?q=netrunner` opens with a search filled in.
+- Add your own terms. They stay in this browser.
+
+---
+
+<img src="docs/h-gm.svg" alt="GM//TOOLS" width="100%">
+
+### GM//TOOLS: player screen, chat, pictures, wireframes
+
+These buttons are on **every page**: **Players ⧉ · Chat · Pictures · Wireframe**. Before a page has loaded its PDF or
+deck, they sit in a small bar at the top right.
+
+#### Players ⧉: the player screen
+
+Opens a second window for a projector, TV or second monitor. Drag it there and make it full screen. It follows everything
+live. Without a deck loaded, it shows a dark stage where chats, pictures and wireframes appear. With a deck, it shows the
+netrun as the players may see it.
+
+#### Chat: in-world messages
+
+<img src="docs/img/chat-editor.png" alt="Chat editor with senders, sent and planned messages" width="100%">
+
+Text messages from fixers, corps and NPCs, shown as a phone on the player screen.
+
+1. **+ Sender:** give a name and a handle (`@lorem.ipsum`), then pick a colour or a face (faces need the rulebook read
+   in CHAR//GEN).
+2. **+ Chat:** give it a title and a colour.
+3. **Plan messages ahead.** They wait below the *Planned* line. **▶ Send** sends one, and ↑ ↓ sort them.
+4. **Write live during the session.** **Enter** sends at once, and **+ Plan** keeps the text for later. Pick any sender,
+   or *Crew* for a reply.
+5. **Shown to players** puts the chat on the player screen. Only the GM decides what is shown: **Hide all** removes it,
+   and players can't switch chats. New messages arrive one by one with *"… is typing"*.
+6. ↶ takes a sent message back.
+7. **Export / Import chats** saves everything as JSON, so you can prepare a session at home.
+
+<img src="docs/img/player-chat.png" alt="Player screen with the chat phone and a QR code" width="100%">
+
+#### Pictures: show an image
+
+<img src="docs/img/img-editor.png" alt="Picture selection with titles" width="100%">
+
+1. Paste an image URL and a title. The preview shows right away whether it loads.
+2. **+ Keep** saves it to your selection, and **Keep & show** also puts it on the player screen.
+3. **Show** on any card displays that picture full size with its title, until you hide it.
+
+Titles and URLs can be edited later. On the https site, use https image links. The selection stays in this browser.
+
+#### Wireframe: buildings and 3D models
+
+<img src="docs/img/wire-editor.png" alt="Wireframe editor with a generated arcology" width="100%">
+
+Red, glowing wireframes on the player screen, for the corp tower the crew is about to hit.
+
+1. **+ Building** generates one from a **seed**: skyscraper, arcology, round tower, industrial plant or city block.
+   - Set floors and footprint.
+   - The same seed always gives the same building, and 🎲 rolls a new one.
+2. **+ OBJ/STL** loads your own `.obj` or `.stl` model (binary or ASCII). Only the edges that shape the model are kept.
+3. Drag the preview to turn it. **Show** puts it on the player screen, where it keeps spinning, with a scanner frame and
+   your title.
+
+<img src="docs/img/player-wire.png" alt="Player screen showing a spinning red wireframe tower" width="100%">
+
+#### Easter egg: ad breaks (German core rulebook only)
+
+Once the German core rulebook has been read, the in-world adverts are cut out of it. **System → Werbung jetzt zeigen**
+then runs an ad break on the player screen, which players can skip after 3 s. With any other PDF, nothing appears.
+
+---
+
+<img src="docs/h-phones.svg" alt="PHONE//CHAT" width="100%">
+
+### PHONE//CHAT: chats on the players' phones
+
+<table><tr>
+<td width="34%"><img src="docs/img/phone.png" alt="A chat on a phone"></td>
+<td width="34%"><img src="docs/img/phone-list.png" alt="The phone's chat list"></td>
+<td>
+
+**Optional.** Players read, and if you allow it write, chats on their own phones.
+
+**It stays in your local network.** A tiny server runs on the GM's computer. Chats go from your browser to it and from
+there to the phones in your Wi-Fi. Nothing goes over the internet.
+
+</td></tr></table>
+
+**Set up (GM)**
+
+1. You need Python 3, nothing else to install. In the project folder, run:
+   ```bash
+   python3 server/chat-server.py        # Windows: py server\chat-server.py
+   ```
+2. If your system asks, allow incoming connections for Python, because that is how the phones reach it.
+3. Open NETRUN//GM **on the same computer**, either the GitHub Pages site or `http://localhost:8000/netrun.html`.
+4. In the chat editor footer, connect to `localhost:8000`. If Chrome asks whether the page may reach devices on your
+   network, allow it.
+   - An https page may only reach a local server through `localhost`, so the server must run on the GM's computer.
+
+**Join (players)**
+
+1. Every chat has a **four-digit phone code**.
+   - **QR** shows a QR code for that chat on the player screen.
+   - **QR** next to the phone address shows one without a code.
+   - ⧉ copies a link, and ↻ makes a new code (the old one stops working).
+2. Players scan it, or open the address on a phone in the same Wi-Fi, e.g. `http://192.168.0.42:8000/chat.html`.
+3. They pick a name and add chats by code. A phone can follow several chats, each with an unread count.
+4. A phone sees only the chats of its codes, and only sent messages.
+
+**Phones write** (per chat, off by default) lets players reply under their name. Their messages appear on every phone
+with that code, the GM page takes them in (tagged *Phone*), and from there they reach the player screen.
+
+The server serves no PDFs, ZIPs or hidden files. It refuses writing where it is off, limits message length and slows
+down spam. Only the GM computer may change chats.
+
+---
+
+## Tips
+
+- **Language:** use **DE | EN** at the top right. A link with `?lang=en` or `?lang=de` forces a language.
+- **Mobile:** below 800 px every tool folds its toolbar into a ☰ menu. You switch columns with a bar at the bottom.
+- **Your data stays in your browser** (localStorage and IndexedDB):
+  - characters, runs, chats, pictures and models,
+  - the parsed tables from your books.
+  Clearing the site data removes them. Each tool also has its own **Eject** entry in the System menu.
+- **Back up** with the JSON export (characters, runs, chats) before clearing your browser.
+
+---
+
+## How the book data is read
+
+Everything below runs **in your browser**, on **your** files:
+
+- **PDFs** (core rulebook, *Single Player Mode*) are read with [pdf.js](https://mozilla.github.io/pdf.js/). The tools rebuild
+  tables from the text positions: multi-column lists, ranges, dice from `1d6` to `1d100`, and tables that continue across
+  pages. They check that every die result maps to exactly one entry. Price tables are told apart by their cell colours.
+  The personalised footer of your PDF is ignored.
+- **Faces and logos** are cut from fixed spots in the German core rulebook. Only page numbers and coordinates are in the
+  code, never the images.
+- **Card stats** in NETRUN//GM are read from your card images with [Tesseract.js](https://github.com/naptha/tesseract.js) (OCR).
+  - Only the number boxes are read, in several passes, and a value counts once two passes agree.
+  - The first time, Tesseract.js downloads about 5 MB from jsDelivr.
+  - **System → Re-read card stats (OCR)** reads them again.
+  - Without internet you can type the values in.
+- The repo only holds card **names and types**, and the formulas for derived values (HP, Humanity), written in our own
+  words.
+
+---
+
+<a id="sys--setup"></a>
+<img src="docs/h-setup.svg" alt="SYS//SETUP" width="100%">
+
+### Run locally
+
+Any static server works. SOLO and CHAR don't work over `file://`, because pdf.js loads as a module.
 
 ```bash
-python3 -m http.server 8000
-# → http://localhost:8000
+python3 -m http.server 8000      # → http://localhost:8000
+# or, with chats on phones:
+python3 server/chat-server.py    # serves the site too → http://localhost:8000
 ```
 
-## Host on GitHub Pages
+`server/chat-server.py [port] [--allow ORIGIN]` takes a port and extra allowed origins. GitHub Pages and localhost are allowed by default.
 
-1. Create a repository and push all `.html`, `.css` and `.js` files (including `solo-stats.js`, `cg-faces.js`, `net-ads.js`, `gm-kit.js`, `net-chat.js`, `net-images.js`, `net-wire.js`, `chat-view.js`, `chat.html`, `chat-phone.js`, `qr.js` and `check.css`), `lib/`, `.nojekyll` and `README.md`.
-   The `.gitignore` keeps ZIP, PDF and PNG files out of the repo.
-2. Under *Settings → Pages → Build and deployment* choose "Deploy from a branch", then `main` and `/ (root)`.
+### Project layout
+
+```text
+index.html  chargen.html  netrun.html     the pages stay at the top, so links and
+solo.html   terms.html    chat.html       QR codes keep working
+css/          style.css (shared) · chargen.css · solo.css · check.css (roll overlay)
+js/shared/    i18n.js (DE/EN) · mobile.js (burger menu, bottom bar) · qr.js
+js/netrun/    app.js (board) · archgen.js (run generator) · netmap.js · deckedit.js · cardpick.js · termnote.js
+js/chargen/   chargen.js · cg-parser.js (rulebook) · cg-faces.js (faces, logos, ads) · cg-check.js · cg-play.js · cg-deck.js
+js/solo/      solo.js · solo-parser.js (PDF tables) · solo-dict.js · solo-i18n.js · solo-stats.js
+js/terms/     terms.js
+js/gm/        gm-kit.js (buttons on every page) · net-chat.js · chat-view.js · net-images.js · net-wire.js · net-ads.js
+js/phone/     chat-phone.js (chat.html)
+server/       chat-server.py (optional, local network only)
+lib/          JSZip · pdf.js
+docs/         README banner, headers and screenshots
+```
+
+Some files serve more than one page: `solo-parser.js` also reads the run generator's tables, `cg-parser.js` and
+`cg-check.js` also run in SOLO, `cg-faces.js` also in NETRUN. They sit with the tool they were written for.
+
+### Host on GitHub Pages
+
+1. Push the repository as it is: the pages, `css/`, `js/`, `lib/`, `docs/`, `server/`, `LICENSE` and `README.md`. The
+   `.gitignore` keeps PDFs, ZIPs and images out; only the README screenshots in `docs/img/` are allowed.
+2. Under *Settings → Pages* choose *Deploy from a branch*, then `main` and `/ (root)`.
 3. After about a minute the site is live at `https://<user>.github.io/<repo>/`.
 
-There is no build step and no dependencies apart from `lib/jszip.min.js` (MIT) and pdf.js (`lib/pdf.min.mjs`, `lib/pdf.worker.min.mjs`, Apache-2.0), both bundled, Google Fonts and Tesseract.js (loaded from a CDN for OCR).
+There is no build step. The bundled libraries are `lib/jszip.min.js` (MIT) and pdf.js (`lib/pdf.min.mjs`,
+`lib/pdf.worker.min.mjs`, Apache-2.0). Google Fonts and Tesseract.js (for OCR) load from a CDN.
+
+> The screenshots in this README use invented placeholder data only (Lorem ipsum). They contain no book or card content.
+
+---
 
 ## License
 
-This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General
-Public License as published by the Free Software Foundation, version 3 of the License. See [LICENSE](LICENSE).
+This program is free software: you can redistribute it and/or modify it under the terms of the **GNU Affero General
+Public License, version 3**, as published by the Free Software Foundation. See [LICENSE](LICENSE).
 
 This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
-warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
-details.
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more details.
 
 In short: you may use, change and share it. Anyone who shares a changed version, or runs one online for others to use,
 must publish its complete source code under the same license.
 
 The libraries in `lib/` keep their own licenses, which are compatible with the AGPL: JSZip (MIT or GPLv3, see the header
 of `lib/jszip.min.js`) and pdf.js (Apache 2.0, see `lib/LICENSE-pdfjs.txt`). The license covers this code only, not
-Cyberpunk RED or the Netrunning Deck (see below).
+Cyberpunk RED or the Netrunning Deck.
 
 ## Legal
 
-Cyberpunk RED and the Netrunning Deck are © R. Talsorian Games, Inc. Cyberpunk is a registered trademark of
-CD Projekt Red S.A. This fan tool contains neither card images nor card text. It only holds the card names and
-types. Stats are read at runtime from your own images. The upload screens link to the products on DriveThruRPG.
-*Single Player Mode* is © R. Talsorian Games, Inc. Solo mode contains no tables or text from the book, only the game
-mechanics in our own words. All tables are read at runtime from your own PDF.
-Translations from [Wiktionary](https://en.wiktionary.org/) are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/);
-they are fetched at runtime, not shipped.
-The character generator contains no tables or text from the core rulebook either. Roles, templates, skills, gear and
-lifepath tables, and the NPC stat blocks used in solo mode, are read at runtime from your own PDF; only the formulas for derived values (HP, Humanity) and the point
-budgets are written into the code.
+**This is an unofficial fan project.** It is not affiliated with, endorsed or sponsored by R. Talsorian Games or
+CD Projekt Red.
+
+- Cyberpunk RED, the Netrunning Deck and *Single Player Mode* are © R. Talsorian Games, Inc. Cyberpunk is a registered
+  trademark of CD Projekt Red S.A.
+- **No book content is shipped.** This tool contains no card images, no card text, and no tables or text from the core
+  rulebook or *Single Player Mode*. It holds only:
+  - card names and types,
+  - the game mechanics in our own words,
+  - the formulas for derived values and the point budgets.
+- Roles, templates, skills, gear, lifepath tables, NPC stat blocks, solo tables and card stats are read at runtime
+  **from your own files**.
+- The scan screens link to the products on DriveThruRPG. You must buy a file before you scan it.
+- Translations from [Wiktionary](https://en.wiktionary.org/) are licensed under
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). They are fetched at runtime, not shipped.

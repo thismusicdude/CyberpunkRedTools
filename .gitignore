@@ -6,6 +6,8 @@
 *.png
 *.jpg
 *.jpeg
+# Exception: README screenshots, made with invented Lorem-ipsum data only (no book or card content)
+!docs/img/*.png
 
 # OS and editor files
 .DS_Store

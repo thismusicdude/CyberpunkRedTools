@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Cyberpunk RED Tools – fan-made GM toolkit">
+<defs>
+  <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity=".035"/></pattern>
+  <pattern id="scan" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#000" fill-opacity=".28"/></pattern>
+  <radialGradient id="glowR" cx="85%" cy="-10%" r="70%"><stop offset="0" stop-color="#ff2a3d" stop-opacity=".22"/><stop offset="1" stop-color="#ff2a3d" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glowC" cx="-5%" cy="110%" r="60%"><stop offset="0" stop-color="#19f0ff" stop-opacity=".12"/><stop offset="1" stop-color="#19f0ff" stop-opacity="0"/></radialGradient>
+  <filter id="soft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+</defs>
+<path d="M0 0H1172L1200 28V320H28L0 292Z" fill="#07080b"/>
+<path d="M0 0H1172L1200 28V320H28L0 292Z" fill="url(#grid)"/>
+<path d="M0 0H1172L1200 28V320H28L0 292Z" fill="url(#glowR)"/>
+<path d="M0 0H1172L1200 28V320H28L0 292Z" fill="url(#glowC)"/>
+<path d="M0 0H1172L1200 28V320H28L0 292Z" fill="none" stroke="#3a4150"/>
+<rect x="0" y="0" width="1200" height="4" fill="#ff2a3d"/>
+<text x="64" y="70" font-family="'Share Tech Mono',ui-monospace,Menlo,Consolas,monospace" font-size="16" letter-spacing="5" fill="#f4e900">SYS://BOOT — FAN-MADE GM TOOLKIT</text>
+<g font-family="'Chakra Petch','Share Tech Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="700" font-size="84" letter-spacing="4">
+  <text x="60" y="172" fill="#ff2a3d" opacity=".55" filter="url(#soft)">CYBERPUNK RED TOOLS</text>
+  <text x="62" y="170" fill="#19f0ff" opacity=".55">CYBERPUNK<tspan fill="#ff2a3d"> RED </tspan>TOOLS</text>
+  <text x="60" y="170" fill="#d9dde6">CYBERPUNK<tspan fill="#ff2a3d"> RED </tspan>TOOLS</text>
+</g>
+<text x="64" y="212" font-family="'Share Tech Mono',ui-monospace,Menlo,Consolas,monospace" font-size="19" fill="#7d8597">No data shipped. Everything is read from your own files.</text>
+<g font-family="'Chakra Petch','Share Tech Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="700" font-size="17" letter-spacing="3">
+  <rect x="64" y="244" width="150" height="34" fill="none" stroke="#3a4150"/><text x="82" y="267" fill="#d9dde6">CHAR<tspan fill="#f4e900">//</tspan>GEN</text>
+  <rect x="226" y="244" width="166" height="34" fill="#19f0ff"/><text x="242" y="267" fill="#041015">NETRUN<tspan fill="#ff2a3d">//</tspan>GM</text>
+  <rect x="404" y="244" width="170" height="34" fill="none" stroke="#3a4150"/><text x="420" y="267" fill="#d9dde6">SOLO<tspan fill="#ff2a3d">//</tspan>MODE</text>
+  <rect x="586" y="244" width="160" height="34" fill="none" stroke="#3a4150"/><text x="602" y="267" fill="#d9dde6">TERMS<tspan fill="#ff2a3d">//</tspan>DB</text>
+  <rect x="758" y="244" width="168" height="34" fill="none" stroke="#ff2a3d"/><text x="774" y="267" fill="#ff2a3d">GM<tspan fill="#d9dde6">//</tspan>TOOLS</text>
+</g>
+<rect width="1200" height="320" fill="url(#scan)"/>
+</svg>

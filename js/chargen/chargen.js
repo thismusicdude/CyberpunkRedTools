@@ -1243,7 +1243,7 @@ async function openPicker(kind = 'pic', msg = '') {
 let pdfjsLib = null;
 async function loadPdfJs() {
   if (pdfjsLib) return pdfjsLib;
-  pdfjsLib = await import('./lib/pdf.min.mjs');
+  pdfjsLib = await import(new URL('lib/pdf.min.mjs', location.href).href);
   pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('lib/pdf.worker.min.mjs', location.href).toString();
   return pdfjsLib;
 }

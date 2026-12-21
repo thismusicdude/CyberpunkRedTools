@@ -57,7 +57,7 @@ function parseEntry(text) {
 
 /* ---------------- reading the rulebook ---------------- */
 async function scanRulebook(file, onPage) {
-  const pdfjs = await import('./lib/pdf.min.mjs');
+  const pdfjs = await import(new URL('lib/pdf.min.mjs', location.href).href);
   pdfjs.GlobalWorkerOptions.workerSrc = new URL('lib/pdf.worker.min.mjs', location.href).href;
   const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
   let lobby = null, body = null;

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 86" width="1200" height="86" role="img" aria-label="NETRUN//GM – GM tool for the Netrunning Deck">
+<defs>
+  <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity=".035"/></pattern>
+  <pattern id="scan" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#000" fill-opacity=".28"/></pattern>
+  <radialGradient id="glowR" cx="85%" cy="-10%" r="70%"><stop offset="0" stop-color="#ff2a3d" stop-opacity=".22"/><stop offset="1" stop-color="#ff2a3d" stop-opacity="0"/></radialGradient>
+  <radialGradient id="glowC" cx="-5%" cy="110%" r="60%"><stop offset="0" stop-color="#19f0ff" stop-opacity=".12"/><stop offset="1" stop-color="#19f0ff" stop-opacity="0"/></radialGradient>
+  <filter id="soft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+</defs>
+<path d="M0 0H1184L1200 16V86H0Z" fill="#10131a"/>
+<path d="M0 0H1184L1200 16V86H0Z" fill="url(#grid)"/>
+<path d="M0 0H1184L1200 16V86H0Z" fill="url(#glowR)"/>
+<path d="M0 0H1184L1200 16V86H0Z" fill="none" stroke="#262b36"/>
+<rect x="0" y="83" width="220" height="3" fill="#ff2a3d"/>
+<rect x="28" y="33" width="14" height="14" fill="#ff2a3d"/>
+<text x="58" y="54" font-family="'Chakra Petch','Share Tech Mono',ui-monospace,Menlo,Consolas,monospace" font-weight="700" font-size="34" letter-spacing="3" fill="#d9dde6">NETRUN<tspan fill="#ff2a3d">//</tspan>GM</text>
+<text x="1172" y="52" text-anchor="end" font-family="'Share Tech Mono',ui-monospace,Menlo,Consolas,monospace" font-size="16" letter-spacing="2" fill="#7d8597">GM tool for the Netrunning Deck</text>
+<rect width="1200" height="86" fill="url(#scan)"/>
+</svg>

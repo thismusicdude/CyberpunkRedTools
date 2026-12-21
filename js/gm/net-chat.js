@@ -222,7 +222,7 @@
     clearTimeout(pushT);
     pushT = setTimeout(() => {
       fetch(`${BASE}/api/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pub()) })
-        .catch(() => { SRV = null; if (!document.getElementById('chatModal')?.hidden) renderEd(); });
+        .catch(() => { SRV = null; if (edOpen()) renderEd(); });
     }, 150);
   }
   /* ---------- what players write on their phones ---------- */
@@ -255,7 +255,7 @@
     }
     if (!n) return;
     save();
-    if (!document.getElementById('chatModal')?.hidden) renderEd();
+    if (edOpen()) renderEd();
     toast(t('ncFromPhone', { name: last.name, chat: last.chat }));
   }
 
@@ -280,7 +280,7 @@
         if (base) localStorage.setItem(SRV_KEY, base.replace(/^http:\/\//, ''));
         push();
         inbox();
-        if (!document.getElementById('chatModal')?.hidden) renderEd();
+        if (edOpen()) renderEd();
         return true;
       } catch { /* next */ }
     }
@@ -298,6 +298,7 @@
   /* =========================================================
      EDITOR (GM)
      ========================================================= */
+  function edOpen() { return document.getElementById('chatModal')?.hidden === false; } // false while the editor was never opened
   function modal() {
     let m = document.getElementById('chatModal');
     if (m) return m;
@@ -655,12 +656,12 @@
     if (e.key === KEY) {
       C = load();
       sync();
-      if (!IS_PLAYER && !document.getElementById('chatModal')?.hidden) renderEd();
+      if (!IS_PLAYER && edOpen()) renderEd();
     } else if (e.key === 'netrun-gm:lang' || e.key === 'netrun-gm:state:v1') { renderPhone(); renderQR(); }
   });
   document.addEventListener('click', (e) => {
     if (!e.target.closest('[data-lang]')) return;
-    setTimeout(() => { renderPhone(); renderQR(); if (!document.getElementById('chatModal')?.hidden) renderEd(); }, 0);
+    setTimeout(() => { renderPhone(); renderQR(); if (edOpen()) renderEd(); }, 0);
   });
 
   sync();

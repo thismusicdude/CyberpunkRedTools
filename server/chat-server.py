@@ -5,9 +5,9 @@ Serves the tools and relays the chats the GM shares to phones in the
 same network. Uses only the Python standard library and stays in the
 local network.
 
-    python3 chat-server.py                              # port 8000
-    python3 chat-server.py 8080                         # another port
-    python3 chat-server.py --allow https://example.org  # GM page hosted elsewhere
+    python3 server/chat-server.py                              # port 8000
+    python3 server/chat-server.py 8080                         # another port
+    python3 server/chat-server.py --allow https://example.org  # GM page hosted elsewhere
 
 The GM opens NETRUN//GM in a browser on this computer: either
 http://localhost:<port>/netrun.html, or the GitHub Pages copy and enters
@@ -30,7 +30,7 @@ import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # the site: one folder up from server/
 
 
 def parse_args(argv):

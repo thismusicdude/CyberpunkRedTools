@@ -67,6 +67,14 @@ function progOfItem(x) {
   return deckCatalog().find((c) => letters(c.name) === n) || catalog().find((c) => (c.kind === 'program' || c.kind === 'hardware') && letters(c.name) === n) || null;
 }
 const invProgs = () => S.inv.filter((x) => x.qty > 0).map((x) => ({ x, c: progOfItem(x) })).filter(({ c }) => c);
+/** Cards for the programs and hardware in the inventory (not installed): one card per copy, values as on install. */
+function invProgCards() {
+  return invProgs().flatMap(({ x, c }) => {
+    const p = c.own ? { name: x.name, kind: x.prog, size: x.prog === 'ice' ? 2 : 1, own: true, ...(x.progVals || {}) } : progFrom(c, x.name);
+    p.name = x.name;
+    return Array.from({ length: Math.min(9, +x.qty || 1) }, () => p);
+  });
+}
 
 /* ---------------- NETRUN//GM sync ---------------- */
 function deckSync() {
@@ -162,6 +170,20 @@ function deckHTML(d) {
 const bookOf = (p) => (p.ref ? deckCatalog().find((c) => c.name === p.ref) || catalog().find((c) => c.name === p.ref) : null);
 const pdBoxes = (n, cls = '') => Array.from({ length: n }, () => `<i class="pd-x ${cls}"></i>`).join('');
 const PD_ST = ['Aktiviert', 'Benutzt', 'Desintegriert']; // the book's words for a program's state
+/** Mark of a card's type in the top right corner, so a hand of cards sorts at a glance. The corner's diagonal is the
+    mark: Angreifer a black corner, Verteidiger one thick line, Verstärker two close lines, Schwarzes ICE a black corner
+    with a line beside it; hardware none. SVG, so it prints without background graphics. */
+const typeMark = (p) => (!p || p.kind === 'hw' ? '' : p.kind === 'ice' || /schwarz/i.test(p.cls || '') ? 'ice'
+  : /angreif/i.test(p.cls || '') ? 'atk' : /verteid/i.test(p.cls || '') ? 'def' : /verst/i.test(p.cls || '') ? 'boost' : '');
+// lines as bands along the diagonal (0,0)–(10,10), cut flush with the card's top and right edges
+const markBand = (o, w) => `<path d="M${o} 0H${o + w}L10 ${10 - o - w}V${10 - o}Z"/>`;
+const MARK_SVG = {
+  atk: '<path d="M0 0H10V10Z"/>',
+  def: markBand(0, 2.4),
+  boost: markBand(0, 1) + markBand(2, 1),
+  ice: '<path d="M3 0H10V7Z"/>' + markBand(0, 1),
+};
+const markSVG = (t) => (t ? `<svg class="pd-mark" viewBox="0 0 10 10" aria-hidden="true">${MARK_SVG[t]}</svg>` : '');
 function deckCardHTML(p) {
   const c = p ? bookOf(p) : null;
   const kind = !p ? '' : p.kind === 'hw' ? 'Hardware' : p.cls || (p.kind === 'ice' ? 'Schwarzes ICE' : 'Programm');
@@ -170,7 +192,7 @@ function deckCardHTML(p) {
     : p.kind === 'hw' ? [] : [...(p.kind === 'ice' ? [box('WAH', p.per), box('TEM', p.spd)] : []), box('ANG', p.atk ?? '–'), box('VER', p.def ?? '–')];
   const rez = p ? +p.rez || 0 : 0;
   const desc = c?.desc || '';
-  return `<div class="pd-card k-${p?.kind || 'blank'}">
+  return `<div class="pd-card k-${p?.kind || 'blank'}${typeMark(p) ? ' marked' : ''}">${markSVG(typeMark(p))}
     <div class="pd-top"><b class="pd-name">${p ? esc(p.name) : '<span class="ps-line"></span>'}</b><small>${esc(kind)}${p ? ` · ${p.size || 1} Slot${(p.size || 1) > 1 ? 's' : ''}` : ''}</small></div>
     ${stats.length ? `<div class="pd-stats">${stats.join('')}</div>` : ''}
     ${p?.kind === 'hw' ? '' : `<div class="pd-itg"><small><abbr>ITG</abbr></small>${rez ? `<span>${pdBoxes(rez)}</span><b>${rez}</b>` : p?.ref ? '<b>–</b>' : '<em class="pd-wl"></em>'}</div>
@@ -179,7 +201,8 @@ function deckCardHTML(p) {
     <div class="pd-foot">${c?.descPage || c?.page ? `Seite ${printed(c.descPage || c.page)}` : ''}${c?.price != null ? `<span>${c.price} Euro</span>` : ''}</div>
   </div>`;
 }
-function deckPrintHTML(d) {
+/** Overview page of the deck: slots, NET actions per turn, Interface apps and the list of NET actions. */
+function deckPageHTML(d) {
   const sl = deckSlots(d), progs = deckProgs(d), used = deckUsed(d);
   const who = S.handle || S.name || 'Netrunner';
   const I = hasIface() ? ifaceData() : null;
@@ -197,25 +220,16 @@ function deckPrintHTML(d) {
   const acts = I?.netActs?.length ? actList('Liste der NET-Aktionen', I.netActs.filter((a) => a.cost)) + actList('Was ist keine NET-Aktion?', I.netActs.filter((a) => !a.cost)) : '';
   const apps = I?.apps?.length ? `<section class="ps-sec pd-apps"><h2>Interface-Apps<small>${esc(I.rule || '')}${I.rulePage ? ` · Seite ${printed(I.rulePage)}` : ''}</small></h2>
       <dl>${I.apps.map((a) => `<div><dt>${esc(a.name)}${a.page ? `<small>Seite ${printed(a.page)}</small>` : ''}</dt><dd>${esc(a.desc || a.short || '')}</dd></div>`).join('')}</dl></section>` : '';
-  const free = Math.max(0, (9 - (progs.length % 9)) % 9) || (progs.length ? 0 : 9);
   return `<div class="pd-page">
     <header class="ps-head"><div class="ps-id"><h1>${esc(d.name)}</h1><p>${esc(who)}${I ? ` · Interface-Rang ${roleRank()}` : ''} · ${used}/${sl.total} Slots</p></div><div class="ps-brand">Cyberpunk Red<br>Cyberdeck</div></header>
     <section class="ps-sec pd-slots"><h2>Slots<small>${sl.base}${sl.arm ? ' +1 Cyberarm-Option' : ''}${sl.suit ? ' +1 Bodyweight-Anzug' : ''}</small></h2><div class="pd-strip" style="--n:${Math.max(sl.total, used)}">${strip}</div></section>
     ${turns}${apps}${acts}
     <section class="pd-notes"><h2>Notizen</h2><div class="ps-fill" aria-hidden="true"><div>${'<div class="ps-line"></div>'.repeat(60)}</div></div></section>
-  </div>
-  <div class="pd-cards">${progs.map(deckCardHTML).join('')}${Array.from({ length: free }, () => deckCardHTML(null)).join('')}</div>`;
+  </div>`;
 }
-async function deckPrint() {
-  const d = deckOf();
-  if (!d) return;
-  let el = document.getElementById('printSheet');
-  if (!el) { el = document.createElement('div'); el.id = 'printSheet'; document.body.appendChild(el); }
-  el.className = 'ps ps-deck';
-  el.innerHTML = deckPrintHTML(d);
-  cgPrintReady = true;
-  window.print();
-}
+/** Print the deck on its own (button in the deck tab): overview page and program cards, the inventory's too when
+    the print dialog says so. */
+const deckPrint = () => { if (deckOf()) printDoc({ deck: true, deckInv: printOpts().deckInv }); };
 
 /* ---------------- actions ---------------- */
 const deckOf = () => S.inv.find((x) => isDeck(x) && x.eq);

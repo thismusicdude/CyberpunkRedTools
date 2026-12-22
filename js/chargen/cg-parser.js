@@ -1342,7 +1342,7 @@
       ms.forEach((m, k) => {
         if (info.stats[m[2]]) return;
         const end = k + 1 < ms.length ? ms[k + 1].index : m.index + 900;
-        info.stats[m[2]] = { name: m[1], desc: sentences(cutStop(flow[p].slice(m.index + m[0].length, end)), 2, 300) };
+        info.stats[m[2]] = { name: m[1], desc: sentences(cutStop(flow[p].slice(m.index + m[0].length, end)), 2, 300), page: p };
       });
     }
 
@@ -1483,6 +1483,25 @@
     }
     info.iface = interfaceApps(flow, all);
     info.abilities = roleAbilities(flow, roles);
+
+    // abbreviations as the book writes them out: "Angriffsfolge (AF)", "Schwierigkeitsgrad (kurz SG)". The word right
+    // before the brackets, starting with the abbreviation's letter; the most frequent one wins (glossary of the prints)
+    const abbr = {};
+    const abbrRe = /(\p{Lu}[\p{L}-]+)\s*\((?:kurz\s+)?([A-ZÄÖÜ]{2,4})\)/gu;
+    flow.forEach((txt, p) => {
+      const over = (String(txt).match(/Ab Seite/g) || []).length >= 3 || (String(txt).match(/\.{8,}/g) || []).length >= 5; // contents and index pages ("… (ATT) auswürfeln Ab Seite 117", "Attribute (ATT) ......"): term, no page
+      for (const m of String(txt).replace(/-\s+(?=\p{Ll})/gu, '').matchAll(abbrRe)) {
+        if (m[1][0].toUpperCase() !== m[2][0] || STATS.includes(m[2])) continue; // attributes: info.stats (skill lists say "Skill (ATT)")
+        const a = (abbr[m[2]] = abbr[m[2]] || {}), c = (a[m[1]] = a[m[1]] || { n: 0, page: null });
+        c.n++;
+        if (!over && c.page == null) c.page = p;
+      }
+    });
+    info.abbr = {};
+    for (const [k, terms] of Object.entries(abbr)) {
+      const [term, c] = Object.entries(terms).sort((x, y) => y[1].n - x[1].n)[0];
+      info.abbr[k] = { term, page: c.page };
+    }
     info.crit = {};
     for (const [k, name] of [['hi', 'Kritischer Erfolg'], ['lo', 'Kritischer Fehlschlag']]) {
       const m = all.match(new RegExp(`(${name})\\s*(?:◀\\s*)?(Wenn du mit einem W10 eine unmodifizierte (\\d+) würfelst.+?)(?=\\s*▶|\\s(?:Kritischer \\p{L}+ Wenn|Den Versuch)\\b|$)`, 'u'));
@@ -1504,5 +1523,5 @@
     return opts.map((o) => (o.endsWith('-') && suf ? o.slice(0, -1) + suf : o));
   }
 
-  root.CgParser = { parse, STATS, VERSION: 12, _critTable: critTable, _npcBlocks: npcBlocks, _npcTiers: npcTiers, _flowText: flowText, _priceTables: priceTables, _gridTables: gridTables, _fashionTable: fashionTable, _pageShapes: pageShapes, _diceTables: diceTables, _pageItems: pageItems, _headings: headings };
+  root.CgParser = { parse, STATS, VERSION: 13, _critTable: critTable, _npcBlocks: npcBlocks, _npcTiers: npcTiers, _flowText: flowText, _priceTables: priceTables, _gridTables: gridTables, _fashionTable: fashionTable, _pageShapes: pageShapes, _diceTables: diceTables, _pageItems: pageItems, _headings: headings };
 })(typeof window !== 'undefined' ? window : globalThis);

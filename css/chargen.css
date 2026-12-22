@@ -760,3 +760,17 @@ ul.sh-inv li { display: flex; gap: 6px; align-items: center; }
 ul.sh-inv .sh-n { flex: 1; min-width: 0; }
 ul.sh-inv .sh-q { width: 4em; text-align: center; -moz-appearance: textfield; appearance: textfield; }
 ul.sh-inv .sh-q::-webkit-inner-spin-button, ul.sh-inv .sh-q::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* print dialog */
+.pp { display: grid; gap: 6px; padding: 12px 0 4px; }
+.pp h4 { margin: 8px 0 0; font: 700 11px var(--head); letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); }
+.pp h4 small { margin-left: 6px; font: 400 11px var(--mono, monospace); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.pp-opt { display: flex; gap: 10px; align-items: flex-start; padding: 7px 10px; border: 1px solid var(--line-2); cursor: pointer; }
+.pp-opt:has(input:checked) { border-color: var(--cyan); background: rgba(0,240,255,.06); }
+.pp-opt input { accent-color: var(--red); width: 16px; height: 16px; margin: 1px 0 0; flex: none; }
+.pp-opt b { display: block; font: 600 13px var(--head); letter-spacing: .04em; }
+.pp-opt small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+.pp-opt.off, .pp-sub.off { opacity: .4; }
+.pp-opt.off { cursor: default; }
+.pp-sub { margin-left: 26px; }
+.cgm-box > footer .btn:disabled { opacity: .4; pointer-events: none; }

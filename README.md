@@ -201,10 +201,23 @@ lifepath tables and rule numbers from it, about 340 items in total, and stores o
 - You can save several characters and export them as text or JSON.
 - **Drucken** (top bar, left of the menu) prints a compact A4 sheet, usually a single page: stats, skills, weapons, armor, gear, the death
   save with the injuries so far, the lifepath and your notes. There are blank lines for HP, luck and money, and the room left
-  at the bottom of the last page fills with writing lines.
+  at the bottom of the last page fills with writing lines, but never so many that they start a new page. First a dialog asks what to print, and it remembers your choice:
+  - the character sheet, with the switch **gelernt** (only learned skills, or every skill of the book with the unlearned ones in grey)
+  - the role ability and the Cyberdeck, added after the sheet. For the Cyberdeck you can also add cards for every program and
+    piece of hardware in the inventory that is not installed yet (one card per copy).
+  - **cards to cut out** for weapons, armor and gear that has a description in the book. They are the same size as the program cards.
+    Weapon cards show the base value, damage, ROF, hands, a tick box per round in the magazine and the range DVs. Armor cards show
+    SP, the penalty and a tick box per point of SP.
+
+  - a **glossary** as the last page: the abbreviations on the sheet and the cards (attributes, TP, MEN, SW, AF, SG, the program
+    values) written out as the book does, with the rulebook page. The terms come from your scanned PDF.
+
+  Every part starts on a new page. Ctrl+P prints your last choice.
 - **⎙ Drucken** in the Cyberdeck tab prints the deck for pen & paper. Page 1 has the slots, tick boxes for the NET actions of
   12 turns, every Interface app and every NET action with the book's text and page. Then comes one card per program
-  (63 × 88 mm, nine per page, cut along the dashed lines): stats, Integrität and state as tick boxes, and the book's effect text.
+  (63 × 88 mm, nine per page, cut along the dashed lines): stats, Integrität and state as tick boxes, and the book's effect text. The top right corner shows the type: a black
+  corner for Angreifer, one thick diagonal line for Verteidiger, two close lines for Verstärker, a black corner with a line beside it
+  for Schwarzes ICE, and nothing for hardware.
   Free spots on the last page get blank cards for later programs. Tick in pencil, then erase to use the sheet again.
 
 ---

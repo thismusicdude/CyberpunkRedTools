@@ -144,15 +144,6 @@ function rolePrintHTML() {
     <div class="rp-cols">${body}</div>
     <h2 class="rp-notes">Notizen</h2>`;
 }
-async function rolePrint() {
-  if (!abilityOf()) return;
-  let el = document.getElementById('printSheet');
-  if (!el) { el = document.createElement('div'); el.id = 'printSheet'; document.body.appendChild(el); }
-  el.className = 'ps ps-role';
-  el.innerHTML = rolePrintHTML();
-  fillLastPage(el, 278, 3, true);
-  cgPrintReady = true;
-  window.print();
-}
+const rolePrint = () => { if (abilityOf()) printDoc({ role: true }); };
 
 Object.assign(A, { 'ab-roll': () => rollAbility(), 'ab-print': () => rolePrint(), 'ab-dice': (el) => { const x = AB_ROLLS[+el.dataset.k]; if (x) runRoll(x); } });

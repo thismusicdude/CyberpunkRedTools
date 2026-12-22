@@ -34,7 +34,7 @@ function printLife() {
   return { rows, people };
 }
 
-function printSheetHTML() {
+function printSheetHTML(learned = learnedOnly()) {
   const p = PS();
   const r = role(), d = derived(), I = info();
   const pen = (att) => { const m = mods(att).find((x) => x.short === 'Panzerung'); return m ? m.value : 0; };
@@ -46,7 +46,7 @@ function printSheetHTML() {
 
   // skills: two narrow tables; like the switch "gelernt" in the play view: only the learned ones, or every skill
   // of the book (the unlearned in grey)
-  const skills = allSkillRows().filter((s) => !learnedOnly() || s.lvl > 0).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const skills = allSkillRows().filter((s) => !learned || s.lvl > 0).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   const half = Math.ceil(skills.length / 2);
   const skTable = (list) => `<table class="ps-t ps-sk"><thead><tr><th>Fertigkeit</th><th>ATT</th><th class="n">St.</th><th class="n">Basis</th></tr></thead><tbody>
     ${list.map((s) => `<tr class="${s.lvl ? '' : 'z'}"><td>${esc(s.name)}</td><td>${esc(s.att)}</td><td class="n">${s.lvl}</td><td class="n"><b>${s.att ? (+S.stats[s.att] || 0) + s.lvl : '–'}</b></td></tr>`).join('')}</tbody></table>`;
@@ -111,41 +111,188 @@ function printSheetHTML() {
     </section>
     <section class="ps-sec ps-notes"><h2>Notizen</h2>${S.notes ? `<p>${esc(S.notes)}</p>` : '<div class="ps-line"></div><div class="ps-line"></div>'}</section>`;
 }
-/** Fill #printSheet right before the browser prints (menu, Ctrl+P or the print button). */
-function renderPrintSheet() {
-  if (!S || typeof DB === 'undefined' || !DB) return;
+/** Writing lines down to the end of the last page, never onto a new one. A hidden copy is laid out in columns as high
+   as the printable part of an A4 page (297 mm minus the @page margins): every column breaks like a printed page
+   (sections that must not split, the two-column lists inside), so the copy shows where the content really ends.
+   Then the most lines that still end on that page, less `spare` lines (room for other browsers and printer margins). */
+function fillLastPage(el, top = 278, spare = 4) {
+  const mm = 96 / 25.4, W = 192 * mm, H = top * mm;
+  const m = document.createElement('div');
+  m.id = 'psMeasure'; m.className = `ps ${el.className}`; m.innerHTML = el.innerHTML;
+  m.style.cssText = `width:${W}px;height:${H}px;columns:${W}px;column-gap:0;column-fill:auto;`;
+  document.body.appendChild(m);
+  const x0 = m.getBoundingClientRect().left;
+  const pageOf = (node) => { const r = [...node.getClientRects()].pop(); return r ? Math.floor((r.left - x0 + 1) / W) : 0; };
+  const last = [...m.children].reverse().find((c) => c.getClientRects().length);
+  const page = last ? pageOf(last) : 0;
+  const box = document.createElement('div');
+  box.className = 'ps-endlines';
+  m.appendChild(box);
+  const fits = (n) => { box.innerHTML = '<div class="ps-line"></div>'.repeat(n); return pageOf(box.lastElementChild) === page; };
+  let lo = 0, hi = 70;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (fits(mid)) lo = mid; else hi = mid - 1; }
+  m.remove();
+  const n = lo - spare;
+  if (n > 0) el.insertAdjacentHTML('beforeend', `<div class="ps-endlines" aria-hidden="true">${'<div class="ps-line"></div>'.repeat(n)}</div>`);
+}
+
+/* ---------------- cards: weapons, armor, equipment ----------------
+   Same size as the program cards of the deck (63 × 88 mm, nine per A4 page, cut along the dashed lines).
+   Values from the inventory, descriptions from the book (scanned PDF). Tick boxes for the magazine and the SW
+   of armor are marked in pencil, so a card can be erased and used again. */
+const bookItem = (x) => catOf(x) || catFind(x.name, [x.cat]);
+const itemDesc = (x) => bookItem(x)?.desc || '';
+function cardItems(withDeck) {
+  const inv = S.inv.filter((x) => (+x.qty || 0) > 0 || x.qty == null);
+  const prog = (x) => typeof progOfItem === 'function' && progOfItem(x);
+  return {
+    weapon: inv.filter((x) => x.cat === 'weapon'),
+    armor: inv.filter((x) => x.cat === 'armor'),
+    gear: inv.filter((x) => x.cat === 'gear' && itemDesc(x) && !(withDeck && prog(x))), // programs: on the deck's cards
+  };
+}
+const CARD_LINES = '<div class="ps-line"></div>'.repeat(22); // cut off at the card's end
+function itemCardHTML(x) {
+  if (!x) return `<div class="pd-card k-blank"><div class="pd-top"><b class="pd-name"><span class="ps-line"></span></b><small></small></div><div class="pd-desc">${CARD_LINES}</div><div class="pd-foot"></div></div>`;
+  const c = bookItem(x);
+  const val = (v) => (v == null || v === '' ? '' : esc(v));
+  const box = (k, v) => `<div class="pd-v"><small>${k}</small><b>${val(v)}</b></div>`;
+  const ticks = (k, n, sub = '') => (n > 0 ? `<div class="pd-itg"><small>${k}</small><span>${pdBoxes(Math.min(60, n))}</span><b>${n}${sub ? ` <small>${esc(sub)}</small>` : ''}</b></div>` : '');
+  let kind = '', stats = [], rows = '', extra = '';
+  if (x.cat === 'weapon') {
+    const att = weaponAtt(x), pen = mods(att).find((m) => m.short === 'Panzerung')?.value || 0;
+    kind = ['Waffe', x.skill].filter(Boolean).join(' · ');
+    stats = [box('Basis', att ? (+S.stats[att] || 0) + skillLvl(x.skill) + pen : '–'), box('Schaden', x.dmg || '–'), box('AF', x.rof || 1), ...(c?.hands ? [box('Hände', c.hands)] : [])];
+    rows = ticks('Mag.', +x.mag || 0, x.ammo);
+    const rr = rangeRow(x);
+    if (rr) rows += `<table class="pd-rng"><tr>${rr.t.dists.map((d) => `<th>${esc(d)}</th>`).join('')}</tr><tr>${rr.r.dvs.map((v) => `<td>${v == null ? '–' : esc(v)}</td>`).join('')}</tr></table>`;
+    if (x.extra && !/^keine$/i.test(x.extra)) extra += `<p><b>Besonderheiten:</b> ${esc(x.extra)}</p>`;
+    if (c) extra += `<p><b>Verbergen:</b> ${c.hide ? 'ja' : 'nein'}</p>`;
+  } else if (x.cat === 'armor') {
+    kind = ['Panzerung', x.slot].filter(Boolean).join(' · ');
+    stats = [box('SW', x.sp ?? '–'), box('Malus', x.pen || '–')];
+    rows = ticks('SW', +x.sp || 0) + (c?.shield ? ticks('TP', +c.shield || 0) : '');
+  } else kind = [KIND_NAMES[c?.kind] || catName(x.cat), c?.group].filter(Boolean).join(' · ');
+  if (+x.qty > 1) kind += ` · ${x.qty}×`;
+  const desc = c?.desc || '';
+  const note = x.note ? `<p><i>${esc(x.note)}</i></p>` : '';
+  const text = extra + (desc ? `<p>${esc(desc)}</p>` : '') + note;
+  const page = c?.descPage || c?.page;
+  return `<div class="pd-card k-${x.cat}">
+    <div class="pd-top"><b class="pd-name">${esc(x.name)}</b><small>${esc(kind)}</small></div>
+    ${stats.length ? `<div class="pd-stats">${stats.join('')}</div>` : ''}${rows}
+    <div class="pd-desc ${text.length > 950 ? 'long' : ''}">${text}${desc ? '' : CARD_LINES}</div>
+    <div class="pd-foot">${page ? `Seite ${printed(page)}` : ''}${c?.price != null ? `<span>${c.price} Euro</span>` : ''}</div>
+  </div>`;
+}
+
+/* ---------------- glossary ----------------
+   The abbreviations on the sheet and the cards, written out as the book does: attributes from the book's list,
+   the rest from "Begriff (ABK)" in the book's text (scanned PDF). */
+const GLOSS_KEYS = ['ATT', 'TP', 'MEN', 'SW', 'AF', 'SG', 'WAH', 'TEM', 'ANG', 'VER', 'ITG'];
+function glossRows() {
+  const I = info(), st = I.stats || {}, ab = I.abbr || {};
+  return [...STATS.filter((k) => st[k]).map((k) => [k, st[k].name, st[k].page]), ...GLOSS_KEYS.filter((k) => ab[k]).map((k) => [k, ab[k].term, ab[k].page ?? (k === 'ATT' ? st.INT?.page : null)])];
+}
+function glossHTML() {
+  const rows = glossRows();
+  return `<header class="ps-head"><div class="ps-id"><h1>Glossar</h1><p>Die Abkürzungen auf Bogen und Karten, ausgeschrieben wie im Regelbuch.</p></div><div class="ps-brand">Cyberpunk Red<br>Glossar</div></header>
+    <table class="ps-t pg-t"><thead><tr><th>Abkürzung</th><th>Begriff</th><th class="n">Seite</th></tr></thead>
+    <tbody>${rows.map(([k, v, pg]) => `<tr><td><b>${esc(k)}</b></td><td>${esc(v)}</td><td class="n">${pg ? printed(pg) : ''}</td></tr>`).join('')}</tbody></table>`;
+}
+
+/* ---------------- what to print ----------------
+   The print button opens a dialog: character sheet (with the switch "gelernt"), role ability, Cyberdeck and
+   cards. The choice is kept in this browser; Ctrl+P prints the last choice. */
+const LS_PRINT = 'netrun-cg:print';
+function printOpts() {
+  let o = {};
+  try { o = JSON.parse(localStorage.getItem(LS_PRINT)) || {}; } catch { /* private mode */ }
+  return { sheet: o.sheet ?? true, learned: o.learned ?? learnedOnly(), role: !!o.role, deck: !!o.deck, deckInv: o.deckInv ?? true, weapon: !!o.weapon, armor: !!o.armor, gear: !!o.gear, gloss: !!o.gloss };
+}
+const savePrintOpts = (o) => { try { localStorage.setItem(LS_PRINT, JSON.stringify(o)); } catch { /* private mode */ } };
+const canRole = () => typeof hasRoleTab === 'function' && hasRoleTab();
+const canDeck = () => typeof deckOf === 'function' && !!deckOf();
+
+/** Fill #printSheet: every chosen part starts on a new page; lines fill the last page of the sheet and the role. */
+function renderPrint(o) {
+  if (!S || typeof DB === 'undefined' || !DB) return 0;
+  PS();
   let el = document.getElementById('printSheet');
   if (!el) { el = document.createElement('div'); el.id = 'printSheet'; document.body.appendChild(el); }
   el.className = 'ps';
-  el.innerHTML = printSheetHTML();
-  fillLastPage(el);
-}
-/** Writing lines down to the end of the last page: lay out a hidden copy with the print rules, follow the page
-   breaks (sections are never split) and add as many lines as the room left on the last page holds. */
-function fillLastPage(el, top = 278, foot = 3, oneOnly = false) { // oneOnly: columns cannot be followed across pages, so past page 1 only a few lines // A4 297 mm minus the @page margins (9 + 10); foot: safety room
-  const m = document.createElement('div');
-  m.id = 'psMeasure'; m.className = el.className; m.innerHTML = el.innerHTML;
-  document.body.appendChild(m);
-  const mm = 96 / 25.4, page = top * mm;
-  let y = 0, prev = 0;
-  for (const c of m.children) {
-    const h = c.offsetHeight;
-    y += Math.max(0, c.offsetTop - prev); prev = c.offsetTop + h;
-    const end = (Math.floor(y / page) + 1) * page;
-    const whole = getComputedStyle(c).breakInside === 'avoid' || c.querySelector(':scope > .ps-sec');
-    if (whole && y + h > end && h <= page) y = end;
-    y += h;
+  el.innerHTML = '';
+  const parts = [];
+  if (o.sheet) parts.push(['ps-char', printSheetHTML(o.learned), (p) => fillLastPage(p)]);
+  if (o.role && canRole()) parts.push(['ps-role', rolePrintHTML(), (p) => fillLastPage(p)]);
+  const d = o.deck && canDeck() ? deckOf() : null;
+  if (d) parts.push(['ps-deck', deckPageHTML(d)]);
+  const its = cardItems(!!d);
+  const cards = [...(d ? [...deckProgs(d), ...(o.deckInv ? invProgCards() : [])].map(deckCardHTML) : []), ...['weapon', 'armor', 'gear'].flatMap((k) => (o[k] ? its[k].map(itemCardHTML) : []))];
+  if (d || cards.length) {
+    const free = cards.length ? (9 - (cards.length % 9)) % 9 : 9; // fill the last page with blank cards
+    const blank = d ? deckCardHTML(null) : itemCardHTML(null);
+    parts.push(['ps-cards', `<div class="pd-cards">${cards.join('')}${blank.repeat(free)}</div>`]);
   }
-  m.remove();
-  const n = oneOnly && y > page ? 6 : Math.floor(((page - (y % page)) / mm - foot) / 4.6);
-  if (n > 0) el.insertAdjacentHTML('beforeend', `<div class="ps-endlines" aria-hidden="true">${'<div class="ps-line"></div>'.repeat(n)}</div>`);
+  if (o.gloss && glossRows().length) parts.push(['ps-gloss', glossHTML()]);
+  for (const [cls, html, fill] of parts) {
+    const p = document.createElement('div');
+    p.className = `ps-part ${cls}`;
+    p.innerHTML = html;
+    el.appendChild(p);
+    fill?.(p);
+  }
+  return parts.length;
 }
-let cgPrintReady = false; // the print button built the sheet: beforeprint must not rebuild it
-async function cgPrint() {
-  renderPrintSheet();
+let cgPrintReady = false; // the sheet is built: beforeprint must not rebuild it
+async function printDoc(o) {
+  if (!renderPrint(o)) return;
   await Promise.all([...document.querySelectorAll('#printSheet img')].map((im) => im.decode().catch(() => {})));
   cgPrintReady = true;
   window.print();
 }
-window.addEventListener('beforeprint', () => { if (!cgPrintReady) renderPrintSheet(); });
+/** Print dialog of the print button. */
+function cgPrint() {
+  PS();
+  const o = printOpts(), all = [cardItems(false), cardItems(true)];
+  let its = all[o.deck && canDeck() ? 1 : 0];
+  const d = canDeck() ? deckOf() : null, a = canRole() ? abilityOf() : null;
+  const nInv = d ? invProgCards().length : 0;
+  const opt = (k, title, sub, on = true) => `<label class="pp-opt${on ? '' : ' off'}"><input type="checkbox" data-pp="${k}" ${o[k] && on ? 'checked' : ''} ${on ? '' : 'disabled'}><span><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span></label>`;
+  const n = (k) => its[k].length;
+  const cnt = (k) => `${n(k)} Karte${n(k) === 1 ? '' : 'n'}`;
+  const body = `<div class="pp">
+    ${opt('sheet', 'Charakterbogen', 'Werte, Fertigkeiten, Ausrüstung, Lebensweg')}
+    <div class="pp-sub">${opt('learned', 'gelernt', 'Nur gelernte Fertigkeiten. Aus: alle Fertigkeiten des Buchs, ungelernte grau.')}</div>
+    ${a ? opt('role', `Rollenfähigkeit: ${esc(a.name)}`, `Rang ${roleRank()}, Text aus dem Regelbuch`) : ''}
+    ${d ? opt('deck', `Cyberdeck: ${esc(d.name)}`, `Übersicht und Karten der installierten Programme (${deckProgs(d).length})`) : ''}
+    ${d ? `<div class="pp-sub pp-deck">${opt('deckInv', 'Programme aus dem Inventar', `${nInv} Karte${nInv === 1 ? '' : 'n'}, alle nicht installierten Programme und Hardware`, nInv > 0)}</div>` : ''}
+    <h4>Karten zum Ausschneiden <small>9 pro Seite, Größe der Programmkarten</small></h4>
+    ${opt('weapon', 'Waffen', cnt('weapon'), n('weapon') > 0)}
+    ${opt('armor', 'Panzerung', cnt('armor'), n('armor') > 0)}
+    ${opt('gear', 'Ausrüstung mit Beschreibung', `<span class="pp-n">${cnt('gear')}</span>${d ? ' · ohne Programme, wenn das Cyberdeck mitgedruckt wird' : ''}`, all[0].gear.length > 0)}
+    <h4>Anhang</h4>
+    ${opt('gloss', 'Glossar', `${glossRows().length} Abkürzungen ausgeschrieben, mit Seite im Regelbuch · eigene letzte Seite`, glossRows().length > 0)}
+  </div>`;
+  const foot = `<button class="btn" data-m="close">Abbrechen</button><button class="btn btn-hot" data-m="go" autofocus>Drucken</button>`;
+  const read = () => {
+    const x = { ...printOpts() };
+    modalEl.querySelectorAll('[data-pp]').forEach((i) => { if (!i.disabled) x[i.dataset.pp] = i.checked; });
+    return x;
+  };
+  const sync = () => {
+    const x = read();
+    its = all[x.deck && d ? 1 : 0];
+    modalEl.querySelector('.pp-n').textContent = cnt('gear');
+    modalEl.querySelector('.pp-sub').classList.toggle('off', !x.sheet);
+    modalEl.querySelector('.pp-deck')?.classList.toggle('off', !x.deck);
+    modalEl.querySelector('[data-m="go"]').disabled = !(x.sheet || (x.role && a) || (x.deck && d) || (x.gloss && glossRows().length) || ['weapon', 'armor', 'gear'].some((k) => x[k] && n(k)));
+  };
+  modal('Drucken', body, foot, {
+    change: () => { savePrintOpts(read()); sync(); },
+    go: () => { const x = read(); savePrintOpts(x); closeModal(); printDoc(x); },
+  });
+  sync();
+}
+window.addEventListener('beforeprint', () => { if (!cgPrintReady) renderPrint(printOpts()); });
 window.addEventListener('afterprint', () => { cgPrintReady = false; });

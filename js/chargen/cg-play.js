@@ -582,12 +582,13 @@ function renderPlay() {
     </section>`;
 
   const deckIt = S.inv.find((x) => isDeck(x) && x.eq);
-  const pane = PUI.pane === 'life' ? 'life' : deckIt && PUI.pane === 'deck' ? 'deck' : 'inv';
+  const roleTab = typeof hasRoleTab === 'function' && hasRoleTab();
+  const pane = PUI.pane === 'life' ? 'life' : deckIt && PUI.pane === 'deck' ? 'deck' : roleTab && PUI.pane === 'role' ? 'role' : 'inv';
   const tab = (p, name, n) => `<button role="tab" class="${pane === p ? 'on' : ''}" aria-selected="${pane === p}" data-act="pane" data-p="${p}">${name}${n != null ? ` <small>${n}</small>` : ''}</button>`;
-  const tabs = `<div class="pane-tabs" role="tablist">${tab('inv', 'Inventar', S.inv.length)}${deckIt ? tab('deck', 'Cyberdeck', `${deckUsed(deckIt)}/${deckSlots(deckIt).total}`) : ''}${tab('life', 'Lebensweg')}</div>`;
+  const tabs = `<div class="pane-tabs" role="tablist">${tab('inv', 'Inventar', S.inv.length)}${deckIt ? tab('deck', 'Cyberdeck', `${deckUsed(deckIt)}/${deckSlots(deckIt).total}`) : ''}${roleTab ? tab('role', esc(abilityOf().name)) : ''}${tab('life', 'Lebensweg')}</div>`;
   const mn = (i, t) => { const e = $('#mnav' + i); if (e) e.textContent = t; };
   mn(0, `TP ${hp}/${max}`); mn(1, `${weapons.length} Waffe${weapons.length === 1 ? '' : 'n'}`); mn(2, `${euro(p.money)}${deckIt ? ' · Deck' : ''}`);
-  $('#playView').innerHTML = `<div class="pl-col">${status}</div><div class="pl-col">${equipped}</div><div class="pl-col">${tabs}${pane === 'deck' ? deckHTML(deckIt) : pane === 'life' ? storyHTML() : inventory}</div>`;
+  $('#playView').innerHTML = `<div class="pl-col">${status}</div><div class="pl-col">${equipped}</div><div class="pl-col">${tabs}${pane === 'deck' ? deckHTML(deckIt) : pane === 'role' ? roleHTML() : pane === 'life' ? storyHTML() : inventory}</div>`;
   filterProbes();
 }
 const catDatalist = (id) => `<datalist id="${id}">${catalog().map((c) => `<option value="${esc(c.name)}">${esc(KIND_NAMES[c.kind] || catName(c.cat))}${c.price != null ? ' · ' + euro(c.price) : ''}${c.cat === 'cyber' && c.hl ? ` · −${c.hl} MEN` : ''}</option>`).join('')}</datalist>`;

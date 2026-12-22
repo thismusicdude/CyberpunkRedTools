@@ -1138,6 +1138,186 @@
     return out;
   }
 
+  /** Role abilities (chapter "Den Job erledigen"): each one from its heading "kampfsinn (solo-rollenfähigkeit)" to the next.
+      Blocks follow the book's ▶ marks: "▶ Heading ◀" starts a section, "▶ heading text" an entry (often a rank).
+      Inside: bullets, a few tables and the "… in Aktion" examples. Headings are small caps in the PDF: their words
+      take the spelling the book uses most often in its running text. */
+  function roleAbilities(flow, roles) {
+    const offs = [];
+    let all = '';
+    flow.forEach((t) => { offs.push(all.length); all += t + ' '; });
+    const pageAt = (pos) => { let p = 0; while (p + 1 < offs.length && offs[p + 1] <= pos) p++; return p + 1; };
+    const freq = new Map();
+    // words of the running text only: a token next to a single letter is a piece of a small-caps word
+    const words = all.split(/\s+/), lone = (x) => x != null && /^\p{L}$/u.test(x);
+    words.forEach((w, i) => {
+      if (lone(words[i - 1]) || lone(words[i + 1])) return;
+      const k = w.replace(/^[„“"(]+|[,.:;!?)“"]+$/g, '');
+      if (k.length > 1) freq.set(k, (freq.get(k) || 0) + 1);
+    });
+    const vocab = new Set([...freq.keys()].map((k) => k.toLowerCase()).filter((k) => /^\p{L}{2,}$/u.test(k)));
+    /** Small caps as the PDF gives them: a word's capital is a single lowercase letter ("r an G" = Rang), and c, d, g, j, w
+        come from another font as single capitals ("b es C haffun G" = Beschaffung). Where a single letter belongs is
+        open: the split whose words the book knows best wins. */
+    const capsSeg = (h) => {
+      const tk = h.trim().split(/\s+/);
+      const core = (x) => x.replace(/^[„(]+|[,.:;!?)“]+$/g, '');
+      const isL = (x) => /^\p{L}+$/u.test(core(x));
+      const single = (x) => /^\p{L}$/u.test(core(x));
+      const up = (x) => /^\p{Lu}$/u.test(core(x));
+      const join = tk.map((x, i) => {
+        const p = tk[i - 1];
+        if (!i || !isL(x) || !isL(p) || /^[„(]/.test(x) || /[,.:;!?)“]$/.test(p)) return false;
+        if (single(p) && !single(x)) return up(p) ? null : true; // after C/D/G/W the letter may close the word before
+        if (single(x) && (up(x) || up(p))) return null;
+        return single(x) && single(p);
+      });
+      const open = join.map((j, i) => (j === null ? i : -1)).filter((i) => i >= 0).slice(0, 14);
+      let best = null;
+      for (let mask = 0; mask < 1 << open.length; mask++) {
+        open.forEach((i, k) => { join[i] = !!(mask & (1 << k)); });
+        const words = [];
+        tk.forEach((x, i) => { if (join[i] && words.length) words[words.length - 1] += x; else words.push(x); });
+        const score = words.reduce((a, w) => { const c = core(w); return a + (isL(w) ? (vocab.has(c.toLowerCase()) ? c.length ** 2 : -1) : 0); }, 0);
+        if (!best || score > best.score) best = { score, words };
+      }
+      return best.words;
+    };
+    const spell = (h) => capsSeg(h).map((w, i) => {
+      const m = w.match(/^([„(]*)(\p{L}+)(.*)$/u);
+      if (!m) return w;
+      const lo = m[2].toLowerCase(), cap = lo.charAt(0).toUpperCase() + lo.slice(1), all = lo.toUpperCase();
+      const f = (k) => freq.get(k) || 0;
+      const word = f(all) > f(cap) && f(all) > f(lo) ? all : i === 0 || f(cap) > f(lo) ? cap : lo;
+      return m[1] + word + m[3];
+    }).join(' ').replace(/\s+([:,)])/g, '$1').replace(/\s*\/\s*/g, '/').replace(/(\p{L}) - (?=und\b|oder\b)/gu, '$1- ')
+      .replace(/(\p{L}) - (\p{L})/gu, (x, a, b) => `${a}-${b.toUpperCase()}`).replace(/(\p{L}) -(\d)/gu, '$1-$2');
+    const strip = (t) => t.replace(/(?:VON(?: [A-ZÄÖÜ]{2,}){1,3}\s+)?\d{1,3}\s+DEN JOB ERLEDIGEN\s*/g, ' ').replace(/\s+VON(?: [A-ZÄÖÜ]{2,}){1,3}(?=\s|$)/g, ' ');
+    const clean = (t) => tidy(t).replace(/(\p{Ll}) - (\p{Ll})/gu, '$1$2').replace(/\bSW ?(\d) (\d)\b/g, 'SW $1$2').replace(/„ /g, '„').replace(/ “/g, '“');
+    const ATT = 'INT|REF|GES|TCH|COO|WIL|BEW|KRA|EMP';
+    /** Text → parts: paragraphs, bullet lists and the tables the chapter has. */
+    function parts(t, known = []) {
+      const out = [];
+      const text = (x) => {
+        x = x.trim();
+        // "Wo du auftreten kannst: … Wirkung auf einen einzelnen Fan (SG 8): …": terms with their text
+        const esc = (k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const re = new RegExp(`(?:^|(?<=[.!?])\\s)(\\p{Lu}[^.:!?•]{2,60}?):\\s${known.length ? `|(?:^|\\s)(${known.map(esc).join('|')}):\\s` : ''}`, 'gu');
+        let terms = [...x.matchAll(re)].map((m) => Object.assign(m, { 1: m[1] || m[2] }));
+        // "Fertigkeiten +2: … Fertigkeiten +4: … Cyberware: … Ausrüstung: …": one-word terms, when the text opens with one
+        if (/^\p{Lu}\p{Ll}+(?: \+\d+)?:\s/u.test(x)) {
+          const one = [...x.matchAll(/(?:^|\s)(\p{Lu}\p{Ll}+(?: \+\d+)?):\s/gu)];
+          if (one.length >= 3 && one.length > terms.length) terms = one;
+        }
+        if (terms.length >= 2 && terms[0].index === 0 && !/•/.test(x)) {
+          out.push({ dl: terms.map((m, i) => [m[1], x.slice(m.index + m[0].length, terms[i + 1]?.index ?? x.length).trim()]) });
+          return;
+        }
+        const bits = x.split(/\s•\s/).map((b) => b.trim()).filter(Boolean);
+        if (!bits.length) return;
+        if (!/^\s*•/.test(x) && bits.length) out.push({ p: bits.shift() });
+        if (bits.length) out.push({ ul: bits });
+      };
+      const grid = t.match(new RegExp(`Wurf ((?:${ATT})(?: (?:${ATT})){8})((?: \\d+){20,})`));
+      if (grid) {
+        const n = grid[2].trim().split(' ').map(Number), rows = [];
+        for (let i = 0; i + 10 <= n.length; i += 10) rows.push(n.slice(i, i + 10));
+        text(t.slice(0, grid.index));
+        out.push({ table: { cols: ['Wurf', ...grid[1].split(' ')], rows } });
+        text(t.slice(grid.index + grid[0].length));
+        return out;
+      }
+      const up = t.match(/^(Benötigter?) Rang Aufrüstung\s+/);
+      if (up) {
+        const rows = t.slice(up[0].length).split(/(?:^|(?<=[.!?)])\s)(\d{1,2}) (?=\p{Lu}[^.:]{1,60}:)/u).slice(1);
+        const r = [];
+        for (let i = 0; i + 1 < rows.length; i += 2) r.push([rows[i], rows[i + 1].trim()]);
+        if (r.length) { out.push({ table: { cols: ['Benötigter Rang', 'Aufrüstung'], rows: r } }); return out; }
+      }
+      const fleet = t.match(/^Rang (\p{Lu}\p{Ll}+) (\d+-\d+ .+)$/u);
+      if (fleet) {
+        const bits = fleet[2].split(/(?:^|\s)(\d+-\d+) /).slice(1), r = [];
+        for (let i = 0; i + 1 < bits.length; i += 2) r.push([bits[i], bits[i + 1].trim()]);
+        const tail = r.length ? r[r.length - 1][1].match(/\s(Weitere Informationen.*)$/) : null;
+        if (tail) r[r.length - 1][1] = r[r.length - 1][1].slice(0, tail.index);
+        out.push({ table: { cols: ['Rang', fleet[1]], rows: r } });
+        if (tail) out.push({ p: tail[1] });
+        return out;
+      }
+      const sg = t.match(/^Preis SG Zeit (.+)$/);
+      if (sg) {
+        const r = [...sg[1].matchAll(/(\p{Lu}[\p{L}/ ]*?) (\d+) (\d+ \p{L}+(?: für je [\d.]+ Euro im Preis)?)/gu)].map((m) => [m[1], m[2], m[3]]);
+        if (r.length >= 3) { out.push({ table: { cols: ['Preis', 'SG', 'Zeit'], rows: r } }); return out; }
+      }
+      text(t);
+      return out;
+    }
+    const starts = [];
+    for (const r of roles) {
+      if (!r.ability) continue;
+      const sc = (x) => x.split(/\s+/).map(smallCaps).join('\\s*');
+      const re = new RegExp(`${sc(r.ability)}\\s*\\(\\s*${sc(r.name)}\\p{L}{0,2}\\s*-\\s*${smallCaps('rollenfähigkeit')}\\s*\\)`, 'u');
+      const m = re.exec(all);
+      if (m) starts.push({ r, at: m.index, from: m.index + m[0].length });
+    }
+    starts.sort((a, b) => a.at - b.at);
+    const out = {};
+    starts.forEach((st, k) => {
+      let end = starts[k + 1]?.at;
+      if (end == null) { let p = pageAt(st.at); while (p < flow.length && /DEN JOB ERLEDIGEN/.test(flow[p])) p++; end = offs[p] ?? all.length; }
+      const seg = all.slice(st.from, end);
+      const marks = [...seg.matchAll(/▶/g)].map((m) => m.index);
+      const raw = [{ at: 0, t: seg.slice(0, marks[0] ?? seg.length), intro: true }];
+      marks.forEach((m, i) => raw.push({ at: m, t: seg.slice(m + 1, marks[i + 1] ?? seg.length) }));
+      const blocks = [], known = []; // terms a section explains ("Wo du auftreten kannst"), to split the rank entries by
+      for (const piece of raw) {
+        let t = strip(piece.t).trim();
+        if (!t) continue;
+        const b = { page: pageAt(st.from + piece.at) };
+        if (!piece.intro) {
+          const sec = t.match(/^([^◀]{2,90}?)\s*◀\s*/);
+          if (sec) { b.h = spell(sec[1]); b.lvl = 1; t = t.slice(sec[0].length); } else if (/^[^◀]{2,90}◀$/.test(t)) { b.h = spell(t.slice(0, -1)); b.lvl = 1; t = ''; } else {
+            const tk = t.split(' ');
+            const single = (x) => x != null && /^\p{L}$/u.test(x);
+            const i = tk.findIndex((x, j) => j > 0 && /^[„(]?\p{Lu}\p{Ll}+[,.:;!?)“]*$/u.test(x) && !single(tk[j + 1]));
+            if (i > 0) { b.h = spell(tk.slice(0, i).join(' ')); b.lvl = 2; t = tk.slice(i).join(' '); }
+          }
+          if (b.h) b.h = b.h.replace(/:$/, '');
+          const rk = (b.h || '').match(/rang\s*(\d+)(?:\s*(?:und|bis|-)\s*(\d+))?/i);
+          if (rk) b.rank = [+rk[1], +(rk[2] || rk[1])];
+        }
+        // sidebar box: a small-caps heading after a sentence ("… hoch. u n D W enn ich gefeuert W er D e? Es nervt …"), to the end
+        const box = t.match(/(?<=[.!?“]\s)((?:\S{1,12}\s){2,10}?\S{1,12}[?!])\s+(?=\p{Lu}\p{Ll})/u);
+        if (box && box[1].split(' ').filter((x) => /^\p{L}$/u.test(x)).length >= 3) {
+          b.ex = { h: spell(box[1]), text: clean(t.slice(box.index + box[0].length)) };
+          t = t.slice(0, box.index);
+        }
+        // sidebar example: "k ampf S inn in a ktion Kelsa …", its small-caps heading back to the end of the sentence before
+        const ei = t.search(/\sin a\s?ktion\s+(?=\p{Lu})/u);
+        if (ei > 0) {
+          const before = t.slice(0, ei).split(' ');
+          let j = before.length;
+          while (j > 0 && !/[.!?:“"]$/.test(before[j - 1]) && !/^\p{Lu}\p{Ll}{2,}$/u.test(before[j - 1])) j--;
+          const rest = t.slice(ei).match(/^\sin a\s?ktion\s+/u)[0];
+          b.ex = { h: spell(`${before.slice(j).join(' ')} in a ktion`), text: clean(t.slice(ei + rest.length)) };
+          t = before.slice(0, j).join(' ');
+        }
+        // a quote box in small caps ("… i st D o C h e G al, W as es war … — Eran Malour"): out, it is no rule text
+        t = t.replace(/(\S+(?:\s+\S+){0,90}?)\s+— (\p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+)(?=\s|$)/gu, (m0, run) => {
+          const tk = run.split(/\s+/);
+          let j = tk.length - 1, last = -1;
+          for (; j >= 0; j--) { if (/^\p{L}$/u.test(tk[j])) last = j; else if (last >= 0 && last - j > 5) break; }
+          return last >= 0 && tk.slice(last).filter((x) => /^\p{L}$/u.test(x)).length >= 6 ? tk.slice(0, last).join(' ') : m0;
+        });
+        b.parts = parts(clean(t), known);
+        for (const p of b.parts) if (p.dl) for (const [k] of p.dl) if (!known.includes(k)) known.push(k);
+        if (b.h || b.parts.length || b.ex) blocks.push(b);
+      }
+      out[st.r.key] = { name: st.r.ability, role: st.r.name, page: pageAt(st.at), blocks };
+    });
+    return out;
+  }
+
   /** Descriptions and rule numbers from the running text of the book. */
   function bookInfo(flow, roles, skillAtt) {
     const info = { methods: [], stats: {}, rules: {}, basics: [], skills: {} };
@@ -1302,6 +1482,7 @@
       }
     }
     info.iface = interfaceApps(flow, all);
+    info.abilities = roleAbilities(flow, roles);
     info.crit = {};
     for (const [k, name] of [['hi', 'Kritischer Erfolg'], ['lo', 'Kritischer Fehlschlag']]) {
       const m = all.match(new RegExp(`(${name})\\s*(?:◀\\s*)?(Wenn du mit einem W10 eine unmodifizierte (\\d+) würfelst.+?)(?=\\s*▶|\\s(?:Kritischer \\p{L}+ Wenn|Den Versuch)\\b|$)`, 'u'));
@@ -1323,5 +1504,5 @@
     return opts.map((o) => (o.endsWith('-') && suf ? o.slice(0, -1) + suf : o));
   }
 
-  root.CgParser = { parse, STATS, VERSION: 11, _critTable: critTable, _npcBlocks: npcBlocks, _npcTiers: npcTiers, _flowText: flowText, _priceTables: priceTables, _gridTables: gridTables, _fashionTable: fashionTable, _pageShapes: pageShapes, _diceTables: diceTables, _pageItems: pageItems, _headings: headings };
+  root.CgParser = { parse, STATS, VERSION: 12, _critTable: critTable, _npcBlocks: npcBlocks, _npcTiers: npcTiers, _flowText: flowText, _priceTables: priceTables, _gridTables: gridTables, _fashionTable: fashionTable, _pageShapes: pageShapes, _diceTables: diceTables, _pageItems: pageItems, _headings: headings };
 })(typeof window !== 'undefined' ? window : globalThis);

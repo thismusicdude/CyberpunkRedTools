@@ -175,7 +175,16 @@ lifepath tables and rule numbers from it, about 340 items in total, and stores o
   - **System → Würfelanimation** switches the animation off: rolls then go straight to the Protokoll. The same switch
     is in SOLO//MODE; the setting holds for both.
   - In the terminal: `2w6+5`, `1w10`, `w6-1`, also `würfeln 2w6+5` or `roll 1d10`. Works in NETRUN's terminal too.
-- Own programs and hardware travel to NETRUN//GM with the deck. Older scans lack the apps: scan the PDF again.
+- Own programs and hardware travel to NETRUN//GM with the deck. Their values (WAH/TEM for Black ICE, ANG, VER, ITG)
+  are typed into the deck table, as on NETRUN's **?** cards, and stay with the program when it goes back to the inventory.
+  Older scans lack the apps: scan the PDF again.
+- **Role ability tab**: every role but the Netrunner (who has the Cyberdeck tab) gets a tab named after its ability
+  (Kampfsinn, Charismatische Wirkung, Bastler, Medizin, Glaubwürdigkeit, Teamwork, Verstärkung, Beschaffung, Moto).
+  It shows the book's section from the chapter on role abilities: rules, rank entries (yours is open and marked),
+  tables and the boxed examples, each with its page. Where the book names a roll (e.g. „Charismatische Wirkung + 1W10“),
+  a **Würfeln** button rolls it. **⎙ Drucken** puts the ability on A4 in two columns (most fit on one page): all
+  rank entries, yours framed, tables kept, the boxed examples left out, writing lines below. Older scans lack this:
+  scan the PDF again.
 - **Bilder** holds a profile picture and a corp or gang logo:
   - faces cut from the rulebook,
   - the 12 corporate logos (made transparent, with an outline),

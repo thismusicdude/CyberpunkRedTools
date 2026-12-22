@@ -211,5 +211,29 @@
   .pd-desc .ps-line { height: 3.8mm; }
   .pd-foot { display: flex; justify-content: space-between; font-size: 5.5pt; color: #444; border-top: .3pt solid #999; padding-top: .4mm; min-height: 2.6mm; }
 
+  /* CHAR//GEN: role ability, two columns of book text, the entry for the character's rank framed */
+  .rp-cols { columns: 2; column-gap: 5mm; font-size: 7pt; line-height: 1.28; }
+  .rp-cols p { margin: 0 0 1.2mm; }
+  .rp-cols ul { margin: 0 0 1.2mm; padding-left: 3.5mm; }
+  .rp-cols li { margin: 0 0 .3mm; }
+  .rp-cols dl { margin: 0 0 1.2mm; }
+  .rp-cols dl > div { margin: 0 0 .5mm; }
+  .rp-cols dt { display: inline; font-weight: 700; }
+  .rp-cols dd { display: inline; margin: 0; }
+  .rp-cols h2 { break-after: avoid; font-size: 8pt; letter-spacing: .08em; border-bottom: .8pt solid #000; padding-bottom: .3mm; margin: 2mm 0 1mm; display: flex; align-items: baseline; }
+  .rp-cols h2:first-child { margin-top: 0; }
+  .rp-cols h3 { break-after: avoid; font: 700 7.5pt var(--head, Arial); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 .6mm; display: flex; align-items: baseline; gap: 1.5mm; }
+  .rp-cols h2 small, .rp-cols h3 small { margin-left: auto; font: 400 6pt Arial, sans-serif; letter-spacing: 0; text-transform: none; color: #555; }
+  .rp-e { break-inside: avoid; padding: .8mm 0 .4mm; border-top: .3pt solid #bbb; }
+  .rp-e.cur { border: 1pt solid #000; padding: 1mm 1.4mm .6mm; margin: .6mm 0; }
+  .rp-e.cur h3 b { font: 700 6pt Arial, sans-serif; border: .6pt solid #000; padding: 0 .8mm; letter-spacing: .06em; }
+  .rp-intro { margin-bottom: 1mm; }
+  .rp-t { font-size: 6.4pt; margin: 0 0 1.2mm; break-inside: auto; }
+  .rp-t td { padding: .2mm .6mm; }
+  .rp-t td:first-child { white-space: nowrap; font-weight: 700; }
+  .rp-t th:first-child { width: 1%; white-space: normal; }
+  .rp-e.long { break-inside: auto; }
+  .rp-notes { font-size: 8.5pt; letter-spacing: .1em; border-bottom: .8pt solid #000; padding-bottom: .4mm; margin: 2mm 0 0; }
+
 /* live counters are table tools, never printed */
 @media print { .na-ctr, .pl-netact { display: none !important; } }

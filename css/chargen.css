@@ -725,3 +725,26 @@ table.probes tr.untrained td:first-child, table.probes tr.untrained td.tot b { o
 .pl-probes h3 { align-items: center; }
 .pl-probes h3 .pr-learned { margin-left: 12px; font-size: 10px; letter-spacing: .08em; }
 .pl-probes h3 small { margin-left: auto; }
+
+/* role ability tab: the book's text, rank entries as fold-outs, the character's rank marked */
+.pl-role h3 { flex-wrap: wrap; row-gap: 2px; }
+.pl-role h3 .rl-roll { margin-left: 10px; font-size: 11px; }
+.pl-role p, .pl-role li { font-size: 13px; line-height: 1.5; color: var(--text); }
+.pl-role p { margin: 0 0 8px; }
+.pl-role ul { margin: 0 0 8px; padding-left: 18px; }
+.pl-role .rl-intro { margin-bottom: 6px; }
+.pl-role .rl-sec { margin: 14px 0 6px; color: var(--yellow); font: 700 13px var(--head); letter-spacing: .08em; text-transform: uppercase; display: flex; align-items: baseline; gap: 8px; }
+.pl-role .rl-pg { margin-left: auto; color: var(--muted); font: 10px var(--mono); letter-spacing: 0; text-transform: none; }
+.pl-role .pl-fold summary { display: flex; align-items: baseline; gap: 8px; }
+.pl-role .rl-e.cur { border-left: 2px solid var(--yellow); padding-left: 8px; }
+.pl-role .rl-cur { color: var(--yellow); font: 700 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.pl-role .rl-ex summary { color: var(--cyan); }
+.pl-role .rl-ex .pl-fold-b p { color: var(--muted); font-style: italic; }
+.rl-tw { overflow-x: auto; margin: 0 0 10px; }
+.rl-t { width: 100%; border-collapse: collapse; font-size: 12px; }
+.rl-t th { text-align: left; color: var(--muted); font-weight: normal; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; padding: 3px 6px; border-bottom: 1px solid var(--line-2); }
+.rl-t td { padding: 4px 6px; border-bottom: 1px solid rgba(38,43,54,.5); vertical-align: top; }
+.rl-t td:first-child { white-space: nowrap; font-family: var(--head); }
+.pl-role .rl-dl { margin: 0 0 8px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.5; }
+.pl-role .rl-dl dt { color: var(--cyan); font: 600 11px var(--head); letter-spacing: .06em; text-transform: uppercase; }
+.pl-role .rl-dl dd { margin: 0; }

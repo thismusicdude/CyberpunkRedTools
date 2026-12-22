@@ -75,7 +75,7 @@ function printSheetHTML() {
   return `<header class="ps-head">
       ${S.pic ? `<img class="ps-pic" src="${S.pic}" alt="">` : ''}
       <div class="ps-id"><h1>${esc(S.handle || S.name || 'Ohne Namen')}</h1>
-        <p>${[S.handle && S.name ? esc(S.name) : '', esc(r.name), r.ability ? `${esc(r.ability)} 4` : '', esc(method().name)].filter(Boolean).join(' · ')}</p></div>
+        <p>${[S.handle && S.name ? esc(S.name) : '', esc(r.name), r.ability ? `${esc(r.ability)} ${roleRank()}` : ''].filter(Boolean).join(' · ')}</p></div>
       ${S.logo ? `<img class="ps-logo" src="${S.logo}" alt="">` : ''}
       <div class="ps-brand">Cyberpunk RED<br>Charakterbogen</div>
     </header>

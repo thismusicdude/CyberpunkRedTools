@@ -481,7 +481,7 @@ function renderPlay() {
   const status = `
     <section class="cgc pl-hp">
       <div class="pl-head">${S.pic ? picHTML('sm') : ''}
-        <div class="pl-name">${S.logo ? logoHTML('sm') : ''}<b>${esc(S.handle || S.name || 'Ohne Namen')}</b>${S.handle && S.name ? `<span>${esc(S.name)}</span>` : ''}<small>${esc(r.name)} · ${esc(r.ability || '')} 4</small></div>
+        <div class="pl-name">${S.logo ? logoHTML('sm') : ''}<b>${esc(S.handle || S.name || 'Ohne Namen')}</b>${S.handle && S.name ? `<span>${esc(S.name)}</span>` : ''}<small>${esc(r.name)} · ${esc(r.ability || '')} ${roleRank()}</small></div>
         <small class="pl-wound st-${state[0]}">${state[1]}</small></div>
       <div class="hp-line"><button class="mini" data-act="hp" data-d="-1" title="1 TP Schaden" aria-label="1 TP Schaden">−</button>
         <div class="hpbar st-${state[0]}" title="Trefferpunkte"><i style="width:${Math.max(0, Math.min(100, hp / max * 100))}%"></i><b>${hp} / ${max} TP</b></div>
@@ -806,7 +806,7 @@ const pdone = (msg) => {
   if (msg) toast(msg);
 };
 /** Actions that change the inventory itself; refused while the character is locked. */
-['inv-del', 'inv-reset', 'inv-add', 'inv-buy', 'inv-open', 'hl-roll'].forEach((a) => LOCKED_ACTS.add(a));
+['inv-del', 'inv-reset', 'inv-add', 'inv-buy', 'inv-open', 'hl-roll', 'sh-inv-add', 'sh-inv-del'].forEach((a) => LOCKED_ACTS.add(a));
 Object.assign(A, {
   hp: (el) => { hpSet(hpNow() + +el.dataset.d); pdone(); },
   'hp-dmg': () => { const v = amt('#hpAmt'); if (v) { hpSet(hpNow() - v); pdone(`${v} Schaden genommen.`); } },
@@ -890,6 +890,8 @@ Object.assign(A, {
   'inv-del': (el) => { const it = inv(el.dataset.id); if (!confirm(`„${it.name}“ aus dem Inventar entfernen?`)) return; S.inv = S.inv.filter((x) => x !== it); pdone(); },
   'inv-filter': (el) => { PUI.filter = el.dataset.f; pdone(); },
   'inv-add': () => addItem(false),
+  'sh-inv-add': () => addItem(false, 'sh'),
+  'sh-inv-del': (el) => { S.inv = S.inv.filter((x) => x.id !== el.dataset.id); keep(); },
   'inv-buy': () => addItem(true),
   'inv-reset': () => {
     if (!confirm('Inventar aus der Startausrüstung neu aufbauen? Alle Änderungen am Inventar gehen verloren. Geld und TP bleiben.')) return;
@@ -899,9 +901,9 @@ Object.assign(A, {
   },
   item: (el) => openItem('inv:' + el.dataset.id),
 });
-function addItem(buy) {
-  const name = $('#addName').value.trim();
-  const qty = Math.max(1, amt('#addQty') || 1);
+function addItem(buy, pre = 'add') {
+  const name = $(`#${pre}Name`).value.trim();
+  const qty = Math.max(1, amt(`#${pre}Qty`) || 1);
   if (!name) return toast('Erst einen Namen eintragen.', true);
   const exact = catalog().find((c) => c.name.toLowerCase() === name.toLowerCase());
   const it = exact ? (() => { const x = { id: uid(), name: exact.name, qty, cat: exact.cat, note: '', eq: false }; applyCat(x, exact); return x; })() : itemFrom(name, null, qty);
@@ -915,8 +917,45 @@ function addItem(buy) {
   const same = S.inv.find((x) => x.name === it.name && x.cat === it.cat && (x.cat === 'ammo' || x.cat === 'gear' || x.cat === 'mode'));
   if (same) same.qty = (+same.qty || 0) + qty; else S.inv.push(it);
   if (it.cat === 'weapon' || it.cat === 'armor') it.eq = false;
-  pdone(buy ? `Gekauft: ${it.name}` : `Hinzugefügt: ${it.name}`);
+  (pre === 'add' ? pdone : keep)(buy ? `Gekauft: ${it.name}` : `Hinzugefügt: ${it.name}`);
 }
+
+/* ---------------- sheet: the inventory, edited by hand (name, amount, add, remove) ---------------- */
+function sheetInvHTML() {
+  syncInventory();
+  const L = S.locked;
+  const row = (x) => `<li ${itemAttr(x.cat, x.name)}>
+    <input class="field sm sh-n" data-shinv="${x.id}:name" value="${esc(x.name)}" aria-label="Name" ${L ? 'readonly' : ''}>
+    <input class="field sm sh-q" type="number" min="0" data-shinv="${x.id}:qty" value="${+x.qty || 0}" aria-label="Anzahl" ${L ? 'readonly' : ''}>
+    ${L ? '' : `<button class="mini" data-act="sh-inv-del" data-id="${x.id}" title="Entfernen" aria-label="Entfernen">×</button>`}</li>`;
+  const groups = INV_TABS.map(([k, n]) => {
+    const list = S.inv.filter((x) => invTab(x) === k);
+    return list.length ? `<div><h4>${n}</h4><ul class="gear sh-inv">${list.map(row).join('')}</ul></div>` : '';
+  }).join('');
+  return `<div class="gearcols">${groups || '<p class="muted">Leer.</p>'}</div>
+    ${L ? '' : `<div class="inv-add">
+      <input class="field" id="shName" list="shCat" placeholder="Gegenstand aus dem Buch oder eigener Name" aria-label="Neuer Gegenstand">
+      <input class="field sm" type="number" min="1" value="1" id="shQty" aria-label="Anzahl">
+      <button class="btn" data-act="sh-inv-add">Hinzufügen</button>${catDatalist('shCat')}</div>`}
+    <p class="cgn">Das ist das Inventar der Spielansicht: Namen und Anzahl lassen sich hier frei ändern. Ein Name aus dem Buch bringt dessen Werte mit.</p>`;
+}
+document.addEventListener('change', (e) => {
+  const el = e.target;
+  if (!el.dataset.shinv || !S || S.locked) return;
+  const [id, f] = el.dataset.shinv.split(':');
+  const it = inv(id);
+  if (!it) return;
+  if (f === 'qty') it.qty = Math.max(0, Math.round(+el.value || 0));
+  else {
+    const name = el.value.trim();
+    if (!name) return keep();
+    const c = catalog().find((k) => letters(k.name) === letters(name));
+    it.name = c ? c.name : name;
+    if (c) { it.cat = c.cat; applyCat(it, c); } else { delete it.ref; }
+    if (it.src === 'start') it.src = 'own'; // changed by hand: the starting gear no longer replaces it
+  }
+  keep();
+});
 document.addEventListener('change', (e) => {
   const el = e.target;
   if (el.dataset.actChange && S) return A[el.dataset.actChange]?.(el, e);

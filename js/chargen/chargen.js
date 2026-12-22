@@ -51,6 +51,8 @@ const method = (k = S.method) => ({ key: k, name: FALLBACK.methods[k], sub: '', 
 const statName = (s) => info().stats?.[s]?.name || s;
 const bookPage = (printed) => printed + (info().pageOffset || 0); // printed page → PDF page
 const role = () => DB.roles.find((r) => r.key === S.role) || DB.roles[0];
+/** Rank of the role ability: 4 at the start, set by hand on the sheet. */
+const roleRank = () => Math.max(1, Math.min(10, Math.round(+S?.rank || 4)));
 const life = () => DB.lifepath;
 const isCount = (t) => t.minus > 0;
 const isRevenge = (t) => /rache/i.test(t.title);
@@ -403,8 +405,10 @@ function itemAttr(group, name) {
 }
 function sheetSkills() {
   const lang = cultureLang();
-  return S.skills.map((s, i) => ({ ...s, i, att: attOf(s.name)?.att || '' }))
-    .filter((s) => S.method !== 'paket' || s.lvl > 0)
+  const own = S.skills.map((s, i) => ({ ...s, i, att: attOf(s.name)?.att || '' }));
+  const seen = new Set(own.map((s) => letters(baseName(s.name))));
+  const rest = Object.keys(DB.skillAtt || {}).filter((n) => !seen.has(letters(baseName(n)))).map((n) => ({ name: n, lvl: 0, att: attOf(n)?.att || '', add: true }));
+  return own.concat(rest)
     .concat(lang ? [{ name: `Sprache (${lang})`, lvl: 4, att: 'INT', lang: true }] : [])
     .sort((a, b) => a.name.localeCompare(b.name, 'de'));
 }
@@ -413,8 +417,8 @@ function renderSheet() {
   const st = statTotal(), sk = skillTotal();
   const lang = cultureLang();
   const skills = sheetSkills();
-  const sRow = (s) => `<tr class="${s.lang ? 'lang' : ''}" data-q="${esc(letters(s.name + s.att))}" data-check="skill:${esc(s.name)}" title="${esc(skillDesc(s.name))}${skillDesc(s.name) ? '\n' : ''}Doppelklick: Probe würfeln"><td>${esc(s.name)}</td><td>${esc(s.att)}</td>
-    <td class="n">${S.method === 'kind' || s.lang ? s.lvl : `<input type="number" min="0" max="${rule('skillMax')}" value="${s.lvl}" data-skill="${s.i}" aria-label="Stufe ${esc(s.name)}">`}</td>
+  const sRow = (s) => `<tr class="${s.lang ? 'lang' : ''}${s.lvl ? '' : ' z'}" data-q="${esc(letters(s.name + s.att))}" data-check="skill:${esc(s.name)}" title="${esc(skillDesc(s.name))}${skillDesc(s.name) ? '\n' : ''}Doppelklick: Probe würfeln"><td>${esc(s.name)}</td><td>${esc(s.att)}</td>
+    <td class="n">${s.lang ? s.lvl : `<input type="number" min="0" max="10" value="${s.lvl}" ${s.add ? `data-skilln="${esc(s.name)}"` : `data-skill="${s.i}"`} aria-label="Stufe ${esc(s.name)}">`}</td>
     <td class="n"><b>${s.att ? (+S.stats[s.att] || 0) + s.lvl : '–'}</b></td></tr>`;
   const half = Math.ceil(skills.length / 2);
   const tbl = (rows) => `<table class="skills"><thead><tr><th>Fertigkeit</th><th>ATT</th><th class="n">Stufe</th><th class="n">Basis</th></tr></thead><tbody>${rows.map(sRow).join('')}</tbody></table>`;
@@ -426,21 +430,18 @@ function renderSheet() {
       <label>Handle<input class="field" data-bind="handle" value="${esc(S.handle)}" placeholder="Handle"></label>
       <div class="lf">Rolle<div class="frow"><select class="field" data-change="role">${DB.roles.map((x) => `<option value="${x.key}" ${x.key === r.key ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
         <button class="mini die" data-act="roll-role" title="Rolle auswürfeln (1W10)">W10</button></div></div>
-      <div class="lf">Methode<div class="seg">${METHOD_KEYS.map((k) => `<button data-act="method" data-m="${k}" class="${S.method === k ? 'on' : ''}" title="${esc(method(k).desc)}">${esc(method(k).name)}</button>`).join('')}</div></div>
     </div>
     ${r.tagline ? `<p class="cgn">${esc(r.tagline)}</p>` : ''}
-    <p class="ability" title="${esc(r.abilityDesc || '')}">Rollenfähigkeit: <b>${esc(r.ability || '–')}</b> Rang 4</p>
+    <p class="ability" title="${esc(r.abilityDesc || '')}">Rollenfähigkeit: <b>${esc(r.ability || '–')}</b> <label class="rank">Rang <input type="number" min="1" max="10" value="${roleRank()}" data-rank aria-label="Rang der Rollenfähigkeit"></label></p>
   </section>
 
   ${imagesHTML()}
 
   <section class="cgc">
-    <h3>Attribute <small>${S.method === 'kind' ? `Schablone Zeile ${S.statRoll ?? '–'}` : S.method === 'edge' ? 'je Attribut 1W10' : `Summe ${st}/${rule('statPoints')}`}</small>
-      <button class="mini" data-act="roll-stats" title="Attribute neu würfeln">↻</button></h3>
+    <h3>Attribute <small>Summe ${st}</small></h3>
     <div class="cgstats">${STATS.map((s) => `<label class="stat ${+S.stats[s] < 2 ? 'low' : ''}" data-check="stat:${s}" title="${esc(statName(s))}${info().stats?.[s]?.desc ? ': ' + esc(info().stats[s].desc) : ''}\nDoppelklick: Probe würfeln"><span>${s}</span>
       <input type="number" min="1" max="10" value="${esc(S.stats[s])}" data-stat="${s}">
-      <small>${S.statRolls ? 'W' + S.statRolls[s] : '&nbsp;'}</small></label>`).join('')}</div>
-    ${S.method === 'paket' && (st !== rule('statPoints') || STATS.some((s) => S.stats[s] < rule('statMin') || S.stats[s] > rule('statMax'))) ? `<p class="cgn warn">${esc(m.name)}: ${rule('statPoints')} Punkte, jedes Attribut ${rule('statMin')}–${rule('statMax')} (aktuell ${st}).</p>` : ''}
+      <small>&nbsp;</small></label>`).join('')}</div>
     <div class="derived">
       <span>TP<b>${d.hp}</b></span><span>Schwer verwundet<b>${d.wound}</b></span><span>Traumaprobe<b>${d.death}</b></span>
       <span class="${d.hum < 0 ? 'bad' : ''}">MEN<b>${d.hum}</b>${d.loss ? ` <small>(${d.humMax} − ${d.loss} Cyberware)</small>` : ''}</span>
@@ -451,18 +452,15 @@ function renderSheet() {
   ${humHTML(false)}
 
   <section class="cgc">
-    <h3>Fertigkeiten <small>${S.method === 'kind' ? 'Schablone der Rolle' : `${sk}/${rule('skillPoints')} Punkte · max. Stufe ${rule('skillMax')}`}</small>
-      ${S.method === 'kind' ? '' : `<button class="mini" data-act="roll-skills" title="${rule('skillPoints')} Punkte zufällig verteilen">↻</button>`}</h3>
-    ${S.method !== 'kind' && sk !== rule('skillPoints') ? `<p class="cgn warn">${sk > rule('skillPoints') ? 'Zu viele' : 'Noch nicht alle'} Punkte verteilt (${sk}/${rule('skillPoints')}). Fertigkeiten mit (x2) kosten doppelt.</p>` : ''}
+    <h3>Fertigkeiten <small>${skills.filter((s) => s.lvl > 0).length} gelernt · ${sk} Punkte</small></h3>
     <input class="field sm qsearch" type="search" id="skillQ" placeholder="Fertigkeit suchen …" value="${esc(UI.skillQ)}" aria-label="Fertigkeiten durchsuchen">
     <div class="skillcols">${tbl(skills.slice(0, half))}${tbl(skills.slice(half))}</div>
-    <p class="cgn">Basis = Attribut + Stufe. Doppelklick auf eine Fertigkeit oder ein Attribut würfelt eine Probe. ${lang ? `Sprache (${esc(lang)}) 4 aus der Kulturellen Herkunft.` : ''}</p>
+    <p class="cgn">Basis = Attribut + Stufe. Grau: nicht gelernt (Stufe 0). Doppelklick auf eine Fertigkeit oder ein Attribut würfelt eine Probe. ${lang ? `Sprache (${esc(lang)}) 4 aus der Kulturellen Herkunft.` : ''}</p>
   </section>
 
   <section class="cgc">
-    <h3>Ausrüstung <small>${S.method === 'paket' ? 'selbst gekauft' : `+ ${euro(rule('extra'))}`}</small>
-      ${S.method === 'paket' ? '<button class="mini" data-act="wz-open" data-step="5" title="Einkaufsliste bearbeiten">✎</button>' : '<button class="mini" data-act="roll-gear" title="Wahlmöglichkeiten neu würfeln">↻</button>'}</h3>
-    ${gearHTML(true)}
+    <h3>Ausrüstung <small>${(S.inv || []).length} Einträge</small></h3>
+    ${typeof sheetInvHTML === 'function' ? sheetInvHTML() : gearHTML(true)}
   </section>
 
   <section class="cgc">
@@ -1068,7 +1066,9 @@ document.addEventListener('change', (e) => {
   if (d.key) UI.editing.delete(d.key);
   if (d.change === 'role') { S.role = el.value; rollStats(); rollSkills(); rollGear(); rollRoleLife(); return done(); }
   if (d.stat) { S.stats[d.stat] = el.value === '' ? '' : Math.max(1, Math.min(10, +el.value)); return keep(); }
-  if (d.skill) { S.skills[+d.skill].lvl = Math.max(0, Math.min(rule('skillMax'), +el.value || 0)); return keep(); }
+  if (d.skill) { S.skills[+d.skill].lvl = Math.max(0, Math.min(10, +el.value || 0)); return keep(); }
+  if (d.skilln) { S.skills.push({ name: d.skilln, lvl: Math.max(0, Math.min(10, +el.value || 0)), x2: isX2(d.skilln) }); return keep(); }
+  if ('rank' in d) { S.rank = Math.max(1, Math.min(10, Math.round(+el.value || 4))); if (typeof deckSync === 'function') deckSync(); return keep(); }
   if (d.gear) { S.gear[d.gear] = +el.value; return save(); }
   if (d.shop && d.shop.endsWith(':name')) {
     // a name from the book's lists brings its price, kind and humanity loss along

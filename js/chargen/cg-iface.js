@@ -2,7 +2,6 @@
    Everything shown comes from the scanned rulebook (info().iface); nothing is hard-coded but the rank. */
 'use strict';
 
-const IFACE_RANK = 4; // starting rank of every role ability, as elsewhere in CHAR//GEN
 const ifaceData = () => info().iface || null;
 const hasIface = () => /interface/i.test(role()?.ability || '');
 
@@ -16,7 +15,7 @@ function netActionsFor(rank) {
 /** Counter state on the character's play data; kept apart from NETRUN//GM. */
 function netAct() {
   const p = PS();
-  const max = netActionsFor(IFACE_RANK);
+  const max = netActionsFor(roleRank());
   const na = (p.netAct ||= { n: max ?? 0, max: max ?? 0 }); // same object every time: callers change it in place
   if (max != null && na.max !== max) { na.n = Math.min(na.n, max) + Math.max(0, max - na.max); na.max = max; }
   na.n = Math.max(0, Math.min(na.max, +na.n || 0));
@@ -31,7 +30,7 @@ function netActHTML(where) {
   return `<div class="pl-netact frow" data-where="${where}">
     <span class="na-l">NET-Aktionen</span>
     <button class="mini" data-act="na" data-d="-1" title="Eine NET-Aktion verbrauchen" aria-label="Eine NET-Aktion verbrauchen">−</button>
-    <span class="na-pips" aria-hidden="true">${pips}</span><b class="${na.n ? '' : 'bad'}" title="Interface ${IFACE_RANK}: ${na.max} NET-Aktionen pro Zug${d?.actionsPage ? ` (Regelbuch S. ${printed(d.actionsPage)})` : ''}">${na.n}/${na.max}</b>
+    <span class="na-pips" aria-hidden="true">${pips}</span><b class="${na.n ? '' : 'bad'}" title="Interface ${roleRank()}: ${na.max} NET-Aktionen pro Zug${d?.actionsPage ? ` (Regelbuch S. ${printed(d.actionsPage)})` : ''}">${na.n}/${na.max}</b>
     <button class="mini" data-act="na" data-d="1" title="Eine NET-Aktion zurückgeben" aria-label="Eine NET-Aktion zurückgeben">+</button>
     <button class="mini" data-act="na-reset" title="Zurücksetzen auf ${na.max} (neuer Zug)" aria-label="Zurücksetzen">↺</button></div>`;
 }
@@ -47,7 +46,7 @@ function netActDeckHTML() {
 /** The apps as buttons; the full terminal (DECK//TERM) has them as commands too. */
 function appsHTML() {
   const d = ifaceData();
-  return `<h4 class="dpool-h">Interface-Apps<small>Interface ${IFACE_RANK} + 1W10</small></h4>
+  return `<h4 class="dpool-h">Interface-Apps<small>Interface ${roleRank()} + 1W10</small></h4>
     <div class="iface-apps">${d.apps.map((a, i) => `<button class="iface-app" data-act="iface-app" data-i="${i}" title="${esc(a.short || '')}">${esc(a.name)}</button>`).join('')}</div>`;
 }
 
@@ -89,7 +88,7 @@ function rollApp(a, onLog) {
     onLog,
     next: dm ? { label: `Schaden würfeln (${dm.n}W${dm.s})`, key: 'd', run: () => dmgApp(a, onLog) } : null,
     title: `Interface: ${a.name}`,
-    parts: [{ label: 'Interface (Rollenfähigkeit)', short: 'Rang', value: IFACE_RANK }],
+    parts: [{ label: 'Interface (Rollenfähigkeit)', short: 'Rang', value: roleRank() }],
     crit: info().crit,
     note: [d?.except && a.name === d.except ? '' : d?.rule || 'Interface + 1W10 gegen SG'].filter(Boolean).join(' · '),
     page: a.page ? printed(a.page) : undefined,
@@ -169,7 +168,7 @@ function cgTermAdapter() {
     jack: (on) => { PS().netJack = on; pdone(); },
     apps: () => (hasIface() ? ifaceData()?.apps || [] : []),
     iface: () => ifaceData() || {},
-    rank: () => IFACE_RANK,
+    rank: () => roleRank(),
     crit: () => info().crit,
     page: (n) => printed(n),
   };

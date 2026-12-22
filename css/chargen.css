@@ -748,3 +748,15 @@ table.probes tr.untrained td:first-child, table.probes tr.untrained td.tot b { o
 .pl-role .rl-dl { margin: 0 0 8px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.5; }
 .pl-role .rl-dl dt { color: var(--cyan); font: 600 11px var(--head); letter-spacing: .06em; text-transform: uppercase; }
 .pl-role .rl-dl dd { margin: 0; }
+/* red roll buttons above the book's tables and paragraphs that name a roll */
+.pl-role .ab-rolls { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
+.pl-role .ab-dice { padding: 4px 10px; font-size: 11px; }
+/* sheet: rank of the role ability, skills not learned, the inventory edited by hand */
+.ability .rank { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; }
+.ability .rank input { width: 3.4em; text-align: center; font: 600 14px var(--head); background: var(--bg); border: 1px solid var(--line); color: var(--text); padding: 2px 4px; -moz-appearance: textfield; appearance: textfield; }
+.ability .rank input::-webkit-inner-spin-button, .ability .rank input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+table.skills tr.z td:not(.n) { color: var(--muted); }
+ul.sh-inv li { display: flex; gap: 6px; align-items: center; }
+ul.sh-inv .sh-n { flex: 1; min-width: 0; }
+ul.sh-inv .sh-q { width: 4em; text-align: center; -moz-appearance: textfield; appearance: textfield; }
+ul.sh-inv .sh-q::-webkit-inner-spin-button, ul.sh-inv .sh-q::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

@@ -119,6 +119,10 @@ lifepath tables and rule numbers from it, about 340 items in total, and stores o
    - The steps are on the left and your choices in the middle as tiles.
    - The right column shows the book's text for whatever your pointer is on, plus a live summary.
 3. Every lifepath answer can be rerolled, picked from the list, or replaced with **Eigene Antwort** (your own text).
+4. The method (Straßenkind, Edgerunner, Komplettpaket) only guides the assistant. On the sheet (**Bogen**) everything is
+   free to change: the rank of the role ability (4 at the start, 1–10), stats, every skill of the book (unlearned ones
+   grey at level 0) and the gear, which is the inventory of the play view (rename, amount, add from the book, remove).
+   The rank counts everywhere: the role ability tab, its rolls, the Netrunner's NET actions per turn and the print sheets.
 
 **Play with it**
 
@@ -182,7 +186,10 @@ lifepath tables and rule numbers from it, about 340 items in total, and stores o
   (Kampfsinn, Charismatische Wirkung, Bastler, Medizin, Glaubwürdigkeit, Teamwork, Verstärkung, Beschaffung, Moto).
   It shows the book's section from the chapter on role abilities: rules, rank entries (yours is open and marked),
   tables and the boxed examples, each with its page. Where the book names a roll (e.g. „Charismatische Wirkung + 1W10“),
-  a **Würfeln** button rolls it. **⎙ Drucken** puts the ability on A4 in two columns (most fit on one page): all
+  a **Würfeln** button rolls it. Red buttons sit above every table and paragraph that names a roll: dice tables (the
+  Konzerner's team members), checks whose parts are all on the sheet (e.g. COO + Handel + Beschaffung + 1W10), plain
+  rolls („Würfle 1W6 und addiere 1“), chances („Chance von 3 zu 10“), rolls at or under the rank and damage dice. The
+  result comes in the dice pop-up (or only in the Protokoll when the animation is off). **⎙ Drucken** puts the ability on A4 in two columns (most fit on one page): all
   rank entries, yours framed, tables kept, the boxed examples left out, writing lines below. Older scans lack this:
   scan the PDF again.
 - **Bilder** holds a profile picture and a corp or gang logo:

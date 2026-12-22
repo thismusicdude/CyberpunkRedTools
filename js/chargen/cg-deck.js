@@ -78,8 +78,8 @@ function deckSync() {
   const who = S.handle || S.name || 'Netrunner';
   const entry = {
     id: 'cg-' + S.id, name: `${who} · ${d.name}`, runner: who, slots: deckSlots(d).total, from: 'chargen',
-    iface: typeof hasIface === 'function' && hasIface() ? IFACE_RANK : undefined,
-    netActions: typeof netActionsFor === 'function' && typeof hasIface === 'function' && hasIface() ? netActionsFor(IFACE_RANK) || undefined : undefined,
+    iface: typeof hasIface === 'function' && hasIface() ? roleRank() : undefined,
+    netActions: typeof netActionsFor === 'function' && typeof hasIface === 'function' && hasIface() ? netActionsFor(roleRank()) || undefined : undefined,
     programs: deckProgs(d).map((p) => NETRUN_CARDS[letters(p.ref || p.name)]).filter(Boolean),
     // programs without a card in the Netrunning Deck (own ones, hardware): NETRUN shows them as a ? card
     custom: deckProgs(d).filter((p) => !NETRUN_CARDS[letters(p.ref || p.name)]).map((p) => ({
@@ -183,12 +183,12 @@ function deckPrintHTML(d) {
   const sl = deckSlots(d), progs = deckProgs(d), used = deckUsed(d);
   const who = S.handle || S.name || 'Netrunner';
   const I = hasIface() ? ifaceData() : null;
-  const max = I ? netActionsFor(IFACE_RANK) : null;
+  const max = I ? netActionsFor(roleRank()) : null;
   const slots = Array.from({ length: Math.max(sl.total, used) }, (_, i) => `<span><small>${i + 1}</small></span>`).join('');
   const names = [];
   for (const p of progs) for (let k = 0; k < (+p.size || 1); k++) names.push(k ? '↳' : p.name);
   const strip = slots.replace(/<span><small>(\d+)<\/small><\/span>/g, (m, n) => `<span><small>${n}</small>${esc(names[n - 1] || '')}</span>`);
-  const turns = max ? `<section class="ps-sec pd-na"><h2>NET-Aktionen pro Zug<small>Interface-Rang ${IFACE_RANK}: ${max} NET-Aktionen${I.actionsPage ? ` · Seite ${printed(I.actionsPage)}` : ''}</small></h2>
+  const turns = max ? `<section class="ps-sec pd-na"><h2>NET-Aktionen pro Zug<small>Interface-Rang ${roleRank()}: ${max} NET-Aktionen${I.actionsPage ? ` · Seite ${printed(I.actionsPage)}` : ''}</small></h2>
       <div class="pd-turns">${Array.from({ length: 12 }, (_, i) => `<div><small>${i + 1}</small>${pdBoxes(max)}</div>`).join('')}</div>
       <table class="ps-t pd-rank"><tr>${(I.actions || []).map((r) => `<td>Interface-Rang ${r.from}${r.to && r.to !== r.from ? `–${r.to}` : ''}: <b>${r.n}</b></td>`).join('')}</tr></table>
     </section>` : '';
@@ -199,7 +199,7 @@ function deckPrintHTML(d) {
       <dl>${I.apps.map((a) => `<div><dt>${esc(a.name)}${a.page ? `<small>Seite ${printed(a.page)}</small>` : ''}</dt><dd>${esc(a.desc || a.short || '')}</dd></div>`).join('')}</dl></section>` : '';
   const free = Math.max(0, (9 - (progs.length % 9)) % 9) || (progs.length ? 0 : 9);
   return `<div class="pd-page">
-    <header class="ps-head"><div class="ps-id"><h1>${esc(d.name)}</h1><p>${esc(who)}${I ? ` · Interface-Rang ${IFACE_RANK}` : ''} · ${used}/${sl.total} Slots</p></div><div class="ps-brand">Cyberpunk Red<br>Cyberdeck</div></header>
+    <header class="ps-head"><div class="ps-id"><h1>${esc(d.name)}</h1><p>${esc(who)}${I ? ` · Interface-Rang ${roleRank()}` : ''} · ${used}/${sl.total} Slots</p></div><div class="ps-brand">Cyberpunk Red<br>Cyberdeck</div></header>
     <section class="ps-sec pd-slots"><h2>Slots<small>${sl.base}${sl.arm ? ' +1 Cyberarm-Option' : ''}${sl.suit ? ' +1 Bodyweight-Anzug' : ''}</small></h2><div class="pd-strip" style="--n:${Math.max(sl.total, used)}">${strip}</div></section>
     ${turns}${apps}${acts}
     <section class="pd-notes"><h2>Notizen</h2><div class="ps-fill" aria-hidden="true"><div>${'<div class="ps-line"></div>'.repeat(60)}</div></div></section>
